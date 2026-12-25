@@ -124,7 +124,7 @@ Progress can be synced across devices without accounts or logins. The sync butto
 
 ## Using the app
 
-- Mobile layout rules and the ongoing roadmap live in `MOBILE_GUIDELINES.md`. Phones and tablets use a compact sticky header, a bottom tab bar, safe-area spacing, 44px touch targets, mobile bottom-sheet dialogs, and 16px form inputs.
+- Phones and tablets use a compact sticky header, bottom tab bar, safe-area spacing, 44px touch targets, mobile bottom-sheet dialogs, and 16px form inputs.
 - The interface is available in English and Brazilian Portuguese (`pt-BR`). Use the **PT / EN** button in the top bar to switch languages; the choice is saved in localStorage under `hskwriter:language`. UI strings live in `js/i18n.js`.
 - No practice decks are bundled. The **Dictionary** works without a deck; **Practice** and **Progress** require importing an Anki `.apkg` deck you have the right to use.
 - Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details and clickable components. The **Adverbs** page swaps compatible adverbs inside fixed sentence builders. The **Scenes** page stores personal Hanzi Movie Method scenes and builds reusable visual cues for homophone practice.

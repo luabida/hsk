@@ -108,6 +108,8 @@ The **Adverbs** page shows the reference sentence, highlighted adverb, pinyin vi
 
 The **Scenes** page is a Hanzi Movie Method workspace stored in localStorage under `hskwriter:movie-method`. It separates the reusable movie elements: character components become **props**, pinyin initials become **actors**, finals become **sets**, and tones select a **room** inside the set (with editable defaults: entrance, kitchen/hallway, bedroom/living room, bathroom/backyard, roof). Each character gets a **script** combining its actor, props, set, room, and meaning. The visual-pattern panel tracks reused props, actors, sets, and custom rooms, and the Homophone practice card quizzes the selected character against same-sound characters using the learner's own scene clues.
 
+Empty scene fields show localized starter hints (for example an example actor for the initial, an example set for the final, the default room, or a suggested prop). The English starter data comes from the MIT-licensed [f3rmion/hmm](https://github.com/f3rmion/hmm) actor/set/prop configuration, with Portuguese translations and standard-pinyin mappings added locally; see `data/scene-hints-LICENSE.txt`. The hints are only placeholders and are not saved as the learner's own scene until typed.
+
 ## Progress sync
 
 Progress can be synced across devices without accounts or logins. The sync button in the top bar opens a dialog where you create a sync code or link another device by entering its code (or open a copied `#sync=CODE` link). The same Anki `.apkg` deck must be imported on each device: decks are matched by a SHA-256 fingerprint of their Anki card IDs, while deck files and media stay local.

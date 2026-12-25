@@ -200,6 +200,45 @@
     return t(SCENE_ROOM_DEFAULTS[toneKey] || 'Room');
   }
 
+  function sceneHintValue(entry) {
+    if (!entry) return '';
+    if (typeof entry === 'string') return entry;
+    const isPt = !!(window.I18N && window.I18N.lang === 'pt-BR');
+    return isPt ? entry.pt || entry.en || '' : entry.en || '';
+  }
+
+  function sceneHintPlaceholder(example) {
+    return example ? t('e.g. {example}', { example }) : '';
+  }
+
+  function sceneActorHint(initialKey) {
+    const hints = window.SCENE_HINTS;
+    if (!hints || !hints.actors) return '';
+    const alias = hints.actorAliases && hints.actorAliases[initialKey];
+    const actor =
+      hints.actors[initialKey] ||
+      (alias ? hints.actors[alias] : '') ||
+      hints.actors['∅'];
+    return sceneHintPlaceholder(actor);
+  }
+
+  function sceneSetHint(finalKey) {
+    const hints = window.SCENE_HINTS;
+    if (!hints || !hints.sets) return '';
+    const aliases = hints.setFinalAliases || {};
+    const base = aliases[finalKey] || finalKey || '∅';
+    const entry = hints.sets[base] || hints.sets['∅'];
+    return sceneHintPlaceholder(sceneHintValue(entry));
+  }
+
+  function scenePropHint(componentChar) {
+    const hints = window.SCENE_HINTS;
+    const entry = hints && hints.props ? hints.props[componentChar] : null;
+    const example = sceneHintValue(entry);
+    if (example) return sceneHintPlaceholder(example);
+    return t('Prop for {char}', { char: componentChar });
+  }
+
   function showToast(message, options) {
     options = options || {};
     if (!els.toasts) return;
@@ -958,6 +997,10 @@
 
   function updateNavUI() {
     const hasDeck = !!(state.currentDeck && state.cards.length);
+    const isStudy = state.page === 'study';
+    if (els.topbar) els.topbar.classList.toggle('hide-deck', !isStudy);
+    if (els.deckPicker) els.deckPicker.classList.toggle('hidden', !isStudy);
+    if (els.importBtn) els.importBtn.classList.toggle('hidden', !isStudy);
     els.navButtons.forEach((btn) => {
       const active = btn.dataset.page === state.page;
       btn.classList.toggle('active', active);
@@ -2845,12 +2888,17 @@
     if (els.sceneToneLabel) els.sceneToneLabel.textContent = info.toneLabel;
     if (els.sceneActorCue) {
       els.sceneActorCue.value = data.actors[info.initialKey] || '';
+      els.sceneActorCue.placeholder = sceneActorHint(info.initialKey);
     }
     if (els.sceneSetCue) {
       els.sceneSetCue.value = data.sets[info.finalKey] || '';
+      els.sceneSetCue.placeholder = sceneSetHint(info.finalKey);
     }
     if (els.sceneRoomCue) {
       els.sceneRoomCue.value = data.rooms[info.toneKey] || '';
+      els.sceneRoomCue.placeholder = sceneHintPlaceholder(
+        sceneRoomDefaultLabel(info.toneKey)
+      );
     }
     if (els.sceneScriptMeta) {
       els.sceneScriptMeta.textContent = char + ' · ' + (info.reading || '—');
@@ -2884,6 +2932,7 @@
       visual.type = 'text';
       visual.className = 'scene-component-visual';
       visual.value = visualValue;
+      visual.placeholder = scenePropHint(component.char);
       visual.setAttribute(
         'aria-label',
         t('Prop for component {char}', { char: component.char })
@@ -4210,6 +4259,8 @@
   /* ---------- events ---------- */
 
   function cacheEls() {
+    els.topbar = document.querySelector('.topbar');
+    els.deckPicker = document.querySelector('.deck-picker');
     els.studyPage = $('studyPage');
     els.dictionaryPage = $('dictionaryPage');
     els.dictionarySearch = $('dictionarySearch');
@@ -4535,13 +4586,13 @@
       event.dataTransfer &&
       Array.from(event.dataTransfer.types || []).includes('Files');
     window.addEventListener('dragenter', (event) => {
-      if (!hasFiles(event)) return;
+      if (!hasFiles(event) || state.page !== 'study') return;
       event.preventDefault();
       dragDepth++;
       els.dropOverlay.classList.remove('hidden');
     });
     window.addEventListener('dragover', (event) => {
-      if (!hasFiles(event)) return;
+      if (!hasFiles(event) || state.page !== 'study') return;
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
     });
@@ -4553,6 +4604,7 @@
     });
     window.addEventListener('drop', (event) => {
       if (!hasFiles(event)) return;
+      if (state.page !== 'study') return;
       event.preventDefault();
       dragDepth = 0;
       els.dropOverlay.classList.add('hidden');

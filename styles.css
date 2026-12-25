@@ -93,6 +93,11 @@ code {
   padding: 13px 24px;
 }
 
+.topbar.hide-deck .topbar-inner {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "brand nav . lang sync help";
+}
+
 .brand {
   grid-area: brand;
   display: flex;
@@ -3784,6 +3789,11 @@ kbd {
     gap: 12px 8px;
   }
 
+  .topbar.hide-deck .topbar-inner {
+    grid-template-columns: 1fr auto auto auto auto;
+    grid-template-areas: "brand nav lang sync help";
+  }
+
   .brand {
     grid-area: brand;
   }
@@ -3818,6 +3828,13 @@ kbd {
       "deck deck deck deck deck";
     padding: 12px 14px;
     gap: 10px 8px;
+  }
+
+  .topbar.hide-deck .topbar-inner {
+    grid-template-columns: 1fr auto auto auto;
+    grid-template-areas:
+      "brand lang sync help"
+      "nav nav nav nav";
   }
 
   .top-nav {
@@ -3936,6 +3953,13 @@ kbd {
       "deck deck deck deck deck";
     padding: 12px 14px;
     gap: 10px 8px;
+  }
+
+  .topbar.hide-deck .topbar-inner {
+    grid-template-columns: 1fr auto auto auto;
+    grid-template-areas:
+      "brand lang sync help"
+      "nav nav nav nav";
   }
 
   .top-nav {

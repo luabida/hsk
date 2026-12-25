@@ -382,6 +382,7 @@
     'This deck contains no notes.': 'Este baralho não contém notas.',
     'Switch to Portuguese (Brazil)': 'Mudar para português (Brasil)',
     'Switch to English': 'Mudar para inglês',
+    'e.g. {example}': 'Ex.: {example}',
     'Sync progress': 'Sincronizar progresso',
     'Keep your progress in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress. Each device still imports its own copy of the deck.':
       'Mantenha seu progresso sincronizado entre dispositivos com um código de sincronização. Não há contas nem senhas: qualquer pessoa com o código pode acessar o mesmo progresso. Cada dispositivo ainda importa sua própria cópia do baralho.',

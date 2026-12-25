@@ -527,6 +527,118 @@
     return converted;
   }
 
+  const adverbPinyinCache = new Map();
+
+  function segmentedPinyinFor(text, segments) {
+    const source = String(text || '');
+    const chars = Array.from(source);
+    const api = window.pinyinPro;
+    let perChar = [];
+    try {
+      if (api && typeof api.pinyin === 'function') {
+        perChar = api.pinyin(source, {
+          toneType: 'symbol',
+          type: 'array',
+          nonZh: 'consecutive',
+        });
+      }
+    } catch (err) {
+      perChar = [];
+    }
+    if (!Array.isArray(perChar) || perChar.length !== chars.length) {
+      return sentencePinyinFor({ sentence: source });
+    }
+
+    const raw = [];
+    let offset = 0;
+    for (const rawSegment of segments) {
+      const segment = String(rawSegment == null ? '' : rawSegment);
+      const segmentChars = Array.from(segment);
+      if (
+        chars.slice(offset, offset + segmentChars.length).join('') !==
+        segmentChars.join('')
+      ) {
+        return sentencePinyinFor({ sentence: source });
+      }
+      let pinyin = '';
+      let punct = '';
+      for (let i = 0; i < segmentChars.length; i++) {
+        const char = segmentChars[i];
+        if (HAN_RE.test(char)) {
+          pinyin += String(perChar[offset + i] || '');
+        } else {
+          punct += char;
+        }
+      }
+      raw.push({ text: segment, pinyin, punct });
+      offset += segmentChars.length;
+    }
+
+    const merged = [];
+    for (let i = 0; i < raw.length; i++) {
+      const segment = raw[i];
+      const previous = merged[merged.length - 1];
+      const nextText = i + 1 < raw.length ? raw[i + 1].text : '';
+      const attachParticle =
+        segment.text === '过' ||
+        segment.text === '着' ||
+        (segment.text === '了' && HAN_RE.test(nextText));
+      if (
+        attachParticle &&
+        previous &&
+        previous.pinyin &&
+        !previous.punct
+      ) {
+        previous.pinyin += segment.pinyin;
+        previous.text += segment.text;
+      } else {
+        merged.push({ ...segment });
+      }
+    }
+
+    const groups = [];
+    let leading = '';
+    for (const segment of merged) {
+      if (segment.pinyin) {
+        groups.push({
+          pinyin: segment.pinyin,
+          punct: segment.punct || '',
+        });
+      } else if (segment.punct || segment.text) {
+        const suffix = segment.punct || segment.text;
+        if (groups.length) groups[groups.length - 1].punct += suffix;
+        else leading += suffix;
+      }
+    }
+    if (!groups.length) return sentencePinyinFor({ sentence: source });
+
+    groups[0].pinyin =
+      groups[0].pinyin.charAt(0).toUpperCase() + groups[0].pinyin.slice(1);
+    let out = leading;
+    for (let i = 0; i < groups.length; i++) {
+      if (i > 0) out += ' ';
+      out += groups[i].pinyin + groups[i].punct;
+    }
+    return out;
+  }
+
+  function adverbPinyinFor(builder, variant) {
+    if (adverbPinyinCache.has(variant.id)) {
+      return adverbPinyinCache.get(variant.id);
+    }
+    const segments = [];
+    for (let i = 0; i <= builder.tokens.length; i++) {
+      if (i === variant.insertAt) segments.push(variant.adverb.zh);
+      if (i < builder.tokens.length) segments.push(builder.tokens[i]);
+    }
+    const pinyin =
+      segments.join('') === variant.zh
+        ? segmentedPinyinFor(variant.zh, segments)
+        : sentencePinyinFor({ sentence: variant.zh });
+    adverbPinyinCache.set(variant.id, pinyin);
+    return pinyin;
+  }
+
   /* ---------- daily queue ---------- */
 
   function isReady(id, now) {
@@ -1008,7 +1120,6 @@
       glyph.textContent = char;
       box.append(glyph);
       linkIdeogram(box, char);
-      markLearnedClass(box, char);
       if (!isRoot && context.selectedChar === char) {
         box.classList.add('is-active');
       }
@@ -1099,7 +1210,6 @@
     meaning.textContent = meaningText;
     button.append(glyph, meaning);
     linkIdeogram(button, row.char);
-    markLearnedClass(button, row.char);
     if (context.selectedChar === row.char) button.classList.add('is-active');
     button.title =
       [row.char, row.pinyin, row.definition].filter(Boolean).join(' · ') ||
@@ -1233,7 +1343,6 @@
     badge.title = 'Show details for ' + char;
     badge.setAttribute('aria-label', 'Show details for ' + char);
     linkIdeogram(badge, char);
-    markLearnedClass(badge, char);
     if (activeChar === char) badge.classList.add('is-active');
     badge.addEventListener('click', () => onSelect(char, badge));
 
@@ -1705,7 +1814,6 @@
     button.type = 'button';
     button.className = 'word-tile';
     button.dataset.hanzi = char;
-    markLearnedClass(button, char);
     button.setAttribute('role', 'option');
     button.classList.toggle('is-active', !!active);
     button.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -2080,8 +2188,7 @@
 
     const pinyin = document.createElement('p');
     pinyin.className = 'adverbs-sentence-pinyin';
-    pinyin.textContent =
-      sentencePinyinFor({ sentence: variant.zh }) || variant.adverb.pinyin;
+    pinyin.textContent = adverbPinyinFor(builder, variant);
 
     const en = document.createElement('p');
     en.className = 'adverbs-sentence-en';

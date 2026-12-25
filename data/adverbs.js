@@ -616,7 +616,7 @@
       id: 'walk-in-room',
       verb: '走进',
       label: 'Manner of movement',
-      tokens: ['他们', '走', '进', '了', '房间', '。'],
+      tokens: ['他们', '走进', '了', '房间', '。'],
       variants: [
         v('manman', 1, 'They slowly walked into the room.'),
         v('qiaoqiao', 1, 'They quietly walked into the room.'),
@@ -641,7 +641,7 @@
       id: 'weather-change',
       verb: '变冷',
       label: 'Change of state',
-      tokens: ['天气', '变', '冷', '了。'],
+      tokens: ['天气', '变冷', '了。'],
       variants: [
         v('jianjian', 1, 'The weather gradually became cold.'),
         v('manman', 1, 'The weather slowly became cold.'),

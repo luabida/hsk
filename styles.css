@@ -2997,11 +2997,7 @@ kbd {
   border-color: var(--accent);
 }
 
-.dictionary-result.is-learned,
-.word-tile.is-learned,
-.origin-char.is-learned,
-.dtree-box.is-learned,
-.decomp-tile-link.is-learned {
+.dictionary-result.is-learned .dictionary-result-char {
   border-color: var(--jade);
   box-shadow: inset 0 0 0 1px rgba(42, 99, 86, 0.14);
 }

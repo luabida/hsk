@@ -108,7 +108,7 @@ The **Adverbs** page shows the reference sentence, highlighted adverb, pinyin vi
 
 The **Scenes** page is a Hanzi Movie Method workspace stored in localStorage under `hskwriter:movie-method`. It separates the reusable movie elements: character components become **props**, pinyin initials become **actors**, finals become **sets**, and tones select a **room** inside the set (with editable defaults: entrance, kitchen/hallway, bedroom/living room, bathroom/backyard, roof). Each character gets a **script** combining its actor, props, set, room, and meaning. The visual-pattern panel tracks reused props, actors, sets, and custom rooms, and the Homophone practice card quizzes the selected character against same-sound characters using the learner's own scene clues.
 
-Empty scene fields show localized starter hints (for example an example actor for the initial, an example set for the final, the default room, or a suggested prop). The English starter data comes from the MIT-licensed [f3rmion/hmm](https://github.com/f3rmion/hmm) actor/set/prop configuration, with Portuguese translations and standard-pinyin mappings added locally; see `data/scene-hints-LICENSE.txt`. The hints are only placeholders and are not saved as the learner's own scene until typed.
+Empty scene fields show localized starter hints (for example an example actor for the initial, an example set for the final, the default room, or a suggested prop). The English starter data comes from the MIT-licensed [f3rmion/hmm](https://github.com/f3rmion/hmm) actor/set/prop configuration, with Portuguese translations and standard-pinyin mappings added locally; see `data/scene-hints-LICENSE.txt`. The hints are only placeholders and are not saved as the learner's own scene until typed. A character is marked complete once its actor, set, room (default or custom), and all component props are filled; the script stays optional.
 
 ## Progress sync
 
@@ -124,6 +124,7 @@ Progress can be synced across devices without accounts or logins. The sync butto
 
 ## Using the app
 
+- Mobile layout rules and the ongoing roadmap live in `MOBILE_GUIDELINES.md`. Phones and tablets use a compact sticky header, a bottom tab bar, safe-area spacing, 44px touch targets, mobile bottom-sheet dialogs, and 16px form inputs.
 - The interface is available in English and Brazilian Portuguese (`pt-BR`). Use the **PT / EN** button in the top bar to switch languages; the choice is saved in localStorage under `hskwriter:language`. UI strings live in `js/i18n.js`.
 - No practice decks are bundled. The **Dictionary** works without a deck; **Practice** and **Progress** require importing an Anki `.apkg` deck you have the right to use.
 - Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details and clickable components. The **Adverbs** page swaps compatible adverbs inside fixed sentence builders. The **Scenes** page stores personal Hanzi Movie Method scenes and builds reusable visual cues for homophone practice.

@@ -11,6 +11,9 @@
   let learnedCharCache = null;
   let sceneData = null;
   let scenePractice = { char: null, selected: null, options: [] };
+  const sceneComponentsCache = new Map();
+  const sceneReadingCache = new Map();
+  let sceneCompletionMetaCache = null;
 
   const DICTIONARY_RESULTS_LIMIT = 120;
   const DICTIONARY_DEFAULT_LIMIT = 60;
@@ -1042,8 +1045,12 @@
       return;
     }
     if (page === 'progress' && (!state.currentDeck || !state.cards.length)) return;
-    if (state.page === page) return;
+    if (state.page === page) {
+      if (window.scrollY > 0) window.scrollTo({ top: 0, left: 0 });
+      return;
+    }
     state.page = page;
+    window.scrollTo({ top: 0, left: 0 });
     if (page === 'progress' && !state.progressMonth) {
       state.progressMonth = monthKey(new Date());
     }
@@ -2774,55 +2781,73 @@
   }
 
   function sceneComponentsFor(char) {
+    if (sceneComponentsCache.has(char)) {
+      return sceneComponentsCache.get(char);
+    }
     const breakdown = getPrimitiveBreakdown(char);
-    if (breakdown.length) return breakdown;
-    const details = getCharDetails(char);
-    return [
-      {
-        char,
-        pinyin: details.pinyin,
-        definition: details.definition,
-      },
-    ];
+    let components;
+    if (breakdown.length) {
+      components = breakdown;
+    } else {
+      const details = getCharDetails(char);
+      components = [
+        {
+          char,
+          pinyin: details.pinyin,
+          definition: details.definition,
+        },
+      ];
+    }
+    sceneComponentsCache.set(char, components);
+    return components;
   }
 
   function sceneReadingInfo(char) {
-    const index = getDictionaryIndex();
-    const entry = index.byChar.get(char);
-    const reading =
-      entry && Array.isArray(entry.pinyinReadings) && entry.pinyinReadings.length
-        ? entry.pinyinReadings[0]
-        : entry && entry.pinyin
-          ? String(entry.pinyin).split(';')[0].trim()
-          : '';
-    let initial = '';
-    let final = '';
-    let tone = 0;
-    try {
-      const api = window.pinyinPro;
-      if (api && typeof api.pinyin === 'function') {
-        const values = api.pinyin(char, { type: 'all', toneType: 'none' });
-        const info = Array.isArray(values) ? values[0] : null;
-        if (info) {
-          initial = String(info.initial || '');
-          final = String(info.final || '');
-          tone = Number(info.num) || 0;
+    let cached = sceneReadingCache.get(char);
+    if (!cached) {
+      const index = getDictionaryIndex();
+      const entry = index.byChar.get(char);
+      const reading =
+        entry &&
+        Array.isArray(entry.pinyinReadings) &&
+        entry.pinyinReadings.length
+          ? entry.pinyinReadings[0]
+          : entry && entry.pinyin
+            ? String(entry.pinyin).split(';')[0].trim()
+            : '';
+      let initial = '';
+      let final = '';
+      let tone = 0;
+      try {
+        const api = window.pinyinPro;
+        if (api && typeof api.pinyin === 'function') {
+          const values = api.pinyin(char, { type: 'all', toneType: 'none' });
+          const info = Array.isArray(values) ? values[0] : null;
+          if (info) {
+            initial = String(info.initial || '');
+            final = String(info.final || '');
+            tone = Number(info.num) || 0;
+          }
         }
-      }
-    } catch (err) {}
-    const toneNumber = tone === 0 ? 5 : tone;
+      } catch (err) {}
+      const toneNumber = tone === 0 ? 5 : tone;
+      cached = {
+        reading,
+        initial,
+        initialKey: initial || '∅',
+        final,
+        finalKey: final || '∅',
+        tone: toneNumber,
+        toneKey: String(toneNumber),
+      };
+      sceneReadingCache.set(char, cached);
+    }
     return {
-      reading,
-      initial,
-      initialKey: initial || '∅',
-      final,
-      finalKey: final || '∅',
-      tone: toneNumber,
-      toneKey: String(toneNumber),
+      ...cached,
       toneLabel:
-        toneNumber === 5
+        cached.tone === 5
           ? t('Neutral tone')
-          : t('Tone {number}', { number: toneNumber }),
+          : t('Tone {number}', { number: cached.tone }),
     };
   }
 
@@ -2844,12 +2869,69 @@
     );
   }
 
+  function sceneIsComplete(char) {
+    const data = getSceneData();
+    const info = sceneReadingInfo(char);
+    if (!String(data.actors[info.initialKey] || '').trim()) return false;
+    if (!String(data.sets[info.finalKey] || '').trim()) return false;
+    if (!String(sceneRoomName(info) || '').trim()) return false;
+    const components = sceneComponentsFor(char);
+    if (!components.length) return false;
+    return components.every((component) =>
+      String(data.props[component.char] || '').trim()
+    );
+  }
+
+  function getSceneCompletionMeta() {
+    if (sceneCompletionMetaCache) return sceneCompletionMetaCache;
+    const index = getDictionaryIndex();
+    const meta = [];
+    for (const entry of index.entries) {
+      if (!isSimplifiedSceneChar(entry.char)) continue;
+      const info = sceneReadingInfo(entry.char);
+      const components = sceneComponentsFor(entry.char);
+      if (!components.length) continue;
+      meta.push({
+        char: entry.char,
+        initialKey: info.initialKey,
+        finalKey: info.finalKey,
+        toneKey: info.toneKey,
+        componentChars: components.map((component) => component.char),
+      });
+    }
+    sceneCompletionMetaCache = meta;
+    return meta;
+  }
+
   function updateSceneStats() {
     if (!els.sceneStats) return;
     const data = getSceneData();
     let scenes = 0;
-    for (const char of Object.keys(data.scenes)) {
-      if (sceneHasContent(char)) scenes++;
+    const hasActors = Object.keys(data.actors).length > 0;
+    const hasSets = Object.keys(data.sets).length > 0;
+    const hasProps = Object.keys(data.props).length > 0;
+    if (hasActors && hasSets && hasProps) {
+      for (const item of getSceneCompletionMeta()) {
+        if (!String(data.actors[item.initialKey] || '').trim()) continue;
+        if (!String(data.sets[item.finalKey] || '').trim()) continue;
+        if (
+          !String(
+            data.rooms[item.toneKey] ||
+              sceneRoomDefaultLabel(item.toneKey) ||
+              ''
+          ).trim()
+        ) {
+          continue;
+        }
+        if (
+          !item.componentChars.every((component) =>
+            String(data.props[component] || '').trim()
+          )
+        ) {
+          continue;
+        }
+        scenes++;
+      }
     }
     const cues =
       Object.keys(data.props).length +
@@ -2987,6 +3069,7 @@
     updateSceneStats();
     renderScenePattern();
     renderScenePractice(state.sceneCharacter);
+    renderSceneHomophones(state.sceneCharacter);
   }
 
   function renderSceneBuilder(char) {
@@ -3134,7 +3217,7 @@
       const glyph = document.createElement('b');
       glyph.textContent = entry.char;
       button.append(glyph);
-      if (sceneHasContent(entry.char)) {
+      if (sceneIsComplete(entry.char)) {
         button.classList.add('has-scene');
         const marked = document.createElement('span');
         marked.textContent = t('scene');

@@ -1394,6 +1394,16 @@
       .trim();
   }
 
+  function normalizeToneReading(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/u:/g, 'ü')
+      .replace(/v/g, 'ü')
+      .normalize('NFC')
+      .replace(/\s+/g, '')
+      .trim();
+  }
+
   function getDictionaryIndex() {
     if (dictionaryIndex) return dictionaryIndex;
     const graph = window.HanziGraph;
@@ -1438,6 +1448,13 @@
           if (token) pinyinTokens.add(token);
         }
       }
+      const pinyinReadings = new Set();
+      for (const part of pinyinParts) {
+        for (const token of String(part).split(/[;,/、\s]+/)) {
+          const reading = normalizeToneReading(token);
+          if (reading) pinyinReadings.add(reading);
+        }
+      }
       const definitionText = Array.from(new Set(definitionParts)).join(' | ');
       const entry = {
         char,
@@ -1445,6 +1462,7 @@
         pinyin: String((etym && etym[3]) || firstPinyin || ''),
         definition: String((etym && etym[2]) || firstDefinition || ''),
         pinyinTokens: Array.from(pinyinTokens),
+        pinyinReadings: Array.from(pinyinReadings),
         pinyinNormalized: normalizeDictionaryText(
           Array.from(new Set(pinyinParts)).join(' ')
         ).replace(/\s+/g, ''),
@@ -1465,7 +1483,24 @@
       if (aRank !== bRank) return aRank - bRank;
       return a.order - b.order;
     });
-    dictionaryIndex = { entries, byChar, total: entries.length, graphCount };
+    const homophones = new Map();
+    for (const entry of entries) {
+      for (const reading of entry.pinyinReadings) {
+        let list = homophones.get(reading);
+        if (!list) {
+          list = [];
+          homophones.set(reading, list);
+        }
+        list.push(entry);
+      }
+    }
+    dictionaryIndex = {
+      entries,
+      byChar,
+      homophones,
+      total: entries.length,
+      graphCount,
+    };
     return dictionaryIndex;
   }
 
@@ -1618,6 +1653,34 @@
     }
   }
 
+  function createDictionaryWordTile(entry, char, active, pinyinOverride) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'word-tile';
+    button.dataset.hanzi = char;
+    button.setAttribute('role', 'option');
+    button.classList.toggle('is-active', !!active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+    const glyph = document.createElement('b');
+    glyph.textContent = char;
+    const pinyin = document.createElement('span');
+    pinyin.textContent =
+      pinyinOverride ||
+      (entry && entry.pinyin ? entry.pinyin.split(';')[0].trim() : '');
+    button.append(glyph, pinyin);
+    const label = [
+      char,
+      pinyinOverride || (entry && entry.pinyin),
+      entry && entry.definition,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    button.title = label || char;
+    button.setAttribute('aria-label', 'Show details for ' + (label || char));
+    button.addEventListener('click', () => showDictionaryEntry(char));
+    return button;
+  }
+
   function renderDictionaryWords() {
     const panel = els.dictionaryWordsPanel;
     const container = els.dictionaryWords;
@@ -1653,30 +1716,86 @@
     const index = getDictionaryIndex();
     const fragment = document.createDocumentFragment();
     for (const word of words) {
-      const entry = index.byChar.get(word);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'word-tile';
-      button.dataset.hanzi = word;
-      button.setAttribute('role', 'option');
-      const active = word === char;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-selected', active ? 'true' : 'false');
-      const glyph = document.createElement('b');
-      glyph.textContent = word;
-      const pinyin = document.createElement('span');
-      pinyin.textContent = entry && entry.pinyin ? entry.pinyin.split(';')[0].trim() : '';
-      button.append(glyph, pinyin);
-      const label = [word, entry && entry.pinyin, entry && entry.definition]
-        .filter(Boolean)
-        .join(' · ');
-      button.title = label || word;
-      button.setAttribute(
-        'aria-label',
-        'Show details for ' + (label || word)
+      fragment.append(
+        createDictionaryWordTile(index.byChar.get(word), word, word === char)
       );
-      button.addEventListener('click', () => showDictionaryEntry(word));
-      fragment.append(button);
+    }
+    container.append(fragment);
+  }
+
+  function renderDictionaryHomophones() {
+    const panel = els.dictionaryHomophonesPanel;
+    const container = els.dictionaryHomophones;
+    if (!panel || !container) return;
+    const char = state.dictionarySelected;
+    if (!char) {
+      panel.classList.add('hidden');
+      container.replaceChildren();
+      if (els.dictionaryHomophonesMeta) {
+        els.dictionaryHomophonesMeta.textContent = '';
+      }
+      return;
+    }
+
+    panel.classList.remove('hidden');
+    container.replaceChildren();
+    const index = getDictionaryIndex();
+    const entry = index.byChar.get(char);
+    const readings = entry ? entry.pinyinReadings : [];
+    if (!readings.length) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = 'No pronunciation available for this character.';
+      container.append(empty);
+      if (els.dictionaryHomophonesMeta) {
+        els.dictionaryHomophonesMeta.textContent = '';
+      }
+      return;
+    }
+
+    const seen = new Set([char]);
+    const matches = [];
+    for (const reading of readings) {
+      for (const candidate of index.homophones.get(reading) || []) {
+        if (seen.has(candidate.char)) continue;
+        seen.add(candidate.char);
+        matches.push(candidate);
+      }
+    }
+    matches.sort((a, b) => {
+      const aRank = a.rank == null ? Infinity : a.rank;
+      const bRank = b.rank == null ? Infinity : b.rank;
+      if (aRank !== bRank) return aRank - bRank;
+      return a.order - b.order;
+    });
+
+    const readingLabel = readings.join('; ');
+    if (els.dictionaryHomophonesMeta) {
+      els.dictionaryHomophonesMeta.textContent =
+        readingLabel +
+        ' · ' +
+        (matches.length ? plural(matches.length, 'word') : 'No other matches');
+    }
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = 'No other words share this pronunciation.';
+      container.append(empty);
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    for (const match of matches) {
+      const sharedReadings = readings.filter((reading) =>
+        match.pinyinReadings.includes(reading)
+      );
+      fragment.append(
+        createDictionaryWordTile(
+          match,
+          match.char,
+          false,
+          sharedReadings.join('; ')
+        )
+      );
     }
     container.append(fragment);
   }
@@ -1719,6 +1838,7 @@
     }
     renderDictionaryDetail();
     renderDictionaryWords();
+    renderDictionaryHomophones();
     updateDictionaryResultSelection();
     if (
       settings.scroll &&
@@ -1777,6 +1897,7 @@
     renderDictionaryResults(searchDictionary(state.dictionaryQuery));
     renderDictionaryDetail();
     renderDictionaryWords();
+    renderDictionaryHomophones();
   }
 
   function historyCount(date) {
@@ -2626,6 +2747,9 @@
     els.dictionaryWordsTitle = $('dictionaryWordsTitle');
     els.dictionaryWordsMeta = $('dictionaryWordsMeta');
     els.dictionaryWords = $('dictionaryWords');
+    els.dictionaryHomophonesPanel = $('dictionaryHomophonesPanel');
+    els.dictionaryHomophonesMeta = $('dictionaryHomophonesMeta');
+    els.dictionaryHomophones = $('dictionaryHomophones');
     els.progressPage = $('progressPage');
     els.navButtons = Array.from(document.querySelectorAll('.nav-link'));
     els.busy = $('busy');

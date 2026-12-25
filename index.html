@@ -230,14 +230,25 @@
           </div>
           <div id="dictionaryWords" class="dictionary-words" role="listbox" aria-label="Words containing this character"></div>
         </section>
+
+        <section id="dictionaryHomophonesPanel" class="panel dictionary-words-panel hidden" aria-label="Words with the same sound">
+          <div class="dictionary-detail-head">
+            <h2 id="dictionaryHomophonesTitle">Words with the same sound</h2>
+            <span id="dictionaryHomophonesMeta" class="dictionary-results-meta"></span>
+          </div>
+          <div id="dictionaryHomophones" class="dictionary-words" role="listbox" aria-label="Words with the same sound"></div>
+        </section>
       </div>
     </div>
   </main>
 
   <main id="progressPage" class="progress-page hidden" aria-label="Progress">
-    <section class="panel progress-panel">
-      <div class="progress-row">
+    <section class="panel progress-summary-panel">
+      <div class="progress-panel-head">
+        <h2>Daily progress</h2>
         <span id="cardCounter" class="counter">Today 0 / 0</span>
+      </div>
+      <div class="progress-row">
         <div class="progress" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
       </div>
       <div class="schedule-row">
@@ -254,52 +265,58 @@
           </button>
         </div>
       </div>
-      <div id="progressArea" class="progress-area">
-        <div class="month-head">
+    </section>
+
+    <div id="progressArea" class="progress-area">
+      <div class="progress-body">
+        <section class="panel heatmap-panel" aria-label="Monthly activity">
+          <div class="progress-panel-head">
+            <h2>Monthly activity</h2>
+            <div class="month-nav">
+              <button id="monthPrevBtn" class="icon-control" type="button" title="Previous month" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button id="monthNextBtn" class="icon-control" type="button" title="Next month" aria-label="Next month">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
           <div class="month-heading">
             <h2 id="monthTitle" class="month-title"></h2>
             <span id="monthSummary" class="month-summary"></span>
           </div>
-          <div class="month-nav">
-            <button id="monthPrevBtn" class="icon-control" type="button" title="Previous month" aria-label="Previous month">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <button id="monthNextBtn" class="icon-control" type="button" title="Next month" aria-label="Next month">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-          </div>
-        </div>
-        <div class="progress-body">
-          <div class="heatmap-panel">
-            <div class="heatmap-wrap">
-              <div class="heatmap-days" aria-hidden="true">
-                <span>Mon</span>
-                <span></span>
-                <span>Wed</span>
-                <span></span>
-                <span>Fri</span>
-                <span></span>
-                <span></span>
-              </div>
-              <div id="monthHeatmap" class="month-heatmap" role="group" aria-label="Daily words learned"></div>
+          <div class="heatmap-wrap">
+            <div class="heatmap-days" aria-hidden="true">
+              <span>Mon</span>
+              <span></span>
+              <span>Wed</span>
+              <span></span>
+              <span>Fri</span>
+              <span></span>
+              <span></span>
             </div>
-            <div class="heatmap-legend" aria-hidden="true">
-              <span>Less</span>
-              <i class="is-level-0"></i>
-              <i class="is-level-1"></i>
-              <i class="is-level-2"></i>
-              <i class="is-level-3"></i>
-              <i class="is-level-4"></i>
-              <span>More</span>
-            </div>
+            <div id="monthHeatmap" class="month-heatmap" role="group" aria-label="Daily words learned"></div>
           </div>
-          <div class="month-details" aria-live="polite">
-            <div id="dayDetailHead" class="day-detail-head"></div>
-            <div id="dayWords" class="day-words"></div>
+          <div class="heatmap-legend" aria-hidden="true">
+            <span>Less</span>
+            <i class="is-level-0"></i>
+            <i class="is-level-1"></i>
+            <i class="is-level-2"></i>
+            <i class="is-level-3"></i>
+            <i class="is-level-4"></i>
+            <span>More</span>
           </div>
-        </div>
+        </section>
+
+        <section class="panel month-details" aria-live="polite">
+          <div class="progress-panel-head">
+            <h2>Selected day</h2>
+          </div>
+          <div id="dayDetailHead" class="day-detail-head"></div>
+          <div id="dayWords" class="day-words"></div>
+        </section>
       </div>
-    </section>
+    </div>
   </main>
 
   <div id="actionDock" class="action-dock hidden" role="group" aria-label="Card actions">
@@ -377,7 +394,8 @@
         The <strong>Dictionary</strong> page searches characters by Hanzi,
         pinyin (tone marks optional), or English meaning. Select a result to
         see its origin, decomposition breakdown tree, components, graphical
-        strokes, and a card of words containing that character or radical.
+        strokes, a card of words containing that character or radical, and a
+        card of words with the same pronunciation.
       </p>
 
       <h3>Character details</h3>

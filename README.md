@@ -85,7 +85,7 @@ HanziDecomposition.radicalOf('霹');    // { number: 173, glyph: '雨', meaning:
 HanziDecomposition.phoneticsOf('霹');  // { 辟: ['pì', 2], 立: ['lì', 4] }
 ```
 
-The Origin and Dictionary details render three decomposition views: **Breakdown** (clickable tree with radical `R` and phonetic `P` badges), **Components** (primitive tiles with meanings), and **Graphical** (non-clickable stroke tiles). The Dictionary page also adds a **Words containing** card that lists every indexed character containing the selected character or radical, sorted by frequency. Small bundled `HanziRare` webfont subsets cover rare Extension A/B+ components and CJK strokes when the system fonts lack them.
+The Origin and Dictionary details render three decomposition views: **Breakdown** (clickable tree with radical `R` and phonetic `P` badges), **Components** (primitive tiles with meanings), and **Graphical** (non-clickable stroke tiles). The Dictionary page also adds a **Words containing** card that lists every indexed character containing the selected character or radical, sorted by frequency, and a **Words with the same sound** card listing other characters that share an exact toned pronunciation. Small bundled `HanziRare` webfont subsets cover rare Extension A/B+ components and CJK strokes when the system fonts lack them.
 
 ## Using the app
 

@@ -28,6 +28,14 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 html {
@@ -207,6 +215,11 @@ code {
   outline: none;
 }
 
+.deck-picker select:focus,
+.deck-picker select:focus-visible {
+  outline: none;
+}
+
 /* ---------- Buttons ---------- */
 
 .btn {
@@ -333,9 +346,12 @@ select:focus-visible,
 }
 
 .progress-page {
-  max-width: 900px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 24px 24px 48px;
+  padding: 24px 24px 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .dictionary-page {
@@ -657,27 +673,47 @@ select:focus-visible,
 
 /* ---------- Card panel ---------- */
 
+.progress-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.progress-panel-head h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.progress-summary-panel {
+  display: flex;
+  flex-direction: column;
+}
+
 .progress-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--muted);
+  margin-top: 14px;
 }
 
 .counter {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ink-soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .progress {
   flex: 1 1 110px;
-  height: 5px;
+  height: 8px;
   background: var(--paper-deep);
   border-radius: 99px;
   overflow: hidden;
@@ -696,22 +732,22 @@ select:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 14px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
 }
 
 .daily-goal {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--muted);
   font-size: 11px;
   font-weight: 700;
-  color: var(--muted);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -743,17 +779,6 @@ select:focus-visible,
   gap: 2px;
   margin-left: auto;
   flex-wrap: wrap;
-}
-
-.schedule-row .btn {
-  background: transparent;
-  border-color: var(--line);
-  box-shadow: none;
-}
-
-.schedule-row .btn:hover {
-  background: var(--surface-2);
-  border-color: var(--line-strong);
 }
 
 .mode-tabs {
@@ -805,16 +830,9 @@ select:focus-visible,
 /* ---------- Monthly progress ---------- */
 
 .progress-area {
-  padding-top: 20px;
-}
-
-.month-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .month-heading {
@@ -822,12 +840,13 @@ select:focus-visible,
   align-items: baseline;
   gap: 12px;
   flex-wrap: wrap;
+  margin-top: 2px;
 }
 
 .month-title {
   margin: 0;
   color: var(--ink);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -850,8 +869,8 @@ select:focus-visible,
 
 .progress-body {
   display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
   align-items: start;
 }
 
@@ -859,19 +878,20 @@ select:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-2);
+  min-width: 0;
 }
 
 .heatmap-wrap {
-  --cell: 38px;
-  --gap: 6px;
+  --cell: clamp(38px, 4.5vw, 52px);
+  --gap: 8px;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 2px 0;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
   overflow-x: auto;
 }
 
@@ -967,7 +987,7 @@ select:focus-visible,
 .heatmap-legend {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 4px;
   color: var(--muted);
   font-size: 11px;
@@ -1003,8 +1023,9 @@ select:focus-visible,
 }
 
 .month-details {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 4px 0;
 }
 
 .day-detail-head {
@@ -1013,8 +1034,13 @@ select:focus-visible,
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  margin-top: 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
+}
+
+.day-detail-head:empty {
+  display: none;
 }
 
 .day-detail-date {
@@ -2556,6 +2582,11 @@ kbd {
     grid-template-columns: 1fr;
   }
 
+  .progress-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
   .dictionary-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
@@ -2575,21 +2606,6 @@ kbd {
 
   .flashcard {
     min-height: 0;
-  }
-}
-
-@media (max-width: 720px) {
-  .progress-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .heatmap-wrap {
-    justify-content: center;
-  }
-
-  .heatmap-legend {
-    justify-content: center;
   }
 }
 
@@ -2648,7 +2664,8 @@ kbd {
   }
 
   .progress-page {
-    padding: 16px 14px 34px;
+    gap: 16px;
+    padding: 16px 14px 96px;
   }
 
   .dictionary-page {
@@ -2697,21 +2714,15 @@ kbd {
     width: min(332px, 84vw);
   }
 
-  .progress-area {
-    padding-top: 16px;
-  }
-
   .month-title {
     font-size: 18px;
-  }
-
-  .heatmap-panel {
-    padding: 14px;
   }
 
   .heatmap-wrap {
     --cell: 34px;
     --gap: 5px;
+    gap: 8px;
+    padding: 12px 10px;
   }
 
   .heatmap-days {

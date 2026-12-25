@@ -671,17 +671,6 @@ select:focus-visible,
   gap: 20px;
 }
 
-.adverbs-intro-panel {
-  padding-bottom: 20px;
-}
-
-.adverbs-intro {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
 .adverbs-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -973,7 +962,7 @@ select:focus-visible,
 }
 
 .adverbs-directory-panel {
-  padding-bottom: 18px;
+  padding-bottom: 20px;
 }
 
 .adverbs-directory-controls {
@@ -1028,7 +1017,7 @@ select:focus-visible,
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 8px;
-  max-height: 560px;
+  max-height: 310px;
   margin-top: 14px;
   padding-right: 4px;
   overflow-y: auto;
@@ -3147,7 +3136,7 @@ kbd {
 
   .adverbs-directory {
     grid-template-columns: minmax(0, 1fr);
-    max-height: 460px;
+    max-height: 300px;
   }
 
   .dictionary-results {

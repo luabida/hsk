@@ -239,10 +239,31 @@
   </main>
 
   <main id="adverbsPage" class="adverbs-page hidden" aria-label="Adverbs">
-    <section class="panel adverbs-intro-panel">
-      <p class="adverbs-intro">
-        Choose a sentence builder, then swap only the adverb to change the meaning while the rest of the sentence stays fixed.
-      </p>
+    <section class="panel adverbs-directory-panel" aria-label="Adverb directory">
+      <div class="dictionary-section-head">
+        <h2>All adverbs</h2>
+        <span id="adverbsDirectoryMeta" class="dictionary-results-meta"></span>
+      </div>
+      <div class="adverbs-directory-controls">
+        <div class="dictionary-search adverbs-directory-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input
+            id="adverbsDirectorySearch"
+            type="search"
+            placeholder="Search all adverbs by Hanzi, pinyin, or meaning"
+            aria-label="Search all adverbs"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+          />
+          <button id="adverbsDirectoryClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="adverbsCategoryFilters" class="adverbs-category-filters" role="tablist" aria-label="Adverb categories"></div>
+      </div>
+      <div id="adverbsDirectory" class="adverbs-directory" role="list" aria-label="Adverb directory"></div>
     </section>
 
     <div class="adverbs-layout">
@@ -272,33 +293,6 @@
         </section>
       </div>
     </div>
-
-    <section class="panel adverbs-directory-panel" aria-label="Adverb directory">
-      <div class="dictionary-section-head">
-        <h2>All adverbs</h2>
-        <span id="adverbsDirectoryMeta" class="dictionary-results-meta"></span>
-      </div>
-      <div class="adverbs-directory-controls">
-        <div class="dictionary-search adverbs-directory-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          <input
-            id="adverbsDirectorySearch"
-            type="search"
-            placeholder="Search all adverbs, pinyin, or meaning"
-            aria-label="Search all adverbs"
-            autocomplete="off"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-          />
-          <button id="adverbsDirectoryClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-        <div id="adverbsCategoryFilters" class="adverbs-category-filters" role="tablist" aria-label="Adverb categories"></div>
-      </div>
-      <div id="adverbsDirectory" class="adverbs-directory" role="list" aria-label="Adverb directory"></div>
-    </section>
   </main>
 
   <main id="progressPage" class="progress-page hidden" aria-label="Progress">

@@ -207,10 +207,6 @@
     return isPt ? entry.pt || entry.en || '' : entry.en || '';
   }
 
-  function sceneHintPlaceholder(example) {
-    return example ? t('e.g. {example}', { example }) : '';
-  }
-
   function sceneActorHint(initialKey) {
     const hints = window.SCENE_HINTS;
     if (!hints || !hints.actors) return '';
@@ -219,7 +215,7 @@
       hints.actors[initialKey] ||
       (alias ? hints.actors[alias] : '') ||
       hints.actors['∅'];
-    return sceneHintPlaceholder(actor);
+    return actor || '';
   }
 
   function sceneSetHint(finalKey) {
@@ -228,14 +224,14 @@
     const aliases = hints.setFinalAliases || {};
     const base = aliases[finalKey] || finalKey || '∅';
     const entry = hints.sets[base] || hints.sets['∅'];
-    return sceneHintPlaceholder(sceneHintValue(entry));
+    return sceneHintValue(entry);
   }
 
   function scenePropHint(componentChar) {
     const hints = window.SCENE_HINTS;
     const entry = hints && hints.props ? hints.props[componentChar] : null;
     const example = sceneHintValue(entry);
-    if (example) return sceneHintPlaceholder(example);
+    if (example) return example;
     return t('Prop for {char}', { char: componentChar });
   }
 
@@ -2896,9 +2892,7 @@
     }
     if (els.sceneRoomCue) {
       els.sceneRoomCue.value = data.rooms[info.toneKey] || '';
-      els.sceneRoomCue.placeholder = sceneHintPlaceholder(
-        sceneRoomDefaultLabel(info.toneKey)
-      );
+      els.sceneRoomCue.placeholder = sceneRoomDefaultLabel(info.toneKey);
     }
     if (els.sceneScriptMeta) {
       els.sceneScriptMeta.textContent = char + ' · ' + (info.reading || '—');

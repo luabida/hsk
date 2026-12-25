@@ -26,7 +26,7 @@ assert.strictEqual(I18N.t('Switch to Portuguese (Brazil)'), 'Mudar para portugu�
 assert.strictEqual(I18N.t('Show answer (Space)'), 'Mostrar resposta (Espaço)');
 assert.strictEqual(I18N.t('Sync progress'), 'Sincronizar progresso');
 assert.strictEqual(I18N.t('Connected'), 'Conectado');
-assert.ok(I18N.t('Keep your progress in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress. Each device still imports its own copy of the deck.').includes('código de sincronização'));
+assert.ok(I18N.t('Keep your progress and movie scenes in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress and scenes. Each device still imports its own copy of the deck.').includes('cenas de filme'));
 assert.strictEqual(I18N.t('{weekday}, {day} {month} {year}', {
   weekday: I18N.t('Friday'),
   day: 25,

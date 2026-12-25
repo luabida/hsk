@@ -191,6 +191,92 @@ const assert = require('assert');
     '2026-01-01': ['a'],
   });
 
+  const sceneFirst = core.mergeWorkspaces(
+    core.normalizeStoredWorkspace({}),
+    core.normalizeIncomingWorkspace({
+      scenes: {
+        fields: {
+          'p:雨': { c: 1, d: 'device-a', at: 100, v: 'Umbrella' },
+          'a:b': { c: 1, d: 'device-a', at: 100, v: 'Brad Pitt' },
+          's:好': { c: 1, d: 'device-a', at: 100, v: 'A woman and child.' },
+          'bad-key': { c: 1, d: 'device-a', at: 100, v: 'ignored' },
+        },
+      },
+    })
+  );
+  assert.deepStrictEqual(Object.keys(sceneFirst.scenes.fields).sort(), [
+    'a:b',
+    'p:雨',
+    's:好',
+  ]);
+  assert.strictEqual(sceneFirst.scenes.fields['p:雨'].v, 'Umbrella');
+
+  const sceneSecond = core.mergeWorkspaces(
+    sceneFirst,
+    core.normalizeIncomingWorkspace({
+      scenes: {
+        fields: {
+          'p:雨': { c: 2, d: 'device-b', at: 200, v: 'Guarda-chuva' },
+          'r:3': { c: 2, d: 'device-b', at: 200, v: 'Quarto' },
+        },
+      },
+    })
+  );
+  assert.strictEqual(sceneSecond.scenes.fields['p:雨'].v, 'Guarda-chuva');
+  assert.strictEqual(sceneSecond.scenes.fields['a:b'].v, 'Brad Pitt');
+  assert.strictEqual(sceneSecond.scenes.fields['r:3'].v, 'Quarto');
+
+  const sceneStale = core.mergeWorkspaces(
+    sceneSecond,
+    core.normalizeIncomingWorkspace({
+      scenes: {
+        fields: {
+          'p:雨': { c: 1, d: 'device-z', at: 999, v: 'Old umbrella' },
+          's:好': { c: 3, d: 'device-a', at: 300 },
+        },
+      },
+    })
+  );
+  assert.strictEqual(sceneStale.scenes.fields['p:雨'].v, 'Guarda-chuva');
+  assert.strictEqual(sceneStale.scenes.fields['s:好'].v, undefined);
+  assert.strictEqual(sceneStale.scenes.fields['a:b'].v, 'Brad Pitt');
+
+  const tieA = core.mergeWorkspaces(
+    core.normalizeStoredWorkspace({}),
+    core.normalizeIncomingWorkspace({
+      scenes: {
+        fields: { 'p:口': { c: 5, d: 'device-a', at: 1, v: 'Megaphone' } },
+      },
+    })
+  );
+  const tieB = core.mergeWorkspaces(
+    core.normalizeStoredWorkspace({}),
+    core.normalizeIncomingWorkspace({
+      scenes: {
+        fields: { 'p:口': { c: 5, d: 'device-b', at: 1, v: 'Microfone' } },
+      },
+    })
+  );
+  assert.deepStrictEqual(
+    core.toPublicWorkspace(core.mergeWorkspaces(tieA, tieB)).scenes,
+    core.toPublicWorkspace(core.mergeWorkspaces(tieB, tieA)).scenes
+  );
+  assert.strictEqual(
+    core.toPublicWorkspace(core.mergeWorkspaces(tieA, tieB)).scenes.fields[
+      'p:口'
+    ].v,
+    'Microfone'
+  );
+
+  assert.strictEqual(
+    core.normalizeScenes({
+      fields: {
+        'p:雨': { c: 1, d: 'device-a', at: 1, v: 'x'.repeat(5001) },
+      },
+    }).fields['p:雨'].v.length,
+    5000
+  );
+
   console.log('sync core checks passed.');
 })().catch((err) => {
   console.error(err);

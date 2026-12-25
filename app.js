@@ -58,6 +58,31 @@
     '"Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif';
 
   const HAN_RE = /\p{Script=Han}/u;
+  let simplifiedSceneCharSet = null;
+
+  function isSimplifiedSceneChar(char) {
+    const text = String(char || '');
+    if (!HAN_RE.test(text)) return false;
+    if (!simplifiedSceneCharSet) {
+      const set = new Set();
+      const data = window.HANZI_GRAPH_DATA;
+      const seenRanks = new Set();
+      if (data && Array.isArray(data.characters)) {
+        for (const row of data.characters) {
+          const glyph = String(row && row[0] != null ? row[0] : '');
+          if (!glyph) continue;
+          const rank = row[1];
+          if (rank != null) {
+            if (seenRanks.has(rank)) continue;
+            seenRanks.add(rank);
+          }
+          set.add(glyph);
+        }
+      }
+      simplifiedSceneCharSet = set;
+    }
+    return simplifiedSceneCharSet.has(text);
+  }
 
   const ORIGIN_TYPE_LABELS = {
     meaning: 'meaning',
@@ -2577,6 +2602,72 @@
     renderAdverbDirectory();
   }
 
+  function randomSceneDeviceId() {
+    try {
+      const bytes = new Uint8Array(8);
+      window.crypto.getRandomValues(bytes);
+      return (
+        'd-' +
+        Array.from(bytes)
+          .map((byte) => byte.toString(16).padStart(2, '0'))
+          .join('')
+      );
+    } catch (err) {
+      return (
+        'd-' +
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 10)
+      );
+    }
+  }
+
+  function normalizeSceneSyncRecord(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const c = Number(raw.c);
+    const d = String(raw.d || '');
+    if (!Number.isInteger(c) || c < 0 || !/^[A-Za-z0-9._-]{1,64}$/.test(d)) {
+      return null;
+    }
+    if (raw.v != null && typeof raw.v !== 'string') return null;
+    const atNumber = Number(raw.at);
+    const record = {
+      c,
+      d,
+      at:
+        Number.isFinite(atNumber) && atNumber >= 0
+          ? Math.floor(atNumber)
+          : 0,
+    };
+    if (typeof raw.v === 'string' && raw.v.trim()) {
+      record.v = raw.v.slice(0, 5000);
+    }
+    return record;
+  }
+
+  function markSceneSyncField(data, key, value, at) {
+    const sync = data.sync;
+    sync.counter = Math.max(0, Number(sync.counter) || 0) + 1;
+    const clockAt = at || Date.now();
+    const record = { c: sync.counter, d: sync.deviceId, at: clockAt };
+    const text = String(value == null ? '' : value);
+    if (text.trim()) record.v = text.slice(0, 5000);
+    sync.fields[key] = record;
+    return record;
+  }
+
+  function stringMap(value) {
+    const source =
+      value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    const out = {};
+    for (const [key, item] of Object.entries(source)) {
+      if (typeof item === 'string' && item.trim()) out[key] = item;
+      else if (typeof item === 'number' && Number.isFinite(item)) {
+        out[key] = String(item);
+      }
+    }
+    return out;
+  }
+
   function getSceneData() {
     if (sceneData) return sceneData;
     const raw = storeGet('hskwriter:movie-method', {});
@@ -2608,19 +2699,78 @@
         };
       }
     }
+    const actors = stringMap(safe.actors);
+    const sets = stringMap(safe.sets);
+    const rooms = stringMap(safe.rooms);
+
+    const rawSync = objectOrEmpty(safe.sync);
+    let migrated = safe.version !== 3 || !safe.sync;
+    let deviceId =
+      typeof rawSync.deviceId === 'string' &&
+      /^[A-Za-z0-9._-]{1,64}$/.test(rawSync.deviceId)
+        ? rawSync.deviceId
+        : randomSceneDeviceId();
+    if (deviceId !== rawSync.deviceId) migrated = true;
+    let counter = Number(rawSync.counter);
+    if (!Number.isInteger(counter) || counter < 0) {
+      counter = 0;
+      migrated = true;
+    }
+    const fields = {};
+    const rawFields = objectOrEmpty(rawSync.fields);
+    for (const [key, record] of Object.entries(rawFields)) {
+      const normalized = normalizeSceneSyncRecord(record);
+      if (normalized) fields[key] = normalized;
+    }
+    function addLegacyField(key, value, at) {
+      if (fields[key] || !String(value || '').trim()) return;
+      fields[key] = {
+        c: 0,
+        d: deviceId,
+        at: Number.isFinite(Number(at)) ? Math.floor(Number(at)) : 0,
+        v: String(value).slice(0, 5000),
+      };
+      migrated = true;
+    }
+    for (const [char, scene] of Object.entries(scenes)) {
+      addLegacyField('s:' + char, scene.script, scene.updatedAt);
+    }
+    for (const [component, visual] of Object.entries(props)) {
+      addLegacyField('p:' + component, visual, 0);
+    }
+    for (const [initial, actor] of Object.entries(actors)) {
+      addLegacyField('a:' + initial, actor, 0);
+    }
+    for (const [final, set] of Object.entries(sets)) {
+      addLegacyField('f:' + final, set, 0);
+    }
+    for (const [tone, room] of Object.entries(rooms)) {
+      addLegacyField('r:' + tone, room, 0);
+    }
+    for (const record of Object.values(fields)) {
+      if (record.c > counter) {
+        counter = record.c;
+        migrated = true;
+      }
+    }
+
     sceneData = {
-      version: 2,
+      version: 3,
       scenes,
       props,
-      actors: objectOrEmpty(safe.actors),
-      sets: objectOrEmpty(safe.sets),
-      rooms: objectOrEmpty(safe.rooms),
+      actors,
+      sets,
+      rooms,
+      sync: { deviceId, counter, fields },
     };
+    if (migrated) storeSet('hskwriter:movie-method', sceneData);
     return sceneData;
   }
 
   function saveSceneData() {
-    if (sceneData) storeSet('hskwriter:movie-method', sceneData);
+    if (!sceneData) return;
+    storeSet('hskwriter:movie-method', sceneData);
+    if (window.ProgressSync) window.ProgressSync.schedule();
   }
 
   function sceneComponentsFor(char) {
@@ -2723,7 +2873,9 @@
       return;
     }
     container.classList.remove('hidden');
-    const matches = searchDictionary(raw).entries.slice(0, 12);
+    const matches = searchDictionary(raw).entries
+      .filter((entry) => isSimplifiedSceneChar(entry.char))
+      .slice(0, 12);
     if (!matches.length) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
@@ -2772,7 +2924,7 @@
   }
 
   function selectSceneCharacter(char) {
-    if (!char) return;
+    if (!char || !isSimplifiedSceneChar(char)) return;
     state.sceneCharacter = char;
     state.sceneSearchQuery = '';
     if (els.sceneSearch) els.sceneSearch.value = '';
@@ -2785,8 +2937,11 @@
     if (!char) return;
     const data = getSceneData();
     const existing = data.scenes[char] || { script: '' };
-    existing[field] = String(value || '');
-    existing.updatedAt = Date.now();
+    const text = String(value || '');
+    const clockAt = Date.now();
+    markSceneSyncField(data, 's:' + char, text, clockAt);
+    existing[field] = text;
+    existing.updatedAt = clockAt;
     if (!String(existing.script || '').trim()) {
       delete data.scenes[char];
     } else {
@@ -2803,6 +2958,7 @@
   function updateSceneProp(component, value) {
     const data = getSceneData();
     const text = String(value || '');
+    markSceneSyncField(data, 'p:' + component, text);
     if (text.trim()) data.props[component] = text;
     else delete data.props[component];
     saveSceneData();
@@ -2817,12 +2973,15 @@
     const data = getSceneData();
     const bucket =
       kind === 'actor' ? data.actors : kind === 'set' ? data.sets : data.rooms;
+    const prefix = kind === 'actor' ? 'a' : kind === 'set' ? 'f' : 'r';
     const text = String(value || '');
     const isDefaultRoom =
       kind === 'room' &&
       (SCENE_ROOM_DEFAULTS[key] || '') === text;
-    if (!text.trim() || isDefaultRoom) delete bucket[key];
-    else bucket[key] = text;
+    const storedText = !text.trim() || isDefaultRoom ? '' : text;
+    markSceneSyncField(data, prefix + ':' + key, storedText);
+    if (storedText) bucket[key] = text;
+    else delete bucket[key];
     saveSceneData();
     scenePractice.selected = null;
     updateSceneStats();
@@ -2946,7 +3105,9 @@
     const info = sceneReadingInfo(char);
     const index = getDictionaryIndex();
     const homophones = info.reading
-      ? index.homophones.get(info.reading) || []
+      ? (index.homophones.get(info.reading) || []).filter((entry) =>
+          isSimplifiedSceneChar(entry.char)
+        )
       : [];
     if (els.sceneHomophonesMeta) {
       els.sceneHomophonesMeta.textContent = info.reading
@@ -3116,7 +3277,9 @@
     const info = sceneReadingInfo(char);
     const index = getDictionaryIndex();
     const homophones = info.reading
-      ? index.homophones.get(info.reading) || []
+      ? (index.homophones.get(info.reading) || []).filter((entry) =>
+          isSimplifiedSceneChar(entry.char)
+        )
       : [];
     if (els.scenePracticeMeta) {
       els.scenePracticeMeta.textContent = info.reading
@@ -3299,10 +3462,15 @@
   function renderScenesPage() {
     if (!els.scenesPage) return;
     const index = getDictionaryIndex();
-    if (!state.sceneCharacter || !index.byChar.has(state.sceneCharacter)) {
-      state.sceneCharacter = index.entries.length
-        ? index.entries[0].char
-        : null;
+    if (
+      !state.sceneCharacter ||
+      !index.byChar.has(state.sceneCharacter) ||
+      !isSimplifiedSceneChar(state.sceneCharacter)
+    ) {
+      const first =
+        index.entries.find((entry) => isSimplifiedSceneChar(entry.char)) ||
+        index.entries[0];
+      state.sceneCharacter = first ? first.char : null;
       scenePractice = { char: null, selected: null, options: [] };
     }
     if (
@@ -3975,6 +4143,13 @@
     renderCard();
   }
 
+  function reloadScenesFromSync(detail) {
+    if (!detail || !detail.scenesChanged) return;
+    sceneData = null;
+    scenePractice = { char: null, selected: null, options: [] };
+    if (state.page === 'scenes') renderScenesPage();
+  }
+
   async function repairImportedDeckNames(decks) {
     if (storeGet('hskwriter:deck-name-repair-v1', false)) return;
     let changed = false;
@@ -4573,6 +4748,7 @@
     });
     window.addEventListener('progresssynced', (event) => {
       reloadCurrentProgressFromSync(event.detail);
+      reloadScenesFromSync(event.detail);
     });
 
     // Drag & drop import
@@ -4710,6 +4886,7 @@
     cacheEls();
     updateLanguageButton();
     loadPrefs();
+    getSceneData();
     initPad();
     bindEvents();
     if (window.ProgressSync) window.ProgressSync.init();

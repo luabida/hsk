@@ -4,6 +4,7 @@
   const CONFIG_KEY = 'hskwriter:sync';
   const META_KEY = 'hskwriter:sync-meta';
   const FINGERPRINT_KEY = 'hskwriter:sync-fingerprints';
+  const SCENE_KEY = 'hskwriter:movie-method';
   const API_URL = '/api/sync';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const CODE_LENGTH = 26;
@@ -12,6 +13,10 @@
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const HEX_64_RE = /^[a-f0-9]{64}$/;
   const RESET_TOKEN_RE = /^[A-Za-z0-9_-]{8,128}$/;
+  const SCENE_KEY_RE = /^[spafr]:[^\u0000-\u001f]{1,32}$/;
+  const SCENE_DEVICE_RE = /^[A-Za-z0-9._-]{1,64}$/;
+  const MAX_SCENE_FIELDS = 10000;
+  const MAX_SCENE_VALUE_LENGTH = 5000;
 
   let els = {};
   let initialized = false;
@@ -223,7 +228,7 @@
   function normalizeRemoteWorkspace(raw) {
     const decks = {};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-      return { version: 1, decks };
+      return { version: 1, decks, scenes: { fields: {} } };
     }
     const source =
       raw.decks && typeof raw.decks === 'object' && !Array.isArray(raw.decks)
@@ -246,7 +251,318 @@
         history: cleanHistory(value.history),
       };
     }
-    return { version: 1, decks };
+    return {
+      version: 1,
+      decks,
+      scenes: { fields: cleanSceneFields(raw.scenes) },
+    };
+  }
+
+  function cleanSceneRecord(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const c = Number(raw.c);
+    const d = String(raw.d || '');
+    if (!Number.isInteger(c) || c < 0 || !SCENE_DEVICE_RE.test(d)) return null;
+    if (raw.v != null && typeof raw.v !== 'string') return null;
+    const atNumber = Number(raw.at);
+    const record = {
+      c,
+      d,
+      at:
+        Number.isFinite(atNumber) && atNumber >= 0
+          ? Math.floor(atNumber)
+          : 0,
+    };
+    if (typeof raw.v === 'string' && raw.v.trim()) {
+      record.v = raw.v.slice(0, MAX_SCENE_VALUE_LENGTH);
+    }
+    return record;
+  }
+
+  function cleanSceneFields(raw) {
+    const fields = {};
+    const source =
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? raw.fields && typeof raw.fields === 'object' && !Array.isArray(raw.fields)
+          ? raw.fields
+          : raw
+        : null;
+    if (!source) return fields;
+    let count = 0;
+    for (const key of Object.keys(source).sort()) {
+      if (count >= MAX_SCENE_FIELDS) break;
+      if (!SCENE_KEY_RE.test(key)) continue;
+      const record = cleanSceneRecord(source[key]);
+      if (!record) continue;
+      fields[key] = record;
+      count++;
+    }
+    return fields;
+  }
+
+  function compareSceneRecords(left, right) {
+    if (left.c !== right.c) return left.c < right.c ? -1 : 1;
+    if (left.d !== right.d) return left.d < right.d ? -1 : 1;
+    if (left.at !== right.at) return left.at < right.at ? -1 : 1;
+    const leftValue = typeof left.v === 'string' ? '1' + left.v : '0';
+    const rightValue = typeof right.v === 'string' ? '1' + right.v : '0';
+    if (leftValue !== rightValue) return leftValue < rightValue ? -1 : 1;
+    return 0;
+  }
+
+  function mergeSceneFields(leftFields, rightFields) {
+    const keys = Array.from(
+      new Set([
+        ...Object.keys(leftFields || {}),
+        ...Object.keys(rightFields || {}),
+      ])
+    )
+      .sort()
+      .slice(0, MAX_SCENE_FIELDS);
+    const fields = {};
+    for (const key of keys) {
+      const left = leftFields && leftFields[key];
+      const right = rightFields && rightFields[key];
+      if (!left) fields[key] = right;
+      else if (!right) fields[key] = left;
+      else fields[key] = compareSceneRecords(left, right) >= 0 ? left : right;
+    }
+    return fields;
+  }
+
+  function sceneRecordSignature(record) {
+    return [
+      record.c,
+      record.d,
+      record.at,
+      typeof record.v === 'string' ? '1' + record.v : '0',
+    ].join('\u0001');
+  }
+
+  function sceneFieldsEqual(left, right) {
+    const leftKeys = Object.keys(left || {}).sort();
+    const rightKeys = Object.keys(right || {}).sort();
+    if (leftKeys.length !== rightKeys.length) return false;
+    for (let i = 0; i < leftKeys.length; i++) {
+      if (leftKeys[i] !== rightKeys[i]) return false;
+      if (
+        sceneRecordSignature(left[leftKeys[i]]) !==
+        sceneRecordSignature(right[rightKeys[i]])
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function sceneMapSignature(map, extra) {
+    return JSON.stringify(
+      Object.keys(map || {})
+        .sort()
+        .map((key) => [
+          key,
+          extra ? extra(map[key]) : map[key],
+        ])
+    );
+  }
+
+  function sceneMapsSignature(state) {
+    return JSON.stringify([
+      sceneMapSignature(state.scenes, (scene) => scene && scene.script),
+      sceneMapSignature(state.props),
+      sceneMapSignature(state.actors),
+      sceneMapSignature(state.sets),
+      sceneMapSignature(state.rooms),
+    ]);
+  }
+
+  function randomSceneDeviceId() {
+    try {
+      return (
+        'd-' +
+        Array.from(randomBytes(8))
+          .map((byte) => byte.toString(16).padStart(2, '0'))
+          .join('')
+      );
+    } catch (err) {
+      return (
+        'd-' +
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 10)
+      );
+    }
+  }
+
+  function cleanSceneStringMap(raw) {
+    const map = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return map;
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value === 'string' && value.trim()) map[key] = value;
+    }
+    return map;
+  }
+
+  function readLocalSceneState() {
+    const rawValue = readJson(SCENE_KEY, {});
+    const raw =
+      rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue)
+        ? rawValue
+        : {};
+    const syncRaw =
+      raw.sync && typeof raw.sync === 'object' && !Array.isArray(raw.sync)
+        ? raw.sync
+        : {};
+    let deviceId = SCENE_DEVICE_RE.test(String(syncRaw.deviceId || ''))
+      ? String(syncRaw.deviceId)
+      : '';
+    let needsWrite = !deviceId;
+    if (!deviceId) deviceId = randomSceneDeviceId();
+    let counter = Number(syncRaw.counter);
+    if (!Number.isInteger(counter) || counter < 0) {
+      counter = 0;
+      needsWrite = true;
+    }
+    const fields = cleanSceneFields(syncRaw.fields);
+    const scenes = {};
+    const rawScenes =
+      raw.scenes && typeof raw.scenes === 'object' && !Array.isArray(raw.scenes)
+        ? raw.scenes
+        : {};
+    for (const [char, scene] of Object.entries(rawScenes)) {
+      if (!scene || typeof scene !== 'object') continue;
+      const script = String(
+        scene.script || scene.story || scene.setting || ''
+      ).trim();
+      if (script) {
+        scenes[char] = {
+          script,
+          updatedAt: Number(scene.updatedAt) || 0,
+        };
+      }
+    }
+    const props = cleanSceneStringMap(raw.props || raw.components);
+    const actors = cleanSceneStringMap(raw.actors);
+    const sets = cleanSceneStringMap(raw.sets);
+    const rooms = cleanSceneStringMap(raw.rooms);
+
+    function addMissingField(key, value, at) {
+      if (fields[key] || !String(value || '').trim()) return;
+      fields[key] = {
+        c: 0,
+        d: deviceId,
+        at: Number.isFinite(Number(at)) ? Math.floor(Number(at)) : 0,
+        v: String(value).slice(0, MAX_SCENE_VALUE_LENGTH),
+      };
+      needsWrite = true;
+    }
+    for (const [char, scene] of Object.entries(scenes)) {
+      addMissingField('s:' + char, scene.script, scene.updatedAt);
+    }
+    for (const [component, visual] of Object.entries(props)) {
+      addMissingField('p:' + component, visual, 0);
+    }
+    for (const [initial, actor] of Object.entries(actors)) {
+      addMissingField('a:' + initial, actor, 0);
+    }
+    for (const [final, set] of Object.entries(sets)) {
+      addMissingField('f:' + final, set, 0);
+    }
+    for (const [tone, room] of Object.entries(rooms)) {
+      addMissingField('r:' + tone, room, 0);
+    }
+    let maxClock = 0;
+    for (const record of Object.values(fields)) {
+      if (record.c > maxClock) maxClock = record.c;
+    }
+    if (maxClock > counter) {
+      counter = maxClock;
+      needsWrite = true;
+    }
+    if (Number(raw.version) !== 3 || !raw.sync) needsWrite = true;
+    return {
+      raw,
+      deviceId,
+      counter,
+      fields,
+      scenes,
+      props,
+      actors,
+      sets,
+      rooms,
+      needsWrite,
+    };
+  }
+
+  function applySceneFields(state, fields) {
+    const scenes = { ...state.scenes };
+    const props = { ...state.props };
+    const actors = { ...state.actors };
+    const sets = { ...state.sets };
+    const rooms = { ...state.rooms };
+    for (const [key, record] of Object.entries(fields)) {
+      const value =
+        typeof record.v === 'string' && record.v.trim() ? record.v : '';
+      const id = key.slice(2);
+      if (key.startsWith('s:')) {
+        if (value) {
+          const previous = scenes[id];
+          scenes[id] = {
+            script: value,
+            updatedAt:
+              Number(record.at) || (previous && previous.updatedAt) || 0,
+          };
+        } else {
+          delete scenes[id];
+        }
+      } else if (key.startsWith('p:')) {
+        if (value) props[id] = value;
+        else delete props[id];
+      } else if (key.startsWith('a:')) {
+        if (value) actors[id] = value;
+        else delete actors[id];
+      } else if (key.startsWith('f:')) {
+        if (value) sets[id] = value;
+        else delete sets[id];
+      } else if (key.startsWith('r:')) {
+        if (value) rooms[id] = value;
+        else delete rooms[id];
+      }
+    }
+    return { ...state, scenes, props, actors, sets, rooms };
+  }
+
+  function applyRemoteScenes(remoteScenes) {
+    const local = readLocalSceneState();
+    const remoteFields = cleanSceneFields(remoteScenes);
+    const mergedFields = mergeSceneFields(local.fields, remoteFields);
+    const mergedState = applySceneFields(local, mergedFields);
+    let counter = local.counter;
+    for (const record of Object.values(mergedFields)) {
+      if (record.c > counter) counter = record.c;
+    }
+    const fieldsChanged = !sceneFieldsEqual(local.fields, mergedFields);
+    const mapsChanged =
+      sceneMapsSignature(local) !== sceneMapsSignature(mergedState);
+    const scenesChanged =
+      fieldsChanged || mapsChanged || local.needsWrite;
+    if (scenesChanged) {
+      const nextRaw = {
+        ...local.raw,
+        version: 3,
+        scenes: mergedState.scenes,
+        props: mergedState.props,
+        actors: mergedState.actors,
+        sets: mergedState.sets,
+        rooms: mergedState.rooms,
+        sync: {
+          deviceId: local.deviceId,
+          counter,
+          fields: mergedFields,
+        },
+      };
+      writeJson(SCENE_KEY, nextRaw);
+    }
+    return { scenesChanged };
   }
 
   function bytesToBase32(bytes) {
@@ -367,7 +683,12 @@
       if (pendingToken) deckPayload.resetToken = pendingToken;
       payload[fp] = deckPayload;
     }
-    return { decks: payload, deckByFp };
+    const localScenes = readLocalSceneState();
+    return {
+      decks: payload,
+      deckByFp,
+      sceneFields: localScenes.fields,
+    };
   }
 
   function applyRemoteWorkspace(options) {
@@ -434,10 +755,15 @@
     }
 
     writeMeta(meta);
-    return { changedDeckIds, resetDeckIds };
+    const sceneResult = applyRemoteScenes(workspace.scenes);
+    return {
+      changedDeckIds,
+      resetDeckIds,
+      scenesChanged: sceneResult.scenesChanged,
+    };
   }
 
-  async function apiSync(syncId, decks) {
+  async function apiSync(syncId, decks, sceneFields) {
     if (typeof root.fetch !== 'function') {
       throw new Error('Fetch is unavailable.');
     }
@@ -446,7 +772,11 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         key: syncId,
-        data: { version: 1, decks },
+        data: {
+          version: 1,
+          decks,
+          scenes: { fields: sceneFields || {} },
+        },
       }),
       cache: 'no-store',
       credentials: 'same-origin',
@@ -514,7 +844,11 @@
       let snapshot = null;
       try {
         snapshot = await collectLocalSnapshot(syncId);
-        const result = await apiSync(syncId, snapshot.decks);
+        const result = await apiSync(
+          syncId,
+          snapshot.decks,
+          snapshot.sceneFields
+        );
         const active = readConfig();
         if (active.syncId !== syncId) {
           rerun = true;
@@ -532,12 +866,17 @@
           writeConfig(latest);
         }
         setStatus('synced', 'Connected', null, Date.now());
-        if (applied.changedDeckIds.length || applied.resetDeckIds.length) {
+        if (
+          applied.changedDeckIds.length ||
+          applied.resetDeckIds.length ||
+          applied.scenesChanged
+        ) {
           root.dispatchEvent(
             new CustomEvent('progresssynced', {
               detail: {
                 changedDeckIds: applied.changedDeckIds,
                 resetDeckIds: applied.resetDeckIds,
+                scenesChanged: applied.scenesChanged,
               },
             })
           );

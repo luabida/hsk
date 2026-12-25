@@ -383,8 +383,8 @@
     'Switch to Portuguese (Brazil)': 'Mudar para português (Brasil)',
     'Switch to English': 'Mudar para inglês',
     'Sync progress': 'Sincronizar progresso',
-    'Keep your progress in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress. Each device still imports its own copy of the deck.':
-      'Mantenha seu progresso sincronizado entre dispositivos com um código de sincronização. Não há contas nem senhas: qualquer pessoa com o código pode acessar o mesmo progresso. Cada dispositivo ainda importa sua própria cópia do baralho.',
+    'Keep your progress and movie scenes in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress and scenes. Each device still imports its own copy of the deck.':
+      'Mantenha seu progresso e suas cenas de filme sincronizados entre dispositivos com um código de sincronização. Não há contas nem senhas: qualquer pessoa com o código pode acessar o mesmo progresso e as mesmas cenas. Cada dispositivo ainda importa sua própria cópia do baralho.',
     'Sync is off': 'Sincronização desativada',
     'Start syncing': 'Começar a sincronizar',
     'Create a new sync code on this device, or enter a code from another device. Your current local progress will be merged into that sync workspace.':

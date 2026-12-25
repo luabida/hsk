@@ -10,7 +10,7 @@ import {
 
 const MAX_BODY_BYTES = 2_000_000;
 const MAX_ATTEMPTS = 8;
-const EMPTY_WORKSPACE = { version: 1, decks: {} };
+const EMPTY_WORKSPACE = { version: 1, decks: {}, scenes: { fields: {} } };
 
 let sqlClient = null;
 let schemaPromise = null;

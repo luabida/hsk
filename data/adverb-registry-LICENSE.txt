@@ -1,0 +1,33 @@
+Hanzi adverb registry data in adverb-registry.js is a modified compilation for
+offline browser lookup.
+
+Sources
+-------
+
+1. Wiktionary Chinese adverb entries via Kaikki.org
+   https://kaikki.org/dictionary/Chinese/pos-adv/
+   https://en.wiktionary.org/
+   License: Creative Commons Attribution-ShareAlike 4.0 International
+   https://creativecommons.org/licenses/by-sa/4.0/
+
+2. HSK 3.0 vocabulary list POS data (ivankra/hsk30)
+   https://github.com/ivankra/hsk30
+   License: MIT (copyright 2023 Ivan Krasilnikov, 2021 Shawky, 2021 Pleco Inc.)
+
+3. CC-CEDICT definitions and pinyin evidence
+   https://cc-cedict.org/
+   License: Creative Commons Attribution-ShareAlike 4.0 International
+
+4. Curated adverb list and sentence-builder examples from this project.
+
+Modifications
+-------------
+
+- Extracted Chinese adverb forms, senses, pinyin, HSK levels, and definitions.
+- Deduplicated forms and merged sources.
+- Added heuristic semantic categories, syntactic-position tags, register tiers,
+  and builder-coverage flags.
+- Stored as compact static JavaScript data for offline browser use.
+
+The adverb registry and its modifications are distributed under CC BY-SA 4.0.
+The HSK 3.0 source data remains available under the MIT License.

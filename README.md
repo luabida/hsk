@@ -47,7 +47,7 @@ PORT=8080 HOST=0.0.0.0 npm run dev
 npm test
 ```
 
-This runs the component-graph and decomposition checks with Node's built-in test assertions.
+This runs the component-graph, decomposition, and adverb-builder checks with Node's built-in test assertions.
 
 ## Character component graph
 
@@ -87,10 +87,27 @@ HanziDecomposition.phoneticsOf('霹');  // { 辟: ['pì', 2], 立: ['lì', 4] }
 
 The Origin and Dictionary details render three decomposition views: **Breakdown** (clickable tree with radical `R` and phonetic `P` badges), **Components** (primitive tiles with meanings), and **Graphical** (non-clickable stroke tiles). The Dictionary page also adds a **Words containing** card that lists every indexed character containing the selected character or radical, sorted by frequency, and a **Words with the same sound** card listing other characters that share an exact toned pronunciation. Small bundled `HanziRare` webfont subsets cover rare Extension A/B+ components and CJK strokes when the system fonts lack them.
 
+## Adverb sentence builders
+
+`data/adverb-registry.js` is a comprehensive adverb registry compiled from Wiktionary/Kaikki Chinese adverb senses, the HSK 3.0 POS list, CC-CEDICT evidence, and the curated adverb list. It currently contains 3,485 adverb forms across nine categories (118 core, 355 HSK, 3,012 extended), each with pinyin, meaning, semantic categories, syntactic-position tags, register tier, source provenance, and builder-coverage status.
+
+`data/adverbs.js` adds 26 reviewed sentence builders with 346 variants. Each builder keeps a fixed token sequence and inserts one compatible adverb at an allowed position; swapping adverbs changes only that token and may move it to another valid slot. `js/adverb-builder.js` exposes `window.AdverbBuilder`:
+
+```js
+AdverbBuilder.adverbCount;   // 3485
+AdverbBuilder.builderCount;  // 26
+AdverbBuilder.variantCount;  // 346
+
+AdverbBuilder.getBuilder('attitude-arrive').referenceZh; // '他昨天来了。'
+AdverbBuilder.getVariant('attitude-arrive:yuanlai').zh;  // '原来他昨天来了。'
+```
+
+The **Adverbs** page shows the reference sentence, highlighted adverb, pinyin via `pinyin-pro`, English meaning, clickable compatible adverbs, plus a searchable/filterable directory of all registered adverbs. `npm test` verifies that every variant changes only the adverb token and preserves the fixed sentence.
+
 ## Using the app
 
 - No practice decks are bundled. The **Dictionary** works without a deck; **Practice** and **Progress** require importing an Anki `.apkg` deck you have the right to use.
-- Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details and clickable components.
+- Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details and clickable components. The **Adverbs** page swaps compatible adverbs inside fixed sentence builders.
 - Import any Anki `.apkg` deck with **Import .apkg** or by dropping the file onto the page.
 - Imported decks, progress, daily history, and media stay in the browser (IndexedDB and localStorage).
 - Every Chinese ideogram in the study prompt, sentence, typing preview, and Origin card is linked to the graph. Linked elements use the `.hanzi-link` class with `data-hanzi`, `data-hanzi-known`, and `data-hanzi-rank` attributes and route clicks through `showCharDetails`.
@@ -104,5 +121,6 @@ The Origin and Dictionary details render three decomposition views: **Breakdown*
 - Character meanings are adapted from CC-CEDICT (CC BY-SA 4.0).
 - Character origin data is adapted from the Dong Chinese Chinese Character Wiki (CC BY-SA 4.0).
 - Component graph and decomposition data are adapted from HanziJS v4.1.2 (MIT) and its decomposition/frequency sources; see `data/hanzi-graph-LICENSE.txt`. Radical numbers use the Unicode Unihan `kRSUnicode` field (Unicode License v3).
+- Adverb registry data compiles Wiktionary/Kaikki adverb senses, HSK 3.0 POS data, CC-CEDICT evidence, and curated builders; see `data/adverb-registry-LICENSE.txt`.
 - Rare-glyph fallback fonts in `assets/fonts/` are renamed subsets of HanaMinA/HanaMinB (GlyphWiki Project, Hanazono Font License / SIL OFL 1.1); see `assets/fonts/LICENSE.txt`.
 - Bundled JavaScript and fonts/assets remain under their respective licenses; see the license files in `vendor/` and `data/`.

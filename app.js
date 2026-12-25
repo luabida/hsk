@@ -2226,6 +2226,22 @@
     return { api, builders, builder, variant };
   }
 
+  const ADVERB_GROUP_SHORT_KEYS = {
+    time: 'Time',
+    degree: 'Degree',
+    scope: 'Scope',
+    negation: 'Negation',
+    possibility: 'Possibility',
+    attitude: 'Attitude',
+    manner: 'Manner',
+    construction: 'Correlative',
+    other: 'Other',
+  };
+
+  function adverbGroupLabel(group, fallback) {
+    return t(ADVERB_GROUP_SHORT_KEYS[group] || fallback || group || '');
+  }
+
   function isMobileAdverbLayout() {
     return !!(
       window.matchMedia &&
@@ -2306,7 +2322,7 @@
         ' · ' +
         t(builder.label) +
         ' · ' +
-        t(builder.categoryLabel) +
+        adverbGroupLabel(builder.category, builder.categoryLabel) +
         ' · ' +
         builder.referenceZh;
       button.addEventListener('click', () => selectAdverbBuilder(builder.id));
@@ -2324,7 +2340,7 @@
         ' · ' +
         t(builder.label) +
         ' · ' +
-        t(builder.categoryLabel);
+        adverbGroupLabel(builder.category, builder.categoryLabel);
     }
 
     const reference = document.createElement('div');
@@ -2442,7 +2458,7 @@
           .filter((group) => counts.get(group.id))
           .map((group) => ({
             id: group.id,
-            label: t(group.label),
+            label: adverbGroupLabel(group.id, group.label),
             count: counts.get(group.id),
           }))
       );
@@ -2515,7 +2531,7 @@
           {
             shown: numberLabel(shown.length),
             total: numberLabel(filtered.length),
-            group: group ? t(group.label) : selectedGroup,
+            group: group ? adverbGroupLabel(group.id, group.label) : selectedGroup,
           }
         );
       } else {
@@ -2569,7 +2585,10 @@
       tags.className = 'adverb-entry-tags';
       const groupTag = document.createElement('span');
       groupTag.className = 'adverb-entry-tag is-category';
-      groupTag.textContent = t(entry.groupLabel || entry.group);
+      groupTag.textContent = adverbGroupLabel(
+        entry.group,
+        entry.groupLabel || entry.group
+      );
       const registerTag = document.createElement('span');
       registerTag.className = 'adverb-entry-tag is-' + entry.register;
       registerTag.textContent = registerLabels[entry.register] || entry.register;

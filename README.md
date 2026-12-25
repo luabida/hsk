@@ -104,10 +104,26 @@ AdverbBuilder.getVariant('attitude-arrive:yuanlai').zh;  // '原来他昨天来�
 
 The **Adverbs** page shows the reference sentence, highlighted adverb, pinyin via `pinyin-pro`, English meaning, clickable compatible adverbs, plus a searchable/filterable directory of all registered adverbs. `npm test` verifies that every variant changes only the adverb token and preserves the fixed sentence.
 
+## Movie scenes
+
+The **Scenes** page is a Hanzi Movie Method workspace stored in localStorage under `hskwriter:movie-method`. It separates the reusable movie elements: character components become **props**, pinyin initials become **actors**, finals become **sets**, and tones select a **room** inside the set (with editable defaults: entrance, kitchen/hallway, bedroom/living room, bathroom/backyard, roof). Each character gets a **script** combining its actor, props, set, room, and meaning. The visual-pattern panel tracks reused props, actors, sets, and custom rooms, and the Homophone practice card quizzes the selected character against same-sound characters using the learner's own scene clues.
+
+## Progress sync
+
+Progress can be synced across devices without accounts or logins. The sync button in the top bar opens a dialog where you create a sync code or link another device by entering its code (or open a copied `#sync=CODE` link). The same Anki `.apkg` deck must be imported on each device: decks are matched by a SHA-256 fingerprint of their Anki card IDs, while deck files and media stay local.
+
+- Synced data: completed card IDs and daily learning history per deck fingerprint. Daily queue state, device preferences, imported decks, media, and scenes stay local.
+- Privacy: the sync code is generated locally with 128 bits of randomness. The client sends only its SHA-256 hash to `/api/sync`; anyone with the code can access that progress, so treat it as a secret.
+- Offline-first: changes save locally immediately and sync automatically after edits, when returning online or focusing the app, and on a visibility-aware polling interval. Failed requests retry automatically.
+- Concurrent merges: completions and daily history are grow-only sets merged by union, so concurrent devices cannot lose each other's completions. Resetting progress uses server-assigned generations plus idempotent reset tokens; stale offline progress from an older generation cannot resurrect after a reset. The API updates rows with an optimistic revision check and retry loop, and the client serializes its own sync requests.
+- Backend: `api/sync.mjs` is a Vercel Function using `@neondatabase/serverless`. The Neon integration supplies `DATABASE_URL` (also accepts `POSTGRES_URL` or `NEON_DATABASE_URL`). The table `hsk_sync` is created automatically on first request. Sync uses `POST /api/sync` with `{ key, data }`.
+- Local development: `npm run dev` serves static files only, so sync needs the deployed Vercel site or `vercel dev` with the Neon environment variable configured.
+
 ## Using the app
 
+- The interface is available in English and Brazilian Portuguese (`pt-BR`). Use the **PT / EN** button in the top bar to switch languages; the choice is saved in localStorage under `hskwriter:language`. UI strings live in `js/i18n.js`.
 - No practice decks are bundled. The **Dictionary** works without a deck; **Practice** and **Progress** require importing an Anki `.apkg` deck you have the right to use.
-- Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details and clickable components. The **Adverbs** page swaps compatible adverbs inside fixed sentence builders.
+- Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details and clickable components. The **Adverbs** page swaps compatible adverbs inside fixed sentence builders. The **Scenes** page stores personal Hanzi Movie Method scenes and builds reusable visual cues for homophone practice.
 - Import any Anki `.apkg` deck with **Import .apkg** or by dropping the file onto the page.
 - Imported decks, progress, daily history, and media stay in the browser (IndexedDB and localStorage).
 - Every Chinese ideogram in the study prompt, sentence, typing preview, and Origin card is linked to the graph. Linked elements use the `.hanzi-link` class with `data-hanzi`, `data-hanzi-known`, and `data-hanzi-rank` attributes and route clicks through `showCharDetails`.

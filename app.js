@@ -9,6 +9,8 @@
   let voices = [];
   let dictionaryIndex = null;
   let learnedCharCache = null;
+  let sceneData = null;
+  let scenePractice = { char: null, selected: null, options: [] };
 
   const DICTIONARY_RESULTS_LIMIT = 120;
   const DICTIONARY_DEFAULT_LIMIT = 60;
@@ -35,6 +37,8 @@
     adverbVariantId: null,
     adverbCategory: 'all',
     adverbDirectoryQuery: '',
+    sceneCharacter: null,
+    sceneSearchQuery: '',
     mode: 'study',
     guideVisible: true,
     listenGuideVisible: false,
@@ -62,6 +66,14 @@
     simplified: 'shortened',
     deleted: 'removed',
     unknown: 'unclear',
+  };
+
+  const SCENE_ROOM_DEFAULTS = {
+    '1': 'Entrance',
+    '2': 'Kitchen / hallway',
+    '3': 'Bedroom / living room',
+    '4': 'Bathroom / backyard',
+    '5': 'Roof',
   };
 
   const MONTH_NAMES = [
@@ -92,6 +104,14 @@
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function t(key, vars) {
+    return window.I18N ? window.I18N.t(key, vars) : key;
+  }
+
+  function numberLabel(value) {
+    return window.I18N ? window.I18N.number(value) : String(value);
   }
 
   function storeGet(key, fallback) {
@@ -149,15 +169,19 @@
 
   function formatDayTitle(key) {
     const d = parseDateKey(key);
-    return (
-      WEEKDAY_NAMES[d.getDay()] +
-      ', ' +
-      d.getDate() +
-      ' ' +
-      MONTH_NAMES[d.getMonth()] +
-      ' ' +
-      d.getFullYear()
-    );
+    return t('{weekday}, {day} {month} {year}', {
+      weekday: t(WEEKDAY_NAMES[d.getDay()]),
+      day: d.getDate(),
+      month: t(MONTH_NAMES[d.getMonth()]),
+      year: d.getFullYear(),
+    });
+  }
+
+  function formatMonthTitle(month, year) {
+    return t('{month} {year}', {
+      month: t(MONTH_NAMES[month]),
+      year,
+    });
   }
 
   function formatWait(ms) {
@@ -168,7 +192,12 @@
   }
 
   function plural(n, word) {
+    if (window.I18N) return window.I18N.plural(n, word);
     return n + ' ' + word + (n === 1 ? '' : 's');
+  }
+
+  function sceneRoomDefaultLabel(toneKey) {
+    return t(SCENE_ROOM_DEFAULTS[toneKey] || 'Room');
   }
 
   function showToast(message, options) {
@@ -187,7 +216,7 @@
   }
 
   function showBusy(text) {
-    if (els.busyText) els.busyText.textContent = text || 'Loading…';
+    if (els.busyText) els.busyText.textContent = text || t('Loading…');
     if (els.busy) els.busy.classList.remove('hidden');
   }
 
@@ -474,7 +503,7 @@
     if (card.audio) played = await playMediaRef(card.audio);
     if (!played) {
       if (!speak(card.simplified)) {
-        showToast('No audio is available for this card.', { error: true });
+        showToast(t('No audio is available for this card.'), { error: true });
       }
     }
   }
@@ -483,14 +512,14 @@
     const card = currentCard();
     if (!card) return;
     if (!card.sentence && !card.sentenceAudio) {
-      showToast('This card has no example sentence.');
+      showToast(t('This card has no example sentence.'));
       return;
     }
     let played = false;
     if (card.sentenceAudio) played = await playMediaRef(card.sentenceAudio);
     if (!played) {
       if (!speak(card.sentence)) {
-        showToast('No audio is available for this sentence.', { error: true });
+        showToast(t('No audio is available for this sentence.'), { error: true });
       }
     }
   }
@@ -844,10 +873,10 @@
       if (Number.isFinite(due) && due > now && due < nextDue) nextDue = due;
     }
     if (!Number.isFinite(nextDue)) return;
-    const text =
-      plural(daily.queue.length, 'card') +
-      ' waiting to return · next in ' +
-      formatWait(nextDue - now);
+    const text = t('{cards} waiting to return · next in {time}', {
+      cards: plural(daily.queue.length, 'card'),
+      time: formatWait(nextDue - now),
+    });
     if (els.waitText.textContent !== text) els.waitText.textContent = text;
   }
 
@@ -859,27 +888,31 @@
     if (!daily || !daily.queue.length) {
       els.waitNowBtn.classList.add('hidden');
       if (remaining === 0) {
-        els.waitTitle.textContent = 'Deck complete';
-        els.waitText.textContent = 'Reset progress to study this deck again.';
+        els.waitTitle.textContent = t('Deck complete');
+        els.waitText.textContent = t(
+          'Reset progress to study this deck again.'
+        );
       } else if (assignedTotal > 0) {
-        els.waitTitle.textContent = 'Done for today';
-        els.waitText.textContent =
-          'You completed ' +
-          completedToday +
-          ' of ' +
-          assignedTotal +
-          ' scheduled words. ' +
-          plural(remaining, 'word') +
-          ' left for upcoming days — come back tomorrow or raise Daily words.';
+        els.waitTitle.textContent = t('Done for today');
+        els.waitText.textContent = t(
+          'You completed {completed} of {assigned} scheduled words. {remaining} left for upcoming days — come back tomorrow or raise Daily words.',
+          {
+            completed: completedToday,
+            assigned: assignedTotal,
+            remaining: plural(remaining, 'word'),
+          }
+        );
       } else {
-        els.waitTitle.textContent = 'Nothing scheduled';
-        els.waitText.textContent = 'There are no unfinished words in this deck.';
+        els.waitTitle.textContent = t('Nothing scheduled');
+        els.waitText.textContent = t(
+          'There are no unfinished words in this deck.'
+        );
       }
       return;
     }
 
     els.waitNowBtn.classList.remove('hidden');
-    els.waitTitle.textContent = 'Taking a short break';
+    els.waitTitle.textContent = t('Taking a short break');
     updateWaitCountdown();
   }
 
@@ -939,7 +972,8 @@
       page !== 'study' &&
       page !== 'progress' &&
       page !== 'dictionary' &&
-      page !== 'adverbs'
+      page !== 'adverbs' &&
+      page !== 'scenes'
     ) {
       return;
     }
@@ -965,7 +999,10 @@
         if (state.completed.has(id)) completedToday++;
       }
     }
-    els.cardCounter.textContent = 'Today ' + completedToday + ' / ' + assignedTotal;
+    els.cardCounter.textContent = t('Today {completed} / {assigned}', {
+      completed: completedToday,
+      assigned: assignedTotal,
+    });
     els.progressBar.style.width = assignedTotal
       ? (completedToday / assignedTotal) * 100 + '%'
       : '0%';
@@ -1031,8 +1068,8 @@
     button.className = 'hanzi-link';
     if (className) button.classList.add(className);
     button.textContent = char;
-    button.title = 'Show details for ' + char;
-    button.setAttribute('aria-label', 'Show details for ' + char);
+    button.title = t('Show details for {char}', { char });
+    button.setAttribute('aria-label', t('Show details for {char}', { char }));
     linkIdeogram(button, char);
     if (state.selectedChar === char) button.classList.add('is-active');
     button.addEventListener('click', () => showCharDetails(char, button));
@@ -1109,7 +1146,7 @@
       box = document.createElement('span');
       box.className = 'dtree-box dtree-box-gap';
       box.textContent = '?';
-      box.title = 'Unencoded component';
+      box.title = t('Unencoded component');
     } else {
       box = document.createElement(isRoot ? 'span' : 'button');
       if (!isRoot) box.type = 'button';
@@ -1127,14 +1164,11 @@
       const badges = document.createElement('span');
       badges.className = 'dtree-badges';
       if (context.radical && context.radical.glyph === char) {
-        const title =
-          'Radical ' +
-          context.radical.number +
-          ': ' +
-          char +
-          ' (' +
-          context.radical.meaning +
-          ')';
+        const title = t('Radical {number}: {char} ({meaning})', {
+          number: context.radical.number,
+          char,
+          meaning: context.radical.meaning,
+        });
         badges.append(
           createDecompBadge('R', 'dtree-badge-radical', title)
         );
@@ -1143,7 +1177,7 @@
       if (phonetic) {
         const exact = phonetic[1] === 1;
         const title =
-          (exact ? 'Sound match' : 'Partial sound match') +
+          (exact ? t('Sound match') : t('Partial sound match')) +
           ': ' +
           char +
           (phonetic[0] ? ' ' + phonetic[0] : '');
@@ -1158,8 +1192,8 @@
       if (badges.childElementCount) box.append(badges);
 
       if (!isRoot) {
-        box.title = 'Show details for ' + char;
-        box.setAttribute('aria-label', 'Show details for ' + char);
+        box.title = t('Show details for {char}', { char });
+        box.setAttribute('aria-label', t('Show details for {char}', { char }));
         box.addEventListener('click', () => context.onSelect(char, box));
       }
     }
@@ -1202,22 +1236,21 @@
     const glyph = document.createElement('span');
     glyph.className = 'decomp-tile-char';
     glyph.textContent = row.char;
-    const meaningText = compactComponentMeaning(row.definition) || 'N/A';
+    const meaningText = compactComponentMeaning(row.definition) || t('N/A');
     const meaning = document.createElement('span');
     meaning.className =
       'decomp-tile-meaning' +
-      (meaningText === 'N/A' ? ' decomp-tile-meaning-na' : '');
+      (meaningText === t('N/A') ? ' decomp-tile-meaning-na' : '');
     meaning.textContent = meaningText;
     button.append(glyph, meaning);
     linkIdeogram(button, row.char);
     if (context.selectedChar === row.char) button.classList.add('is-active');
     button.title =
       [row.char, row.pinyin, row.definition].filter(Boolean).join(' · ') ||
-      'Show details for ' + row.char;
+      t('Show details for {char}', { char: row.char });
     button.setAttribute(
       'aria-label',
-      'Show details for ' +
-        row.char +
+      t('Show details for {char}', { char: row.char }) +
         (row.pinyin ? ' (' + row.pinyin + ')' : '') +
         ': ' +
         meaningText
@@ -1269,8 +1302,8 @@
       const radicalItem = document.createElement('span');
       radicalItem.className = 'dtree-legend-item';
       radicalItem.append(
-        createDecompBadge('R', 'dtree-badge-radical', 'Radical'),
-        document.createTextNode('Radical')
+        createDecompBadge('R', 'dtree-badge-radical', t('Radical')),
+        document.createTextNode(t('Radical'))
       );
       const phoneticItem = document.createElement('span');
       phoneticItem.className = 'dtree-legend-item';
@@ -1278,13 +1311,13 @@
         createDecompBadge(
           'P',
           'dtree-badge-phonetic dtree-badge-partial',
-          'Partial sound match'
+          t('Partial sound match')
         ),
-        document.createTextNode('Partial sound match')
+        document.createTextNode(t('Partial sound match'))
       );
       legend.append(radicalItem, phoneticItem);
       treeWrap.append(legend);
-      section.append(createDecompRow(1, 'Breakdown', treeWrap));
+      section.append(createDecompRow(1, t('Breakdown'), treeWrap));
     }
 
     if (breakdown.length) {
@@ -1302,7 +1335,7 @@
         components.append(createDecompTile(row, context));
       }
       box.append(source, arrow, components);
-      section.append(createDecompRow(2, 'Components', box));
+      section.append(createDecompRow(2, t('Components'), box));
     }
 
     if (
@@ -1324,7 +1357,7 @@
         components.append(createGraphicalTile(stroke));
       }
       box.append(source, arrow, components);
-      section.append(createDecompRow(3, 'Graphical', box));
+      section.append(createDecompRow(3, t('Graphical'), box));
     }
 
     return section.childElementCount ? section : null;
@@ -1340,8 +1373,8 @@
     badge.type = 'button';
     badge.className = 'origin-char';
     badge.textContent = char;
-    badge.title = 'Show details for ' + char;
-    badge.setAttribute('aria-label', 'Show details for ' + char);
+    badge.title = t('Show details for {char}', { char });
+    badge.setAttribute('aria-label', t('Show details for {char}', { char }));
     linkIdeogram(badge, char);
     if (activeChar === char) badge.classList.add('is-active');
     badge.addEventListener('click', () => onSelect(char, badge));
@@ -1386,7 +1419,7 @@
       const type = Object.prototype.hasOwnProperty.call(ORIGIN_TYPE_LABELS, rawType)
         ? rawType
         : 'unknown';
-      const label = ORIGIN_TYPE_LABELS[type];
+      const label = t(ORIGIN_TYPE_LABELS[type]);
       const detail = String(component[2] || '');
       const note = String(component[3] || '');
 
@@ -1406,7 +1439,7 @@
       );
       chip.title = note
         ? [label, detail, note].filter(Boolean).join('\n')
-        : 'Show details for ' + compChar;
+        : t('Show details for {char}', { char: compChar });
       chip.addEventListener('click', () => onSelect(compChar, chip));
       chips.push(chip);
     }
@@ -1509,7 +1542,7 @@
     } else {
       const empty = document.createElement('p');
       empty.className = 'origin-empty';
-      empty.textContent = 'No meaning or origin found for this character.';
+      empty.textContent = t('No meaning or origin found for this character.');
       els.originList.append(empty);
     }
     els.originPanel.classList.remove('hidden');
@@ -1733,26 +1766,30 @@
     if (!container) return;
     if (els.dictionaryResultsTitle) {
       els.dictionaryResultsTitle.textContent = result.defaultList
-        ? 'Common characters'
-        : 'Search results';
+        ? t('Common characters')
+        : t('Search results');
     }
     if (els.dictionaryResultsMeta) {
       if (!result.total) {
-        els.dictionaryResultsMeta.textContent = 'No matches';
+        els.dictionaryResultsMeta.textContent = t('No matches');
       } else if (result.defaultList) {
-        els.dictionaryResultsMeta.textContent =
-          'Top ' + result.entries.length + ' by frequency';
+        els.dictionaryResultsMeta.textContent = t(
+          'Top {count} by frequency',
+          { count: result.entries.length }
+        );
       } else if (result.total > result.entries.length) {
-        els.dictionaryResultsMeta.textContent =
-          'Showing ' +
-          result.entries.length +
-          ' of ' +
-          result.total.toLocaleString('en-US');
+        els.dictionaryResultsMeta.textContent = t(
+          'Showing {shown} of {total}',
+          {
+            shown: result.entries.length,
+            total: numberLabel(result.total),
+          }
+        );
       } else {
         els.dictionaryResultsMeta.textContent =
           result.total === 1
-            ? '1 match'
-            : result.total.toLocaleString('en-US') + ' matches';
+            ? t('1 match')
+            : t('{count} matches', { count: numberLabel(result.total) });
       }
     }
 
@@ -1760,8 +1797,9 @@
     if (!result.entries.length) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
-      empty.textContent =
-        'No characters found. Try a Hanzi, pinyin, or English word.';
+      empty.textContent = t(
+        'No characters found. Try a Hanzi, pinyin, or English word.'
+      );
       container.append(empty);
       return;
     }
@@ -1787,7 +1825,7 @@
       pinyin.textContent = entry.pinyin || '—';
       const definition = document.createElement('span');
       definition.className = 'dictionary-result-meaning';
-      definition.textContent = entry.definition || 'No definition';
+      definition.textContent = entry.definition || t('No definition');
       body.append(pinyin, definition);
       button.append(glyph, body);
       button.title = [entry.char, entry.pinyin, entry.definition]
@@ -1832,7 +1870,10 @@
       .filter(Boolean)
       .join(' · ');
     button.title = label || char;
-    button.setAttribute('aria-label', 'Show details for ' + (label || char));
+    button.setAttribute(
+      'aria-label',
+      t('Show details for {char}', { char: label || char })
+    );
     button.addEventListener('click', () => showDictionaryEntry(char));
     return button;
   }
@@ -1845,7 +1886,9 @@
     if (!char) {
       panel.classList.add('hidden');
       container.replaceChildren();
-      if (els.dictionaryWordsTitle) els.dictionaryWordsTitle.textContent = 'Words';
+      if (els.dictionaryWordsTitle) {
+        els.dictionaryWordsTitle.textContent = t('Words');
+      }
       if (els.dictionaryWordsMeta) els.dictionaryWordsMeta.textContent = '';
       return;
     }
@@ -1862,7 +1905,9 @@
 
     panel.classList.remove('hidden');
     if (els.dictionaryWordsTitle) {
-      els.dictionaryWordsTitle.textContent = 'Words containing ' + char;
+      els.dictionaryWordsTitle.textContent = t('Words containing {char}', {
+        char,
+      });
     }
     if (els.dictionaryWordsMeta) {
       els.dictionaryWordsMeta.textContent = plural(words.length, 'word');
@@ -1901,7 +1946,9 @@
     if (!readings.length) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
-      empty.textContent = 'No pronunciation available for this character.';
+      empty.textContent = t(
+        'No pronunciation available for this character.'
+      );
       container.append(empty);
       if (els.dictionaryHomophonesMeta) {
         els.dictionaryHomophonesMeta.textContent = '';
@@ -1930,12 +1977,16 @@
       els.dictionaryHomophonesMeta.textContent =
         readingLabel +
         ' · ' +
-        (matches.length ? plural(matches.length, 'word') : 'No other matches');
+        (matches.length
+          ? plural(matches.length, 'word')
+          : t('No other matches'));
     }
     if (!matches.length) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
-      empty.textContent = 'No other words share this pronunciation.';
+      empty.textContent = t(
+        'No other words share this pronunciation.'
+      );
       container.append(empty);
       return;
     }
@@ -1964,8 +2015,9 @@
     if (!char) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
-      empty.textContent =
-        'Search for a character or choose one from the list to see its meanings, origin, and primitive components.';
+      empty.textContent = t(
+        'Search for a character or choose one from the list to see its meanings, origin, and primitive components.'
+      );
       container.append(empty);
       return;
     }
@@ -1981,7 +2033,9 @@
     } else {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
-      empty.textContent = 'No meaning or origin found for this character.';
+      empty.textContent = t(
+        'No meaning or origin found for this character.'
+      );
       container.append(empty);
     }
   }
@@ -2140,7 +2194,7 @@
       const body = document.createElement('span');
       body.className = 'adverb-builder-body';
       const label = document.createElement('b');
-      label.textContent = builder.label;
+      label.textContent = t(builder.label);
       const reference = document.createElement('span');
       reference.textContent = builder.referenceZh;
       body.append(label, reference);
@@ -2148,9 +2202,9 @@
       button.title =
         builder.verb +
         ' · ' +
-        builder.label +
+        t(builder.label) +
         ' · ' +
-        builder.categoryLabel +
+        t(builder.categoryLabel) +
         ' · ' +
         builder.referenceZh;
       button.addEventListener('click', () => selectAdverbBuilder(builder.id));
@@ -2164,14 +2218,18 @@
     container.replaceChildren();
     if (els.adverbsSentenceMeta) {
       els.adverbsSentenceMeta.textContent =
-        builder.verb + ' · ' + builder.label + ' · ' + builder.categoryLabel;
+        builder.verb +
+        ' · ' +
+        t(builder.label) +
+        ' · ' +
+        t(builder.categoryLabel);
     }
 
     const reference = document.createElement('div');
     reference.className = 'adverbs-reference';
     const referenceLabel = document.createElement('span');
     referenceLabel.className = 'adverbs-reference-label';
-    referenceLabel.textContent = 'Reference';
+    referenceLabel.textContent = t('Reference');
     const referenceText = document.createElement('span');
     referenceText.textContent = builder.referenceZh;
     reference.append(referenceLabel, referenceText);
@@ -2198,7 +2256,7 @@
     meaning.className = 'adverbs-meaning';
     const meaningLabel = document.createElement('span');
     meaningLabel.className = 'adverbs-meaning-label';
-    meaningLabel.textContent = 'Adverb';
+    meaningLabel.textContent = t('Adverb');
     const adverb = document.createElement('strong');
     adverb.textContent = variant.adverb.zh + ' · ' + variant.adverb.pinyin;
     const gloss = document.createElement('span');
@@ -2207,8 +2265,9 @@
 
     const note = document.createElement('p');
     note.className = 'adverbs-note';
-    note.textContent =
-      'Only the highlighted adverb changes; all other words stay fixed.';
+    note.textContent = t(
+      'Only the highlighted adverb changes; all other words stay fixed.'
+    );
 
     container.append(reference, zh, pinyin, en, meaning, note);
   }
@@ -2219,7 +2278,7 @@
     container.replaceChildren();
     if (els.adverbsChoicesMeta) {
       els.adverbsChoicesMeta.textContent =
-        builder.variants.length + ' compatible adverbs';
+        plural(builder.variants.length, 'adverb');
     }
     for (const candidate of builder.variants) {
       const button = document.createElement('button');
@@ -2240,14 +2299,20 @@
       const meaning = document.createElement('span');
       meaning.className = 'adverb-choice-meaning';
       meaning.textContent = candidate.adverb.meaning;
-      const label =
-        candidate.adverb.zh +
-        ' (' +
-        candidate.adverb.pinyin +
-        '): ' +
-        candidate.adverb.meaning;
-      button.title = label;
-      button.setAttribute('aria-label', label);
+      button.title = [
+        candidate.adverb.zh + ' (' + candidate.adverb.pinyin + ')',
+        candidate.adverb.meaning,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      button.setAttribute(
+        'aria-label',
+        t('{word} ({pinyin}): {meaning}', {
+          word: candidate.adverb.zh,
+          pinyin: candidate.adverb.pinyin,
+          meaning: candidate.adverb.meaning,
+        })
+      );
       button.append(word, meaning);
       button.addEventListener('click', () => selectAdverbVariant(candidate.id));
       container.append(button);
@@ -2268,12 +2333,14 @@
 
     if (els.adverbsCategoryFilters) {
       els.adverbsCategoryFilters.replaceChildren();
-      const categories = [{ id: 'all', label: 'All', count: all.length }].concat(
+      const categories = [
+        { id: 'all', label: t('All'), count: all.length },
+      ].concat(
         groups
           .filter((group) => counts.get(group.id))
           .map((group) => ({
             id: group.id,
-            label: group.label,
+            label: t(group.label),
             count: counts.get(group.id),
           }))
       );
@@ -2289,8 +2356,7 @@
         const active = category.id === state.adverbCategory;
         button.classList.toggle('is-active', active);
         button.setAttribute('aria-selected', active ? 'true' : 'false');
-        button.textContent =
-          category.label + ' · ' + category.count.toLocaleString('en-US');
+        button.textContent = category.label + ' · ' + numberLabel(category.count);
         button.addEventListener('click', () => {
           state.adverbCategory = category.id;
           renderAdverbDirectory();
@@ -2322,30 +2388,33 @@
     }
     if (els.adverbsDirectoryMeta) {
       if (!filtered.length) {
-        els.adverbsDirectoryMeta.textContent = 'No matches';
+        els.adverbsDirectoryMeta.textContent = t('No matches');
       } else if (rawQuery) {
-        els.adverbsDirectoryMeta.textContent =
-          'Showing ' +
-          shown.length.toLocaleString('en-US') +
-          ' of ' +
-          filtered.length.toLocaleString('en-US') +
-          ' matches';
+        els.adverbsDirectoryMeta.textContent = t(
+          'Showing {shown} of {total} matches',
+          {
+            shown: numberLabel(shown.length),
+            total: numberLabel(filtered.length),
+          }
+        );
       } else if (selectedGroup !== 'all') {
         const group = groups.find((g) => g.id === selectedGroup);
-        els.adverbsDirectoryMeta.textContent =
-          'Showing ' +
-          shown.length.toLocaleString('en-US') +
-          ' of ' +
-          filtered.length.toLocaleString('en-US') +
-          ' in ' +
-          (group ? group.label : selectedGroup);
+        els.adverbsDirectoryMeta.textContent = t(
+          'Showing {shown} of {total} in {group}',
+          {
+            shown: numberLabel(shown.length),
+            total: numberLabel(filtered.length),
+            group: group ? t(group.label) : selectedGroup,
+          }
+        );
       } else {
-        els.adverbsDirectoryMeta.textContent =
-          'Showing ' +
-          shown.length.toLocaleString('en-US') +
-          ' of ' +
-          all.length.toLocaleString('en-US') +
-          ' adverbs';
+        els.adverbsDirectoryMeta.textContent = t(
+          'Showing {shown} of {total} adverbs',
+          {
+            shown: numberLabel(shown.length),
+            total: numberLabel(all.length),
+          }
+        );
       }
     }
 
@@ -2353,13 +2422,18 @@
     if (!filtered.length) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
-      empty.textContent =
-        'No adverbs found. Try another word, pinyin, meaning, or category.';
+      empty.textContent = t(
+        'No adverbs found. Try another word, pinyin, meaning, or category.'
+      );
       container.append(empty);
       return;
     }
 
-    const registerLabels = { core: 'Core', hsk: 'HSK', extended: 'Extended' };
+    const registerLabels = {
+      core: t('Core'),
+      hsk: 'HSK',
+      extended: t('Extended'),
+    };
     const fragment = document.createDocumentFragment();
     for (const entry of shown) {
       const article = document.createElement('article');
@@ -2378,13 +2452,13 @@
 
       const meaning = document.createElement('div');
       meaning.className = 'adverb-entry-meaning';
-      meaning.textContent = entry.meaning || 'No definition';
+      meaning.textContent = entry.meaning || t('No definition');
 
       const tags = document.createElement('div');
       tags.className = 'adverb-entry-tags';
       const groupTag = document.createElement('span');
       groupTag.className = 'adverb-entry-tag is-category';
-      groupTag.textContent = entry.groupLabel || entry.group;
+      groupTag.textContent = t(entry.groupLabel || entry.group);
       const registerTag = document.createElement('span');
       registerTag.className = 'adverb-entry-tag is-' + entry.register;
       registerTag.textContent = registerLabels[entry.register] || entry.register;
@@ -2392,17 +2466,21 @@
       if (entry.builderCovered) {
         const builderTag = document.createElement('span');
         builderTag.className = 'adverb-entry-tag is-builder';
-        builderTag.textContent = 'Builder';
+        builderTag.textContent = t('Builder');
         tags.append(builderTag);
       }
 
       article.title = [
         entry.zh + ' (' + (entry.pinyin || '—') + ')',
         entry.meaning,
-        entry.groupLabel,
-        'Categories: ' + (entry.categories || []).join(', '),
-        'Positions: ' + (entry.positions || []).join(', '),
-        'Sources: ' + (entry.sources || []).join(', '),
+        t(entry.groupLabel || entry.group),
+        t('Categories: {value}', {
+          value: (entry.categories || []).join(', '),
+        }),
+        t('Positions: {value}', {
+          value: (entry.positions || []).join(', '),
+        }),
+        t('Sources: {value}', { value: (entry.sources || []).join(', ') }),
       ]
         .filter(Boolean)
         .join('\n');
@@ -2460,6 +2538,745 @@
     renderAdverbDirectory();
   }
 
+  function getSceneData() {
+    if (sceneData) return sceneData;
+    const raw = storeGet('hskwriter:movie-method', {});
+    const safe = raw && typeof raw === 'object' ? raw : {};
+    const objectOrEmpty = (value) =>
+      value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    const legacyProps = objectOrEmpty(safe.props || safe.components);
+    const props = {};
+    for (const [component, info] of Object.entries(legacyProps)) {
+      const visual =
+        typeof info === 'string'
+          ? info
+          : info && typeof info === 'object'
+            ? String(info.visual || '')
+            : '';
+      if (visual.trim()) props[component] = visual;
+    }
+    const legacyScenes = objectOrEmpty(safe.scenes);
+    const scenes = {};
+    for (const [char, scene] of Object.entries(legacyScenes)) {
+      if (!scene || typeof scene !== 'object') continue;
+      const script = String(
+        scene.script || scene.story || scene.setting || ''
+      ).trim();
+      if (script) {
+        scenes[char] = {
+          script,
+          updatedAt: Number(scene.updatedAt) || Date.now(),
+        };
+      }
+    }
+    sceneData = {
+      version: 2,
+      scenes,
+      props,
+      actors: objectOrEmpty(safe.actors),
+      sets: objectOrEmpty(safe.sets),
+      rooms: objectOrEmpty(safe.rooms),
+    };
+    return sceneData;
+  }
+
+  function saveSceneData() {
+    if (sceneData) storeSet('hskwriter:movie-method', sceneData);
+  }
+
+  function sceneComponentsFor(char) {
+    const breakdown = getPrimitiveBreakdown(char);
+    if (breakdown.length) return breakdown;
+    const details = getCharDetails(char);
+    return [
+      {
+        char,
+        pinyin: details.pinyin,
+        definition: details.definition,
+      },
+    ];
+  }
+
+  function sceneReadingInfo(char) {
+    const index = getDictionaryIndex();
+    const entry = index.byChar.get(char);
+    const reading =
+      entry && Array.isArray(entry.pinyinReadings) && entry.pinyinReadings.length
+        ? entry.pinyinReadings[0]
+        : entry && entry.pinyin
+          ? String(entry.pinyin).split(';')[0].trim()
+          : '';
+    let initial = '';
+    let final = '';
+    let tone = 0;
+    try {
+      const api = window.pinyinPro;
+      if (api && typeof api.pinyin === 'function') {
+        const values = api.pinyin(char, { type: 'all', toneType: 'none' });
+        const info = Array.isArray(values) ? values[0] : null;
+        if (info) {
+          initial = String(info.initial || '');
+          final = String(info.final || '');
+          tone = Number(info.num) || 0;
+        }
+      }
+    } catch (err) {}
+    const toneNumber = tone === 0 ? 5 : tone;
+    return {
+      reading,
+      initial,
+      initialKey: initial || '∅',
+      final,
+      finalKey: final || '∅',
+      tone: toneNumber,
+      toneKey: String(toneNumber),
+      toneLabel:
+        toneNumber === 5
+          ? t('Neutral tone')
+          : t('Tone {number}', { number: toneNumber }),
+    };
+  }
+
+  function sceneRoomName(info) {
+    const data = getSceneData();
+    return (
+      data.rooms[info.toneKey] ||
+      sceneRoomDefaultLabel(info.toneKey) ||
+      info.toneLabel
+    );
+  }
+
+  function sceneHasContent(char) {
+    const data = getSceneData();
+    const scene = data.scenes[char];
+    if (scene && String(scene.script || '').trim()) return true;
+    return sceneComponentsFor(char).some((component) =>
+      String(data.props[component.char] || '').trim()
+    );
+  }
+
+  function updateSceneStats() {
+    if (!els.sceneStats) return;
+    const data = getSceneData();
+    let scenes = 0;
+    for (const char of Object.keys(data.scenes)) {
+      if (sceneHasContent(char)) scenes++;
+    }
+    const cues =
+      Object.keys(data.props).length +
+      Object.keys(data.actors).length +
+      Object.keys(data.sets).length +
+      Object.keys(data.rooms).length;
+    els.sceneStats.textContent =
+      plural(scenes, 'scene') + ' · ' + plural(cues, 'visual cue');
+  }
+
+  function renderSceneSearchResults() {
+    const container = els.sceneSearchResults;
+    if (!container) return;
+    const raw = String(state.sceneSearchQuery || '').trim();
+    if (els.sceneSearchClearBtn) {
+      els.sceneSearchClearBtn.classList.toggle('hidden', !raw);
+    }
+    container.replaceChildren();
+    if (!raw) {
+      container.classList.add('hidden');
+      return;
+    }
+    container.classList.remove('hidden');
+    const matches = searchDictionary(raw).entries.slice(0, 12);
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = t('No matching characters.');
+      container.append(empty);
+      return;
+    }
+    for (const entry of matches) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'scene-search-result';
+      button.dataset.hanzi = entry.char;
+      button.setAttribute('role', 'option');
+      const glyph = document.createElement('b');
+      glyph.textContent = entry.char;
+      const body = document.createElement('span');
+      body.className = 'scene-search-result-body';
+      const pinyin = document.createElement('span');
+      pinyin.className = 'scene-search-result-pinyin';
+      pinyin.textContent = entry.pinyin || '—';
+      const meaning = document.createElement('span');
+      meaning.className = 'scene-search-result-meaning';
+      meaning.textContent = entry.definition || t('No definition');
+      body.append(pinyin, meaning);
+      button.append(glyph, body);
+      button.title = [entry.char, entry.pinyin, entry.definition]
+        .filter(Boolean)
+        .join(' · ');
+      button.addEventListener('click', () => selectSceneCharacter(entry.char));
+      container.append(button);
+    }
+  }
+
+  function updateSceneSearchQuery(value) {
+    state.sceneSearchQuery = String(value || '');
+    renderSceneSearchResults();
+  }
+
+  function clearSceneSearch() {
+    state.sceneSearchQuery = '';
+    if (els.sceneSearch) {
+      els.sceneSearch.value = '';
+      els.sceneSearch.focus();
+    }
+    renderSceneSearchResults();
+  }
+
+  function selectSceneCharacter(char) {
+    if (!char) return;
+    state.sceneCharacter = char;
+    state.sceneSearchQuery = '';
+    if (els.sceneSearch) els.sceneSearch.value = '';
+    scenePractice = { char: null, selected: null, options: [] };
+    renderScenesPage();
+  }
+
+  function updateSceneField(field, value) {
+    const char = state.sceneCharacter;
+    if (!char) return;
+    const data = getSceneData();
+    const existing = data.scenes[char] || { script: '' };
+    existing[field] = String(value || '');
+    existing.updatedAt = Date.now();
+    if (!String(existing.script || '').trim()) {
+      delete data.scenes[char];
+    } else {
+      data.scenes[char] = existing;
+    }
+    saveSceneData();
+    scenePractice.selected = null;
+    updateSceneStats();
+    renderSceneHomophones(char);
+    renderScenePattern();
+    renderScenePractice(char);
+  }
+
+  function updateSceneProp(component, value) {
+    const data = getSceneData();
+    const text = String(value || '');
+    if (text.trim()) data.props[component] = text;
+    else delete data.props[component];
+    saveSceneData();
+    scenePractice.selected = null;
+    updateSceneStats();
+    renderScenePattern();
+    renderScenePractice(state.sceneCharacter);
+    renderSceneHomophones(state.sceneCharacter);
+  }
+
+  function updateScenePart(kind, key, value) {
+    const data = getSceneData();
+    const bucket =
+      kind === 'actor' ? data.actors : kind === 'set' ? data.sets : data.rooms;
+    const text = String(value || '');
+    const isDefaultRoom =
+      kind === 'room' &&
+      (SCENE_ROOM_DEFAULTS[key] || '') === text;
+    if (!text.trim() || isDefaultRoom) delete bucket[key];
+    else bucket[key] = text;
+    saveSceneData();
+    scenePractice.selected = null;
+    updateSceneStats();
+    renderScenePattern();
+    renderScenePractice(state.sceneCharacter);
+  }
+
+  function renderSceneBuilder(char) {
+    if (!els.sceneBuilderChar) return;
+    const details = getCharDetails(char);
+    const info = sceneReadingInfo(char);
+    const data = getSceneData();
+    const scene = data.scenes[char] || { script: '' };
+
+    if (els.sceneBuilderMeta) {
+      els.sceneBuilderMeta.textContent = t(
+        '{reading} · initial {initial} · final {final} · {tone}',
+        {
+          reading: info.reading || '—',
+          initial: info.initialKey,
+          final: info.finalKey,
+          tone: info.toneLabel,
+        }
+      );
+    }
+
+    els.sceneBuilderChar.replaceChildren();
+    const glyph = document.createElement('span');
+    glyph.className = 'scene-builder-glyph';
+    glyph.textContent = char;
+    const summary = document.createElement('div');
+    summary.className = 'scene-builder-summary';
+    const pinyin = document.createElement('span');
+    pinyin.className = 'scene-builder-pinyin';
+    pinyin.textContent = details.pinyin || info.reading || '';
+    const meaning = document.createElement('span');
+    meaning.className = 'scene-builder-meaning';
+    meaning.textContent = details.definition || t('No definition');
+    summary.append(pinyin, meaning);
+    els.sceneBuilderChar.append(glyph, summary);
+
+    if (els.sceneStory) els.sceneStory.value = scene.script || '';
+    if (els.sceneReadingMeta) {
+      els.sceneReadingMeta.textContent = t(
+        'initial {initial} · final {final} · {tone}',
+        {
+          initial: info.initialKey,
+          final: info.finalKey,
+          tone: info.toneLabel,
+        }
+      );
+    }
+    if (els.sceneInitialLabel) {
+      els.sceneInitialLabel.textContent = info.initial || '∅';
+    }
+    if (els.sceneFinalLabel) {
+      els.sceneFinalLabel.textContent = info.final || '—';
+    }
+    if (els.sceneToneLabel) els.sceneToneLabel.textContent = info.toneLabel;
+    if (els.sceneActorCue) {
+      els.sceneActorCue.value = data.actors[info.initialKey] || '';
+    }
+    if (els.sceneSetCue) {
+      els.sceneSetCue.value = data.sets[info.finalKey] || '';
+    }
+    if (els.sceneRoomCue) {
+      els.sceneRoomCue.value = data.rooms[info.toneKey] || '';
+    }
+    if (els.sceneScriptMeta) {
+      els.sceneScriptMeta.textContent = char + ' · ' + (info.reading || '—');
+    }
+
+    const components = sceneComponentsFor(char);
+    if (els.sceneComponentsMeta) {
+      els.sceneComponentsMeta.textContent = plural(components.length, 'prop');
+    }
+    const container = els.sceneComponents;
+    if (!container) return;
+    container.replaceChildren();
+    for (const component of components) {
+      const visualValue = String(data.props[component.char] || '');
+      const row = document.createElement('div');
+      row.className = 'scene-component-row';
+
+      const glyphBox = document.createElement('span');
+      glyphBox.className = 'scene-component-glyph';
+      glyphBox.textContent = component.char;
+      const infoBox = document.createElement('span');
+      infoBox.className = 'scene-component-info';
+      const reading = document.createElement('b');
+      reading.textContent = component.pinyin || component.char;
+      const meaning = document.createElement('span');
+      meaning.textContent =
+        compactComponentMeaning(component.definition) || t('N/A');
+      infoBox.append(reading, meaning);
+
+      const visual = document.createElement('input');
+      visual.type = 'text';
+      visual.className = 'scene-component-visual';
+      visual.value = visualValue;
+      visual.setAttribute(
+        'aria-label',
+        t('Prop for component {char}', { char: component.char })
+      );
+      visual.addEventListener('input', () => {
+        updateSceneProp(component.char, visual.value);
+      });
+
+      row.append(glyphBox, infoBox, visual);
+      container.append(row);
+    }
+  }
+
+  function renderSceneHomophones(char) {
+    const container = els.sceneHomophones;
+    if (!container) return;
+    const info = sceneReadingInfo(char);
+    const index = getDictionaryIndex();
+    const homophones = info.reading
+      ? index.homophones.get(info.reading) || []
+      : [];
+    if (els.sceneHomophonesMeta) {
+      els.sceneHomophonesMeta.textContent = info.reading
+        ? info.reading + ' · ' + plural(homophones.length, 'homophone')
+        : '';
+    }
+    container.replaceChildren();
+    if (!homophones.length) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = t('No homophones found for this reading.');
+      container.append(empty);
+      return;
+    }
+    for (const entry of homophones) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'scene-homophone';
+      button.dataset.hanzi = entry.char;
+      button.setAttribute('role', 'option');
+      const active = entry.char === char;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      const glyph = document.createElement('b');
+      glyph.textContent = entry.char;
+      button.append(glyph);
+      if (sceneHasContent(entry.char)) {
+        button.classList.add('has-scene');
+        const marked = document.createElement('span');
+        marked.textContent = t('scene');
+        button.append(marked);
+      }
+      button.title = [entry.char, entry.pinyin, entry.definition]
+        .filter(Boolean)
+        .join(' · ');
+      button.addEventListener('click', () => selectSceneCharacter(entry.char));
+      container.append(button);
+    }
+  }
+
+  function renderScenePattern() {
+    const container = els.scenePattern;
+    if (!container) return;
+    const data = getSceneData();
+    const entries = [];
+    const graph = window.HanziGraph;
+    const scenes = Object.keys(data.scenes);
+
+    for (const [glyph, value] of Object.entries(data.props)) {
+      const visual = String(value || '').trim();
+      if (!visual) continue;
+      const sceneCount = scenes.filter((char) =>
+        sceneComponentsFor(char).some((component) => component.char === glyph)
+      ).length;
+      const charCount =
+        graph && graph.has(glyph) ? graph.componentCount(glyph) : 0;
+      entries.push({
+        kind: 'Prop',
+        title: glyph,
+        tag: t('Prop'),
+        visual,
+        meta:
+          plural(charCount, 'character') +
+          ' · ' +
+          plural(sceneCount, 'saved scene'),
+        isGlyph: true,
+      });
+    }
+
+    for (const [initial, value] of Object.entries(data.actors)) {
+      const visual = String(value || '').trim();
+      if (!visual) continue;
+      entries.push({
+        kind: 'Actor',
+        title: initial === '∅' ? t('No initial') : initial,
+        tag: t('Initial actor'),
+        visual,
+        meta:
+          initial === '∅'
+            ? t('Used for characters with no initial')
+            : t('Used for every character with initial {initial}', {
+                initial,
+              }),
+        isGlyph: false,
+      });
+    }
+
+    for (const [final, value] of Object.entries(data.sets)) {
+      const visual = String(value || '').trim();
+      if (!visual) continue;
+      entries.push({
+        kind: 'Set',
+        title: final === '∅' ? t('No final') : final,
+        tag: t('Final set'),
+        visual,
+        meta:
+          final === '∅'
+            ? t('Used for characters with no final')
+            : t('Used for every character with final {final}', {
+                final,
+              }),
+        isGlyph: false,
+      });
+    }
+
+    for (const [tone, value] of Object.entries(data.rooms)) {
+      const visual = String(value || '').trim();
+      if (!visual) continue;
+      entries.push({
+        kind: 'Room',
+        title:
+          tone === '5'
+            ? t('Neutral tone')
+            : t('Tone {number}', { number: tone }),
+        tag: t('Custom room'),
+        visual,
+        meta: t('Default: {room}', {
+          room: sceneRoomDefaultLabel(tone),
+        }),
+        isGlyph: false,
+      });
+    }
+
+    if (els.scenePatternMeta) {
+      els.scenePatternMeta.textContent = plural(entries.length, 'visual cue');
+    }
+    container.replaceChildren();
+    if (!entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = t(
+        'Define props, actors, sets, or rooms. Reused cues will collect here as a pattern.'
+      );
+      container.append(empty);
+      return;
+    }
+
+    for (const entry of entries) {
+      const card = document.createElement('div');
+      card.className = 'scene-pattern-card';
+      const head = document.createElement('div');
+      head.className = 'scene-pattern-head';
+      const kind = document.createElement('span');
+      kind.className = 'scene-pattern-kind is-' + entry.kind.toLowerCase();
+      kind.textContent = t(entry.kind);
+      const title = document.createElement('b');
+      title.textContent = entry.title;
+      if (entry.isGlyph) title.classList.add('is-glyph');
+      const tag = document.createElement('span');
+      tag.className = 'scene-pattern-tag';
+      tag.textContent = entry.tag;
+      head.append(kind, title, tag);
+      const visual = document.createElement('div');
+      visual.className = 'scene-pattern-visual';
+      visual.textContent = entry.visual;
+      const meta = document.createElement('div');
+      meta.className = 'scene-pattern-meta';
+      meta.textContent = entry.meta;
+      card.append(head, visual, meta);
+      container.append(card);
+    }
+  }
+
+  function renderScenePractice(char) {
+    const container = els.scenePractice;
+    if (!container) return;
+    const info = sceneReadingInfo(char);
+    const index = getDictionaryIndex();
+    const homophones = info.reading
+      ? index.homophones.get(info.reading) || []
+      : [];
+    if (els.scenePracticeMeta) {
+      els.scenePracticeMeta.textContent = info.reading
+        ? plural(homophones.length, 'choice')
+        : '';
+    }
+    container.replaceChildren();
+
+    if (homophones.length < 2) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = t(
+        'This reading has no homophone group to practise against.'
+      );
+      container.append(empty);
+      return;
+    }
+    if (!sceneHasContent(char)) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = t(
+        'Add a script or prop visual for {char} to practise it against its homophones.',
+        { char }
+      );
+      container.append(empty);
+      return;
+    }
+
+    if (scenePractice.char !== char) {
+      scenePractice = { char, selected: null, options: [] };
+    }
+    if (!scenePractice.options.length) {
+      const options = [char].concat(
+        homophones
+          .filter((entry) => entry.char !== char)
+          .slice(0, 5)
+          .map((entry) => entry.char)
+      );
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = options[i];
+        options[i] = options[j];
+        options[j] = temp;
+      }
+      scenePractice.options = options;
+    }
+
+    const data = getSceneData();
+    const scene = data.scenes[char] || { script: '' };
+    const clues = document.createElement('div');
+    clues.className = 'scene-practice-clues';
+    const reading = document.createElement('div');
+    reading.className = 'scene-practice-reading';
+    reading.textContent =
+      info.reading +
+      ' · ' +
+      info.initialKey +
+      ' + ' +
+      info.finalKey +
+      ' · ' +
+      info.toneLabel;
+    clues.append(reading);
+
+    const cueItems = [];
+    const actor = String(data.actors[info.initialKey] || '').trim();
+    if (actor) {
+      cueItems.push(
+        t('Actor ({initial}): {actor}', {
+          initial: info.initial || '∅',
+          actor,
+        })
+      );
+    }
+    const set = String(data.sets[info.finalKey] || '').trim();
+    if (set) {
+      cueItems.push(
+        t('Set ({final}): {set}', {
+          final: info.final || '—',
+          set,
+        })
+      );
+    }
+    cueItems.push(t('Room: {room}', { room: sceneRoomName(info) }));
+    if (cueItems.length) {
+      const cues = document.createElement('div');
+      cues.className = 'scene-practice-cues';
+      for (const text of cueItems) {
+        const chip = document.createElement('span');
+        chip.textContent = text;
+        cues.append(chip);
+      }
+      clues.append(cues);
+    }
+
+    if (String(scene.script || '').trim()) {
+      const line = document.createElement('p');
+      line.className = 'scene-practice-line';
+      const label = document.createElement('b');
+      label.textContent = t('Script: ');
+      line.append(label, document.createTextNode(scene.script.trim()));
+      clues.append(line);
+    }
+
+    const visualClues = [];
+    for (const component of sceneComponentsFor(char)) {
+      const prop = String(data.props[component.char] || '').trim();
+      if (!prop) continue;
+      visualClues.push(prop);
+    }
+    if (visualClues.length) {
+      const list = document.createElement('div');
+      list.className = 'scene-practice-cues is-visuals';
+      for (const visual of visualClues) {
+        const chip = document.createElement('span');
+        chip.textContent = t('Prop: {prop}', { prop: visual });
+        list.append(chip);
+      }
+      clues.append(list);
+    }
+
+    const options = document.createElement('div');
+    options.className = 'scene-practice-options';
+    for (const optionChar of scenePractice.options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'scene-practice-option';
+      button.textContent = optionChar;
+      button.dataset.hanzi = optionChar;
+      if (scenePractice.selected) {
+        button.disabled = true;
+        if (optionChar === char) button.classList.add('is-correct');
+        else if (optionChar === scenePractice.selected) {
+          button.classList.add('is-wrong');
+        }
+      }
+      button.addEventListener('click', () => {
+        if (scenePractice.selected) return;
+        scenePractice.selected = optionChar;
+        renderScenePractice(state.sceneCharacter);
+      });
+      options.append(button);
+    }
+
+    const prompt = document.createElement('p');
+    prompt.className = 'scene-practice-prompt';
+    prompt.textContent = t('Which character belongs to this scene?');
+    container.append(prompt, clues, options);
+
+    if (scenePractice.selected) {
+      const correct = scenePractice.selected === char;
+      const feedback = document.createElement('div');
+      feedback.className =
+        'scene-practice-feedback ' + (correct ? 'is-correct' : 'is-wrong');
+      const title = document.createElement('b');
+      title.textContent = correct
+        ? t('Correct — {char}', { char })
+        : t('Not quite — it is {char}', { char });
+      const details = getCharDetails(char);
+      const line = document.createElement('span');
+      line.textContent = details.definition
+        ? details.pinyin
+          ? details.pinyin + ' · ' + details.definition
+          : details.definition
+        : '';
+      feedback.append(title);
+      if (line.textContent) feedback.append(line);
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'scene-practice-retry';
+      retry.textContent = t('Try again');
+      retry.addEventListener('click', () => {
+        scenePractice.selected = null;
+        renderScenePractice(state.sceneCharacter);
+      });
+      feedback.append(retry);
+      container.append(feedback);
+    }
+  }
+
+  function renderScenesPage() {
+    if (!els.scenesPage) return;
+    const index = getDictionaryIndex();
+    if (!state.sceneCharacter || !index.byChar.has(state.sceneCharacter)) {
+      state.sceneCharacter = index.entries.length
+        ? index.entries[0].char
+        : null;
+      scenePractice = { char: null, selected: null, options: [] };
+    }
+    if (
+      els.sceneSearch &&
+      els.sceneSearch.value !== state.sceneSearchQuery
+    ) {
+      els.sceneSearch.value = state.sceneSearchQuery;
+    }
+    updateSceneStats();
+    renderSceneSearchResults();
+    if (!state.sceneCharacter) return;
+    renderSceneBuilder(state.sceneCharacter);
+    renderSceneHomophones(state.sceneCharacter);
+    renderScenePattern();
+    renderScenePractice(state.sceneCharacter);
+  }
+
   function historyCount(date) {
     const list = state.history && state.history[date];
     return Array.isArray(list) ? list.length : 0;
@@ -2485,7 +3302,7 @@
     if (!date || !String(date).startsWith(String(state.progressMonth || '') + '-')) {
       const empty = document.createElement('p');
       empty.className = 'day-empty';
-      empty.textContent = 'Select a day to see the words learned.';
+      empty.textContent = t('Select a day to see the words learned.');
       container.append(empty);
       return;
     }
@@ -2494,7 +3311,7 @@
     const dateEl = document.createElement('div');
     dateEl.className = 'day-detail-date';
     dateEl.textContent =
-      (date === dateKey() ? 'Today · ' : '') + formatDayTitle(date);
+      (date === dateKey() ? t('Today · ') : '') + formatDayTitle(date);
     const countEl = document.createElement('span');
     countEl.className = 'day-detail-count';
     countEl.textContent = plural(ids.length, 'word');
@@ -2503,7 +3320,7 @@
     if (!ids.length) {
       const empty = document.createElement('p');
       empty.className = 'day-empty';
-      empty.textContent = 'No words learned on this day.';
+      empty.textContent = t('No words learned on this day.');
       container.append(empty);
       return;
     }
@@ -2529,7 +3346,7 @@
     if (!count) {
       const empty = document.createElement('p');
       empty.className = 'day-empty';
-      empty.textContent = 'No words learned on this day.';
+      empty.textContent = t('No words learned on this day.');
       container.append(empty);
     }
   }
@@ -2563,11 +3380,13 @@
       }
     }
 
-    els.monthTitle.textContent = MONTH_NAMES[month] + ' ' + year;
+    els.monthTitle.textContent = formatMonthTitle(month, year);
     els.monthSummary.textContent =
       total === 0
-        ? 'No words learned'
-        : plural(total, 'word') + ' learned · ' + plural(activeDays, 'active day');
+        ? t('No words learned')
+        : plural(total, 'learned word') +
+          ' · ' +
+          plural(activeDays, 'active day');
     els.monthNextBtn.disabled = state.progressMonth >= currentMonth;
 
     if (!state.progressSelectedDate || !state.progressSelectedDate.startsWith(monthPrefix)) {
@@ -2612,7 +3431,10 @@
       if (date === today) cell.classList.add('is-today');
       if (date === state.progressSelectedDate) cell.classList.add('is-selected');
       cell.dataset.date = date;
-      const label = formatDayTitle(date) + ' · ' + plural(count, 'word') + ' learned';
+      const label = t('{date} · {learned}', {
+        date: formatDayTitle(date),
+        learned: plural(count, 'learned word'),
+      });
       cell.title = label;
       cell.setAttribute('aria-label', label);
       cell.addEventListener('click', () => {
@@ -2651,9 +3473,10 @@
       els.studyPage.classList.add('hidden');
       els.progressPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
+      els.scenesPage.classList.add('hidden');
       els.dictionaryPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
-      document.title = '写字 · Dictionary';
+      document.title = t('写字 · Dictionary');
       renderDictionaryPage();
       return;
     }
@@ -2662,10 +3485,23 @@
       els.studyPage.classList.add('hidden');
       els.progressPage.classList.add('hidden');
       els.dictionaryPage.classList.add('hidden');
+      els.scenesPage.classList.add('hidden');
       els.adverbsPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
-      document.title = '写字 · Adverbs';
+      document.title = t('写字 · Adverbs');
       renderAdverbsPage();
+      return;
+    }
+
+    if (state.page === 'scenes') {
+      els.studyPage.classList.add('hidden');
+      els.progressPage.classList.add('hidden');
+      els.dictionaryPage.classList.add('hidden');
+      els.adverbsPage.classList.add('hidden');
+      els.scenesPage.classList.remove('hidden');
+      els.actionDock.classList.add('hidden');
+      document.title = t('写字 · Scenes');
+      renderScenesPage();
       return;
     }
 
@@ -2673,18 +3509,22 @@
       els.studyPage.classList.add('hidden');
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
+      els.scenesPage.classList.add('hidden');
       els.progressPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       els.typingPanel.classList.add('hidden');
       els.originPanel.classList.add('hidden');
       updateDailyProgress();
-      document.title = '写字 · Progress · ' + state.currentDeck.name;
+      document.title = t('写字 · Progress · {deck}', {
+        deck: state.currentDeck.name,
+      });
       renderMonthlyProgress();
       return;
     }
     els.progressPage.classList.add('hidden');
     els.dictionaryPage.classList.add('hidden');
     els.adverbsPage.classList.add('hidden');
+    els.scenesPage.classList.add('hidden');
     els.studyPage.classList.remove('hidden');
 
     if (!state.currentDeck || !state.cards.length) {
@@ -2697,7 +3537,10 @@
       els.revealBtn.classList.add('hidden');
       els.deferRow.classList.add('hidden');
       els.navRow.classList.add('hidden');
-      els.cardCounter.textContent = 'Today 0 / 0';
+      els.cardCounter.textContent = t('Today {completed} / {assigned}', {
+        completed: 0,
+        assigned: 0,
+      });
       els.progressBar.style.width = '0%';
       els.flashcard.classList.remove('listen', 'revealed');
       pad.setGuide('', false);
@@ -2713,7 +3556,7 @@
     }
 
     const progress = updateDailyProgress();
-    document.title = '写字 · ' + state.currentDeck.name;
+    document.title = t('写字 · {deck}', { deck: state.currentDeck.name });
 
     if (!card) {
       els.flashcard.classList.add('hidden');
@@ -2791,9 +3634,11 @@
     );
     els.answer.classList.toggle('hidden', !state.revealed);
     els.listenPrompt.classList.toggle('hidden', !(isListen && !state.revealed));
-    const revealLabel = state.revealed ? 'Hide answer' : 'Show answer';
+    const revealLabel = state.revealed ? t('Hide answer') : t('Show answer');
     els.revealBtn.setAttribute('aria-pressed', state.revealed ? 'true' : 'false');
-    els.revealBtn.title = revealLabel + ' (Space)';
+    els.revealBtn.title = state.revealed
+      ? t('Hide answer (Space)')
+      : t('Show answer (Space)');
     els.revealBtn.setAttribute('aria-label', revealLabel);
     updateTypedState(state.revealed);
 
@@ -2813,6 +3658,7 @@
     learnedCharCache = null;
     if (state.currentDeck) {
       storeSet(progressKey(state.currentDeck.id), Array.from(state.completed));
+      if (window.ProgressSync) window.ProgressSync.schedule();
     }
   }
 
@@ -2843,6 +3689,7 @@
   function saveHistory() {
     if (state.currentDeck) {
       storeSet(historyKey(state.currentDeck.id), state.history);
+      if (window.ProgressSync) window.ProgressSync.schedule();
     }
   }
 
@@ -2863,7 +3710,7 @@
     const nextId = findOtherReady(id, step, Date.now());
     if (!nextId) {
       if (daily.queue.length > 1) {
-        showToast('Other cards are waiting for their timer.');
+        showToast(t('Other cards are waiting for their timer.'));
       }
       return;
     }
@@ -2926,7 +3773,7 @@
     saveDaily();
     renderCard();
     playListenSoon();
-    showToast('Scheduled again in ' + minutes + ' min');
+    showToast(t('Scheduled again in {minutes} min', { minutes }));
   }
 
   function toggleReveal(force) {
@@ -2972,7 +3819,7 @@
   function shuffleDeck() {
     const daily = state.daily;
     if (!daily || !daily.queue.length) {
-      showToast('Nothing to shuffle in today’s queue.');
+      showToast(t('Nothing to shuffle in today’s queue.'));
       return;
     }
     const arr = daily.queue.slice();
@@ -2994,16 +3841,17 @@
     saveDaily();
     renderCard();
     playListenSoon();
-    showToast('Today’s queue shuffled');
+    showToast(t('Today’s queue shuffled'));
   }
 
   function resetProgress() {
     if (!state.currentDeck) return;
     if (
       !window.confirm(
-        'Reset all progress for “' +
-          state.currentDeck.name +
-          '”? This clears completed words, today’s queue, and learning history.'
+        t(
+          'Reset all progress for “{deck}”? This clears completed words, today’s queue, and learning history.',
+          { deck: state.currentDeck.name }
+        )
       )
     ) {
       return;
@@ -3020,8 +3868,9 @@
     try {
       localStorage.removeItem(indexKey(state.currentDeck.id));
     } catch (err) {}
+    if (window.ProgressSync) window.ProgressSync.markReset(state.currentDeck.id);
     renderCard();
-    showToast('Progress reset');
+    showToast(t('Progress reset'));
   }
 
   /* ---------- decks ---------- */
@@ -3043,6 +3892,44 @@
     state.guideVisible = prefs.guideVisible !== false;
     state.listenGuideVisible = prefs.listenGuideVisible === true;
     if (els.dailyGoalInput) els.dailyGoalInput.value = String(prefs.wordsPerDay);
+  }
+
+  function reloadCurrentProgressFromSync(detail) {
+    if (!state.currentDeck || !detail) return;
+    const deckId = state.currentDeck.id;
+    const changed = Array.isArray(detail.changedDeckIds)
+      ? detail.changedDeckIds
+      : [];
+    const resets = Array.isArray(detail.resetDeckIds)
+      ? detail.resetDeckIds
+      : [];
+    if (!changed.includes(deckId) && !resets.includes(deckId)) return;
+
+    const knownArr = storeGet(progressKey(deckId), []);
+    const completed = new Set();
+    for (const value of Array.isArray(knownArr) ? knownArr : []) {
+      const id = String(value);
+      if (state.cardById.has(id)) completed.add(id);
+    }
+    state.completed = completed;
+    state.history = normalizeHistory(storeGet(historyKey(deckId), {}));
+    learnedCharCache = null;
+
+    if (resets.includes(deckId)) {
+      state.daily = buildFreshDaily();
+      state.revealed = false;
+      clearPractice();
+    } else if (state.daily) {
+      state.daily = normalizeStoredDaily(state.daily) || buildFreshDaily();
+      if (state.daily.currentId && state.completed.has(state.daily.currentId)) {
+        state.daily.currentId = null;
+      }
+      if (!state.daily.currentId) resolveCurrentCard();
+      state.revealed = false;
+      clearPractice();
+    }
+    saveDaily();
+    renderCard();
   }
 
   async function repairImportedDeckNames(decks) {
@@ -3082,7 +3969,7 @@
     select.replaceChildren();
     if (!state.decks.length) {
       const opt = document.createElement('option');
-      opt.textContent = 'No decks';
+      opt.textContent = t('No decks');
       select.append(opt);
       select.disabled = true;
     } else {
@@ -3110,7 +3997,7 @@
     try {
       cards = await DeckDB.getCards(deckId);
     } catch (err) {
-      showToast('Could not load this deck.', { error: true });
+      showToast(t('Could not load this deck.'), { error: true });
       return;
     }
     const knownArr = storeGet(progressKey(deckId), []);
@@ -3141,15 +4028,17 @@
   async function importFile(file) {
     if (importInProgress) return;
     if (!file || !/\.(apkg|zip)$/i.test(file.name)) {
-      showToast('Please choose an Anki .apkg deck file.', { error: true });
+      showToast(t('Please choose an Anki .apkg deck file.'), { error: true });
       return;
     }
     importInProgress = true;
-    showBusy('Importing ' + file.name + '…');
+    showBusy(t('Importing {name}…', { name: file.name }));
     await new Promise((resolve) => setTimeout(resolve, 40));
     try {
       const parsed = await ApkgParser.parse(file);
-      if (!parsed.cards || !parsed.cards.length) throw new Error('No notes were found in this deck.');
+      if (!parsed.cards || !parsed.cards.length) {
+        throw new Error(t('No notes were found in this deck.'));
+      }
       const id =
         'deck-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
       const meta = {
@@ -3163,11 +4052,20 @@
       await DeckDB.addDeck(meta, parsed.cards, parsed.media || {});
       await refreshDecks();
       await loadDeck(id);
-      showToast('Imported “' + parsed.name + '” · ' + parsed.cards.length + ' cards');
+      showToast(
+        t('Imported “{name}” · {cards}', {
+          name: parsed.name,
+          cards: plural(parsed.cards.length, 'card'),
+        })
+      );
     } catch (err) {
       console.error(err);
       showToast(
-        'Import failed: ' + (err && err.message ? err.message : String(err)),
+        t('Import failed: {message}', {
+          message: t(
+            err && err.message ? err.message : String(err)
+          ),
+        }),
         { error: true, duration: 7000 }
       );
     } finally {
@@ -3177,7 +4075,13 @@
   }
 
   async function deleteDeck(deck) {
-    if (!window.confirm('Delete “' + deck.name + '” and its progress?')) return;
+    if (
+      !window.confirm(
+        t('Delete “{deck}” and its progress?', { deck: deck.name })
+      )
+    ) {
+      return;
+    }
     await DeckDB.deleteDeck(deck.id);
     try {
       localStorage.removeItem(progressKey(deck.id));
@@ -3222,7 +4126,7 @@
       }
     }
     renderHelpDeckList();
-    showToast('Deleted “' + deck.name + '”');
+    showToast(t('Deleted “{deck}”', { deck: deck.name }));
   }
 
   function renderHelpDeckList() {
@@ -3230,7 +4134,7 @@
     els.helpDeckList.replaceChildren();
     if (!state.decks.length) {
       const p = document.createElement('p');
-      p.textContent = 'No decks yet. Import an .apkg to get started.';
+      p.textContent = t('No decks yet. Import an .apkg to get started.');
       els.helpDeckList.append(p);
       return;
     }
@@ -3245,20 +4149,61 @@
       name.textContent = deck.name;
       const meta = document.createElement('div');
       meta.className = 'help-deck-meta';
-      const bits = [deck.cardCount + ' cards'];
-      if (deck.mediaCount) bits.push(deck.mediaCount + ' media');
-      if (deck.createdAt) bits.push('added ' + new Date(deck.createdAt).toLocaleDateString());
+      const bits = [plural(deck.cardCount, 'card')];
+      if (deck.mediaCount) {
+        bits.push(plural(deck.mediaCount, 'media item'));
+      }
+      if (deck.createdAt) {
+        bits.push(
+          t('added {date}', {
+            date: new Date(deck.createdAt).toLocaleDateString(
+              window.I18N ? window.I18N.lang : 'en-US'
+            ),
+          })
+        );
+      }
       meta.textContent = bits.join(' · ');
       info.append(name, meta);
 
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'btn btn-small';
-      del.textContent = 'Delete';
+      del.textContent = t('Delete');
       del.addEventListener('click', () => deleteDeck(deck));
 
       row.append(info, del);
       els.helpDeckList.append(row);
+    }
+  }
+
+  function updateLanguageButton() {
+    if (!els.langBtn) return;
+    const isPt = !!(window.I18N && window.I18N.lang === 'pt-BR');
+    els.langBtn.textContent = isPt ? 'EN' : 'PT';
+    const label = t(
+      isPt ? 'Switch to English' : 'Switch to Portuguese (Brazil)'
+    );
+    els.langBtn.title = label;
+    els.langBtn.setAttribute('aria-label', label);
+  }
+
+  function relocalizeUI() {
+    if (els.deckSelect && !state.decks.length) {
+      const option = els.deckSelect.querySelector('option');
+      if (option) option.textContent = t('No decks');
+    }
+    updateLanguageButton();
+    renderHelpDeckList();
+    renderCard();
+    if (
+      state.selectedChar &&
+      els.originPanel &&
+      !els.originPanel.classList.contains('hidden')
+    ) {
+      const selected = state.selectedChar;
+      const active = document.querySelector('.hanzi-link.is-active');
+      state.selectedChar = null;
+      showCharDetails(selected, active);
     }
   }
 
@@ -3295,11 +4240,37 @@
     els.adverbsDirectoryClearBtn = $('adverbsDirectoryClearBtn');
     els.adverbsCategoryFilters = $('adverbsCategoryFilters');
     els.adverbsDirectory = $('adverbsDirectory');
+    els.scenesPage = $('scenesPage');
+    els.sceneStats = $('sceneStats');
+    els.sceneSearch = $('sceneSearch');
+    els.sceneSearchClearBtn = $('sceneSearchClearBtn');
+    els.sceneSearchResults = $('sceneSearchResults');
+    els.sceneBuilderMeta = $('sceneBuilderMeta');
+    els.sceneBuilderChar = $('sceneBuilderChar');
+    els.sceneStory = $('sceneStory');
+    els.sceneReadingMeta = $('sceneReadingMeta');
+    els.sceneInitialLabel = $('sceneInitialLabel');
+    els.sceneActorCue = $('sceneActorCue');
+    els.sceneFinalLabel = $('sceneFinalLabel');
+    els.sceneSetCue = $('sceneSetCue');
+    els.sceneToneLabel = $('sceneToneLabel');
+    els.sceneRoomCue = $('sceneRoomCue');
+    els.sceneScriptMeta = $('sceneScriptMeta');
+    els.sceneComponentsMeta = $('sceneComponentsMeta');
+    els.sceneComponents = $('sceneComponents');
+    els.sceneSaveStatus = $('sceneSaveStatus');
+    els.sceneHomophonesMeta = $('sceneHomophonesMeta');
+    els.sceneHomophones = $('sceneHomophones');
+    els.scenePatternMeta = $('scenePatternMeta');
+    els.scenePattern = $('scenePattern');
+    els.scenePracticeMeta = $('scenePracticeMeta');
+    els.scenePractice = $('scenePractice');
     els.progressPage = $('progressPage');
     els.navButtons = Array.from(document.querySelectorAll('.nav-link'));
     els.busy = $('busy');
     els.busyText = $('busyText');
     els.deckSelect = $('deckSelect');
+    els.langBtn = $('langBtn');
     els.importBtn = $('importBtn');
     els.helpBtn = $('helpBtn');
     els.cardCounter = $('cardCounter');
@@ -3385,6 +4356,12 @@
     els.deckSelect.addEventListener('change', () => {
       loadDeck(els.deckSelect.value);
     });
+    if (els.langBtn) {
+      els.langBtn.addEventListener('click', () => {
+        if (window.I18N) window.I18N.toggle();
+      });
+    }
+    window.addEventListener('i18nchange', relocalizeUI);
 
     els.modeTabs.forEach((btn) => {
       btn.addEventListener('click', () => setMode(btn.dataset.mode));
@@ -3440,6 +4417,54 @@
         'click',
         clearAdverbsDirectorySearch
       );
+    }
+    if (els.sceneSearch) {
+      els.sceneSearch.addEventListener('input', () => {
+        updateSceneSearchQuery(els.sceneSearch.value);
+      });
+      els.sceneSearch.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          const first = els.sceneSearchResults
+            ? els.sceneSearchResults.querySelector('.scene-search-result')
+            : null;
+          if (first && first.dataset.hanzi) {
+            selectSceneCharacter(first.dataset.hanzi);
+          }
+        } else if (event.key === 'Escape' && state.sceneSearchQuery) {
+          event.preventDefault();
+          clearSceneSearch();
+        }
+      });
+    }
+    if (els.sceneSearchClearBtn) {
+      els.sceneSearchClearBtn.addEventListener('click', clearSceneSearch);
+    }
+    if (els.sceneStory) {
+      els.sceneStory.addEventListener('input', () => {
+        updateSceneField('script', els.sceneStory.value);
+      });
+    }
+    if (els.sceneActorCue) {
+      els.sceneActorCue.addEventListener('input', () => {
+        if (!state.sceneCharacter) return;
+        const info = sceneReadingInfo(state.sceneCharacter);
+        updateScenePart('actor', info.initialKey, els.sceneActorCue.value);
+      });
+    }
+    if (els.sceneSetCue) {
+      els.sceneSetCue.addEventListener('input', () => {
+        if (!state.sceneCharacter) return;
+        const info = sceneReadingInfo(state.sceneCharacter);
+        updateScenePart('set', info.finalKey, els.sceneSetCue.value);
+      });
+    }
+    if (els.sceneRoomCue) {
+      els.sceneRoomCue.addEventListener('input', () => {
+        if (!state.sceneCharacter) return;
+        const info = sceneReadingInfo(state.sceneCharacter);
+        updateScenePart('room', info.toneKey, els.sceneRoomCue.value);
+      });
     }
     els.monthPrevBtn.addEventListener('click', () => changeProgressMonth(-1));
     els.monthNextBtn.addEventListener('click', () => changeProgressMonth(1));
@@ -3500,6 +4525,9 @@
         if (typeof els.helpDialog.close === 'function') els.helpDialog.close();
         else els.helpDialog.removeAttribute('open');
       }
+    });
+    window.addEventListener('progresssynced', (event) => {
+      reloadCurrentProgressFromSync(event.detail);
     });
 
     // Drag & drop import
@@ -3634,9 +4662,11 @@
 
   async function init() {
     cacheEls();
+    updateLanguageButton();
     loadPrefs();
     initPad();
     bindEvents();
+    if (window.ProgressSync) window.ProgressSync.init();
     setInterval(tick, 500);
 
     await refreshDecks();

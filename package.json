@@ -7,7 +7,10 @@
     "dev": "node scripts/dev-server.mjs",
     "start": "node scripts/dev-server.mjs",
     "serve": "node scripts/dev-server.mjs --no-live-reload",
-    "test": "node tests/hanzi-graph.test.js && node tests/hanzi-decomposition.test.js && node tests/adverbs.test.js"
+    "test": "node tests/hanzi-graph.test.js && node tests/hanzi-decomposition.test.js && node tests/adverbs.test.js && node tests/i18n.test.js && node tests/sync-core.test.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
   },
   "engines": {
     "node": ">=18"

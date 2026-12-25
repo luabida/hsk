@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f5efe4" />
-  <title>写字 · Chinese Writing &amp; Listening</title>
+  <title data-i18n="写字 · Chinese Writing and Listening">写字 · Chinese Writing and Listening</title>
   <link rel="stylesheet" href="assets/fonts/hanzi-rare.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b23b2e'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fff8ee' font-family='serif'%3E写%3C/text%3E%3C/svg%3E" />
@@ -13,7 +13,7 @@
   <div id="busy" class="busy hidden" role="status" aria-live="polite">
     <div class="busy-card">
       <div class="spinner" aria-hidden="true"></div>
-      <p id="busyText">Loading…</p>
+      <p id="busyText" data-i18n="Loading…">Loading…</p>
     </div>
   </div>
 
@@ -22,46 +22,52 @@
       <div class="brand" aria-label="写字" title="写字">
         <span class="seal" aria-hidden="true">写</span>
       </div>
-      <nav class="top-nav" aria-label="Pages">
-        <button id="navPracticeBtn" class="nav-link active" data-page="study" type="button" aria-current="page">Practice</button>
-        <button id="navDictionaryBtn" class="nav-link" data-page="dictionary" type="button">Dictionary</button>
-        <button id="navAdverbsBtn" class="nav-link" data-page="adverbs" type="button">Adverbs</button>
-        <button id="navProgressBtn" class="nav-link" data-page="progress" type="button">Progress</button>
+      <nav class="top-nav" aria-label="Pages" data-i18n-aria-label="Pages">
+        <button id="navPracticeBtn" class="nav-link active" data-page="study" type="button" aria-current="page" data-i18n="Practice">Practice</button>
+        <button id="navDictionaryBtn" class="nav-link" data-page="dictionary" type="button" data-i18n="Dictionary">Dictionary</button>
+        <button id="navAdverbsBtn" class="nav-link" data-page="adverbs" type="button" data-i18n="Adverbs">Adverbs</button>
+        <button id="navScenesBtn" class="nav-link" data-page="scenes" type="button" data-i18n="Scenes">Scenes</button>
+        <button id="navProgressBtn" class="nav-link" data-page="progress" type="button" data-i18n="Progress">Progress</button>
       </nav>
       <div class="topbar-actions">
         <label class="deck-picker" for="deckSelect">
-          <select id="deckSelect" aria-label="Choose deck"></select>
+          <select id="deckSelect" aria-label="Choose deck" data-i18n-aria-label="Choose deck"></select>
         </label>
-        <button id="importBtn" class="btn btn-primary" type="button">Import .apkg</button>
-        <button id="helpBtn" class="btn btn-icon" type="button" title="Help &amp; shortcuts" aria-label="Help">?</button>
+        <button id="langBtn" class="btn btn-icon lang-toggle" type="button" title="Switch to Portuguese (Brazil)" aria-label="Switch to Portuguese (Brazil)">PT</button>
+        <button id="syncBtn" class="btn btn-icon sync-btn" type="button" data-state="off" title="Sync progress" aria-label="Sync progress" data-i18n-title="Sync progress" data-i18n-aria-label="Sync progress">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="sync-dot" aria-hidden="true"></span>
+        </button>
+        <button id="importBtn" class="btn btn-primary" type="button" data-i18n="Import .apkg">Import .apkg</button>
+        <button id="helpBtn" class="btn btn-icon" type="button" title="Help &amp; shortcuts" aria-label="Help" data-i18n-title="Help &amp; shortcuts" data-i18n-aria-label="Help">?</button>
       </div>
     </div>
   </header>
 
   <main id="studyPage" class="layout">
-    <section class="panel card-panel" aria-label="Flashcard">
-      <div class="mode-tabs" role="tablist" aria-label="Practice mode">
-        <button class="mode-tab active" data-mode="study" role="tab" aria-selected="true" type="button">Write</button>
-        <button class="mode-tab" data-mode="listen" role="tab" aria-selected="false" type="button">Listen</button>
+    <section class="panel card-panel" aria-label="Flashcard" data-i18n-aria-label="Flashcard">
+      <div class="mode-tabs" role="tablist" aria-label="Practice mode" data-i18n-aria-label="Practice mode">
+        <button class="mode-tab active" data-mode="study" role="tab" aria-selected="true" type="button" data-i18n="Write">Write</button>
+        <button class="mode-tab" data-mode="listen" role="tab" aria-selected="false" type="button" data-i18n="Listen">Listen</button>
       </div>
-      <button id="revealBtn" class="icon-control card-corner-action reveal-toggle hidden" type="button" aria-pressed="false" title="Show answer (Space)" aria-label="Show answer">
+      <button id="revealBtn" class="icon-control card-corner-action reveal-toggle hidden" type="button" aria-pressed="false" title="Show answer (Space)" aria-label="Show answer" data-i18n-title="Show answer (Space)" data-i18n-aria-label="Show answer">
         <svg class="icon-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
         <svg class="icon-eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       </button>
 
       <div id="emptyState" class="empty-state hidden">
         <p class="empty-hanzi" aria-hidden="true">空</p>
-        <h2>No decks yet</h2>
-        <p>Import an Anki deck (<code>.apkg</code>) to start practising. No decks are bundled with this app.</p>
-        <button id="emptyImportBtn" class="btn btn-primary" type="button">Import .apkg</button>
+        <h2 data-i18n="No decks yet">No decks yet</h2>
+        <p data-i18n-html="empty.noDecks">Import an Anki deck (<code>.apkg</code>) to start practising. No decks are bundled with this app.</p>
+        <button id="emptyImportBtn" class="btn btn-primary" type="button" data-i18n="Import .apkg">Import .apkg</button>
       </div>
 
       <div id="studyArea">
         <div id="waitState" class="wait-state hidden">
           <p class="wait-mark" aria-hidden="true">息</p>
-          <h2 id="waitTitle">All caught up</h2>
+          <h2 id="waitTitle" data-i18n="All caught up">All caught up</h2>
           <p id="waitText"></p>
-          <button id="waitNowBtn" class="btn btn-primary hidden" type="button">Show next card now</button>
+          <button id="waitNowBtn" class="btn btn-primary hidden" type="button" data-i18n="Show next card now">Show next card now</button>
         </div>
 
         <div id="flashcard" class="flashcard">
@@ -73,7 +79,7 @@
                 </div>
                 <div id="hanziTrad" class="hanzi-trad"></div>
               </div>
-              <button id="playWordBtn" class="listen-icon hanzi-listen" type="button" title="Play word audio (A)" aria-label="Play word audio">
+              <button id="playWordBtn" class="listen-icon hanzi-listen" type="button" title="Play word audio (A)" aria-label="Play word audio" data-i18n-title="Play word audio (A)" data-i18n-aria-label="Play word audio">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
               </button>
             </div>
@@ -81,13 +87,13 @@
 
           <div id="frontSentenceRow" class="sentence-line hidden">
             <p id="frontSentence" class="front-sentence"></p>
-            <button id="playFrontSentenceBtn" class="listen-icon" type="button" title="Play sentence audio (S)" aria-label="Play sentence audio">
+            <button id="playFrontSentenceBtn" class="listen-icon" type="button" title="Play sentence audio (S)" aria-label="Play sentence audio" data-i18n-title="Play sentence audio (S)" data-i18n-aria-label="Play sentence audio">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             </button>
           </div>
 
           <div id="listenPrompt" class="listen-prompt hidden">
-            <button id="playFrontBtn" class="big-audio" type="button" aria-label="Play sound">
+            <button id="playFrontBtn" class="big-audio" type="button" aria-label="Play sound" data-i18n-aria-label="Play sound">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             </button>
           </div>
@@ -102,7 +108,7 @@
             <div id="sentenceBlock" class="sentence-block hidden">
               <div class="sentence-zh-row">
                 <div id="sentenceZh" class="sentence-zh"></div>
-                <button id="playSentenceBtn" class="listen-icon" type="button" title="Play example sentence (S)" aria-label="Play example sentence">
+                <button id="playSentenceBtn" class="listen-icon" type="button" title="Play example sentence (S)" aria-label="Play example sentence" data-i18n-title="Play example sentence (S)" data-i18n-aria-label="Play example sentence">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                 </button>
               </div>
@@ -117,31 +123,31 @@
     </section>
 
     <div class="side-stack">
-      <section class="panel writing-panel" aria-label="Writing practice">
+      <section class="panel writing-panel" aria-label="Writing practice" data-i18n-aria-label="Writing practice">
         <div class="writing-head">
-          <h2>Writing</h2>
+          <h2 data-i18n="Writing">Writing</h2>
           <div class="writing-tools">
-            <button id="guideToggle" class="icon-control guide-toggle" type="button" aria-pressed="true" title="Toggle guide character (G)" aria-label="Toggle guide character">
+            <button id="guideToggle" class="icon-control guide-toggle" type="button" aria-pressed="true" title="Toggle guide character (G)" aria-label="Toggle guide character" data-i18n-title="Toggle guide character (G)" data-i18n-aria-label="Toggle guide character">
               <svg class="icon-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
               <svg class="icon-eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             </button>
-            <button id="undoBtn" class="icon-control" type="button" title="Undo stroke (U)" aria-label="Undo stroke">
+            <button id="undoBtn" class="icon-control" type="button" title="Undo stroke (U)" aria-label="Undo stroke" data-i18n-title="Undo stroke (U)" data-i18n-aria-label="Undo stroke">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <button id="clearBtn" class="icon-control" type="button" title="Clear pad (C)" aria-label="Clear pad">
+            <button id="clearBtn" class="icon-control" type="button" title="Clear pad (C)" aria-label="Clear pad" data-i18n-title="Clear pad (C)" data-i18n-aria-label="Clear pad">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v4M14 11v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
         </div>
         <div class="paper-wrap">
-          <canvas id="pad" aria-label="Handwriting practice pad"></canvas>
+          <canvas id="pad" aria-label="Handwriting practice pad" data-i18n-aria-label="Handwriting practice pad"></canvas>
         </div>
       </section>
 
-      <section id="typingPanel" class="panel typing-panel" aria-label="Typing practice">
+      <section id="typingPanel" class="panel typing-panel" aria-label="Typing practice" data-i18n-aria-label="Typing practice">
         <div class="typing-head">
-          <h2>Typing</h2>
-          <button id="typeClearBtn" class="icon-control" type="button" title="Clear typing field" aria-label="Clear typing field">
+          <h2 data-i18n="Typing">Typing</h2>
+          <button id="typeClearBtn" class="icon-control" type="button" title="Clear typing field" aria-label="Clear typing field" data-i18n-title="Clear typing field" data-i18n-aria-label="Clear typing field">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
         </div>
@@ -153,6 +159,9 @@
           placeholder="Type the word"
           aria-label="Type the word"
           title="Type the word in Simplified or Traditional Chinese"
+          data-i18n-placeholder="Type the word"
+          data-i18n-aria-label="Type the word"
+          data-i18n-title="Type the word in Simplified or Traditional Chinese"
           autocomplete="off"
           autocapitalize="off"
           autocorrect="off"
@@ -160,9 +169,9 @@
         />
       </section>
 
-      <section id="originPanel" class="panel origin-panel hidden" aria-label="Character details" aria-live="polite">
+      <section id="originPanel" class="panel origin-panel hidden" aria-label="Character details" aria-live="polite" data-i18n-aria-label="Character details">
         <div class="origin-head">
-          <h2>Origin</h2>
+          <h2 data-i18n="Origin">Origin</h2>
           <span class="origin-credit">
             <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese</a>
             ·
@@ -175,7 +184,7 @@
     </div>
   </main>
 
-  <main id="dictionaryPage" class="dictionary-page hidden" aria-label="Dictionary">
+  <main id="dictionaryPage" class="dictionary-page hidden" aria-label="Dictionary" data-i18n-aria-label="Dictionary">
     <section class="panel dictionary-search-panel">
       <div class="dictionary-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -184,37 +193,39 @@
           type="search"
           placeholder="Search Hanzi, pinyin, or English"
           aria-label="Search dictionary"
+          data-i18n-placeholder="Search Hanzi, pinyin, or English"
+          data-i18n-aria-label="Search dictionary"
           autocomplete="off"
           autocapitalize="off"
           autocorrect="off"
           spellcheck="false"
         />
-        <button id="dictionaryClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search">
+        <button id="dictionaryClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <p class="dictionary-hint">Try a character like 霹, pinyin like pī or yu, or English like thunder.</p>
+      <p class="dictionary-hint" data-i18n="Try a character like 霹, pinyin like pī or yu, or English like thunder.">Try a character like 霹, pinyin like pī or yu, or English like thunder.</p>
     </section>
 
     <div class="dictionary-layout">
-      <section class="panel dictionary-results-panel" aria-label="Dictionary results">
+      <section class="panel dictionary-results-panel" aria-label="Dictionary results" data-i18n-aria-label="Dictionary results">
         <div class="dictionary-section-head">
-          <h2 id="dictionaryResultsTitle">Common characters</h2>
+          <h2 id="dictionaryResultsTitle" data-i18n="Common characters">Common characters</h2>
           <span id="dictionaryResultsMeta" class="dictionary-results-meta"></span>
         </div>
-        <div id="dictionaryResults" class="dictionary-results" role="listbox" aria-label="Dictionary entries"></div>
+        <div id="dictionaryResults" class="dictionary-results" role="listbox" aria-label="Dictionary entries" data-i18n-aria-label="Dictionary entries"></div>
       </section>
 
       <div class="dictionary-side">
-        <section id="dictionaryDetailPanel" class="panel dictionary-detail-panel" aria-label="Character details" aria-live="polite">
+        <section id="dictionaryDetailPanel" class="panel dictionary-detail-panel" aria-label="Character details" aria-live="polite" data-i18n-aria-label="Character details">
           <div class="dictionary-detail-head">
-            <h2>Details</h2>
+            <h2 data-i18n="Details">Details</h2>
             <div class="dictionary-detail-tools">
-              <div class="dictionary-history-nav" role="group" aria-label="Dictionary history">
-                <button id="dictionaryBackBtn" class="icon-control" type="button" title="Previous selected character" aria-label="Previous selected character" disabled>
+              <div class="dictionary-history-nav" role="group" aria-label="Dictionary history" data-i18n-aria-label="Dictionary history">
+                <button id="dictionaryBackBtn" class="icon-control" type="button" title="Previous selected character" aria-label="Previous selected character" data-i18n-title="Previous selected character" data-i18n-aria-label="Previous selected character" disabled>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button id="dictionaryForwardBtn" class="icon-control" type="button" title="Next selected character" aria-label="Next selected character" disabled>
+                <button id="dictionaryForwardBtn" class="icon-control" type="button" title="Next selected character" aria-label="Next selected character" data-i18n-title="Next selected character" data-i18n-aria-label="Next selected character" disabled>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
               </div>
@@ -229,29 +240,29 @@
           <div id="dictionaryDetail" class="dictionary-detail"></div>
         </section>
 
-        <section id="dictionaryWordsPanel" class="panel dictionary-words-panel hidden" aria-label="Words containing this character">
+        <section id="dictionaryWordsPanel" class="panel dictionary-words-panel hidden" aria-label="Words containing this character" data-i18n-aria-label="Words containing this character">
           <div class="dictionary-detail-head">
-            <h2 id="dictionaryWordsTitle">Words</h2>
+            <h2 id="dictionaryWordsTitle" data-i18n="Words">Words</h2>
             <span id="dictionaryWordsMeta" class="dictionary-results-meta"></span>
           </div>
-          <div id="dictionaryWords" class="dictionary-words" role="listbox" aria-label="Words containing this character"></div>
+          <div id="dictionaryWords" class="dictionary-words" role="listbox" aria-label="Words containing this character" data-i18n-aria-label="Words containing this character"></div>
         </section>
 
-        <section id="dictionaryHomophonesPanel" class="panel dictionary-words-panel hidden" aria-label="Words with the same sound">
+        <section id="dictionaryHomophonesPanel" class="panel dictionary-words-panel hidden" aria-label="Words with the same sound" data-i18n-aria-label="Words with the same sound">
           <div class="dictionary-detail-head">
-            <h2 id="dictionaryHomophonesTitle">Words with the same sound</h2>
+            <h2 id="dictionaryHomophonesTitle" data-i18n="Words with the same sound">Words with the same sound</h2>
             <span id="dictionaryHomophonesMeta" class="dictionary-results-meta"></span>
           </div>
-          <div id="dictionaryHomophones" class="dictionary-words" role="listbox" aria-label="Words with the same sound"></div>
+          <div id="dictionaryHomophones" class="dictionary-words" role="listbox" aria-label="Words with the same sound" data-i18n-aria-label="Words with the same sound"></div>
         </section>
       </div>
     </div>
   </main>
 
-  <main id="adverbsPage" class="adverbs-page hidden" aria-label="Adverbs">
-    <section class="panel adverbs-directory-panel" aria-label="Adverb directory">
+  <main id="adverbsPage" class="adverbs-page hidden" aria-label="Adverbs" data-i18n-aria-label="Adverbs">
+    <section class="panel adverbs-directory-panel" aria-label="Adverb directory" data-i18n-aria-label="Adverb directory">
       <div class="dictionary-section-head">
-        <h2>All adverbs</h2>
+        <h2 data-i18n="All adverbs">All adverbs</h2>
         <span id="adverbsDirectoryMeta" class="dictionary-results-meta"></span>
       </div>
       <div class="adverbs-directory-controls">
@@ -262,68 +273,169 @@
             type="search"
             placeholder="Search all adverbs by Hanzi, pinyin, or meaning"
             aria-label="Search all adverbs"
+            data-i18n-placeholder="Search all adverbs by Hanzi, pinyin, or meaning"
+            data-i18n-aria-label="Search all adverbs"
             autocomplete="off"
             autocapitalize="off"
             autocorrect="off"
             spellcheck="false"
           />
-          <button id="adverbsDirectoryClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search">
+          <button id="adverbsDirectoryClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <div id="adverbsCategoryFilters" class="adverbs-category-filters" role="tablist" aria-label="Adverb categories"></div>
+        <div id="adverbsCategoryFilters" class="adverbs-category-filters" role="tablist" aria-label="Adverb categories" data-i18n-aria-label="Adverb categories"></div>
       </div>
-      <div id="adverbsDirectory" class="adverbs-directory" role="list" aria-label="Adverb directory"></div>
+      <div id="adverbsDirectory" class="adverbs-directory" role="list" aria-label="Adverb directory" data-i18n-aria-label="Adverb directory"></div>
     </section>
 
     <div class="adverbs-layout">
-      <section class="panel adverbs-builders-panel" aria-label="Sentence builders">
+      <section class="panel adverbs-builders-panel" aria-label="Sentence builders" data-i18n-aria-label="Sentence builders">
         <div class="dictionary-section-head">
-          <h2>Sentence builders</h2>
+          <h2 data-i18n="Sentence builders">Sentence builders</h2>
           <span id="adverbsBuildersMeta" class="dictionary-results-meta"></span>
         </div>
-        <div id="adverbsBuilders" class="adverbs-builders" role="listbox" aria-label="Choose a sentence builder"></div>
+        <div id="adverbsBuilders" class="adverbs-builders" role="listbox" aria-label="Choose a sentence builder" data-i18n-aria-label="Choose a sentence builder"></div>
       </section>
 
       <div class="adverbs-side">
         <section class="panel adverbs-sentence-panel" aria-live="polite">
           <div class="dictionary-detail-head">
-            <h2>Current sentence</h2>
+            <h2 data-i18n="Current sentence">Current sentence</h2>
             <span id="adverbsSentenceMeta" class="dictionary-results-meta"></span>
           </div>
           <div id="adverbsSentence" class="adverbs-sentence"></div>
         </section>
 
-        <section class="panel adverbs-choices-panel" aria-label="Compatible adverbs">
+        <section class="panel adverbs-choices-panel" aria-label="Compatible adverbs" data-i18n-aria-label="Compatible adverbs">
           <div class="dictionary-detail-head">
-            <h2>Swap the adverb</h2>
+            <h2 data-i18n="Swap the adverb">Swap the adverb</h2>
             <span id="adverbsChoicesMeta" class="dictionary-results-meta"></span>
           </div>
-          <div id="adverbsChoices" class="adverbs-choices" role="listbox" aria-label="Compatible adverbs"></div>
+          <div id="adverbsChoices" class="adverbs-choices" role="listbox" aria-label="Compatible adverbs" data-i18n-aria-label="Compatible adverbs"></div>
         </section>
       </div>
     </div>
   </main>
 
-  <main id="progressPage" class="progress-page hidden" aria-label="Progress">
+  <main id="scenesPage" class="scenes-page hidden" aria-label="Movie scenes" data-i18n-aria-label="Movie scenes">
+    <section class="panel scenes-search-panel">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Movie method">Movie method</h2>
+        <span id="sceneStats" class="dictionary-results-meta"></span>
+      </div>
+      <div class="dictionary-search scenes-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input
+          id="sceneSearch"
+          type="search"
+          placeholder="Find a character by Hanzi, pinyin, or meaning"
+          aria-label="Find a character for a scene"
+          data-i18n-placeholder="Find a character by Hanzi, pinyin, or meaning"
+          data-i18n-aria-label="Find a character for a scene"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+        <button id="sceneSearchClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="sceneSearchResults" class="scene-search-results hidden" role="listbox" aria-label="Character search results" data-i18n-aria-label="Character search results"></div>
+    </section>
+
+    <div class="scenes-layout">
+      <section class="panel scene-builder-panel" aria-label="Scene builder" data-i18n-aria-label="Scene builder">
+        <div class="dictionary-detail-head">
+          <h2 data-i18n="Scene builder">Scene builder</h2>
+          <span id="sceneBuilderMeta" class="dictionary-results-meta"></span>
+        </div>
+        <div id="sceneBuilderChar" class="scene-builder-char"></div>
+
+        <div class="dictionary-section-head scene-subhead">
+          <h2 data-i18n="Actor, set &amp; room">Actor, set &amp; room</h2>
+          <span id="sceneReadingMeta" class="dictionary-results-meta"></span>
+        </div>
+        <div class="scene-cue-grid">
+          <label class="scene-field">
+            <span><span data-i18n="Actor for initial">Actor for initial</span> <b id="sceneInitialLabel"></b></span>
+            <input id="sceneActorCue" type="text" autocomplete="off" />
+          </label>
+          <label class="scene-field">
+            <span><span data-i18n="Set for final">Set for final</span> <b id="sceneFinalLabel"></b></span>
+            <input id="sceneSetCue" type="text" autocomplete="off" />
+          </label>
+          <label class="scene-field">
+            <span><span data-i18n="Room for">Room for</span> <b id="sceneToneLabel"></b></span>
+            <input id="sceneRoomCue" type="text" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="dictionary-section-head scene-subhead">
+          <h2 data-i18n="Props">Props</h2>
+          <span id="sceneComponentsMeta" class="dictionary-results-meta"></span>
+        </div>
+        <div id="sceneComponents" class="scene-components"></div>
+
+        <div class="dictionary-section-head scene-subhead">
+          <h2 data-i18n="Movie script">Movie script</h2>
+          <span id="sceneScriptMeta" class="dictionary-results-meta"></span>
+        </div>
+        <label class="scene-field">
+          <span data-i18n="What happens in this character’s scene?">What happens in this character’s scene?</span>
+          <textarea id="sceneStory" rows="4"></textarea>
+        </label>
+        <p id="sceneSaveStatus" class="scene-status" data-i18n="Stored locally. Props, actors, sets, and rooms are reused wherever they recur.">Stored locally. Props, actors, sets, and rooms are reused wherever they recur.</p>
+      </section>
+
+      <div class="scenes-side">
+        <section class="panel scene-homophones-panel" aria-label="Homophones" data-i18n-aria-label="Homophones">
+          <div class="dictionary-detail-head">
+            <h2 data-i18n="Same sound">Same sound</h2>
+            <span id="sceneHomophonesMeta" class="dictionary-results-meta"></span>
+          </div>
+          <div id="sceneHomophones" class="scene-homophones" role="listbox" aria-label="Homophones" data-i18n-aria-label="Homophones"></div>
+        </section>
+
+        <section class="panel scene-pattern-panel" aria-label="Visual pattern library" data-i18n-aria-label="Visual pattern library">
+          <div class="dictionary-detail-head">
+            <h2 data-i18n="Your visuals">Your visuals</h2>
+            <span id="scenePatternMeta" class="dictionary-results-meta"></span>
+          </div>
+          <div id="scenePattern" class="scene-pattern"></div>
+        </section>
+
+        <section class="panel scene-practice-panel" aria-label="Homophone practice" data-i18n-aria-label="Homophone practice">
+          <div class="dictionary-detail-head">
+            <h2 data-i18n="Homophone practice">Homophone practice</h2>
+            <span id="scenePracticeMeta" class="dictionary-results-meta"></span>
+          </div>
+          <div id="scenePractice" class="scene-practice"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <main id="progressPage" class="progress-page hidden" aria-label="Progress" data-i18n-aria-label="Progress">
     <section class="panel progress-summary-panel">
       <div class="progress-panel-head">
-        <h2>Daily progress</h2>
-        <span id="cardCounter" class="counter">Today 0 / 0</span>
+        <h2 data-i18n="Daily progress">Daily progress</h2>
+        <span id="cardCounter" class="counter" data-i18n="Today 0 / 0">Today 0 / 0</span>
       </div>
       <div class="progress-row">
         <div class="progress" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
       </div>
       <div class="schedule-row">
         <label class="daily-goal" for="dailyGoalInput">
-          <span>Daily words</span>
+          <span data-i18n="Daily words">Daily words</span>
           <input id="dailyGoalInput" type="number" min="1" max="999" step="1" value="10" inputmode="numeric" />
         </label>
         <div class="progress-actions">
-          <button id="shuffleBtn" class="icon-control" type="button" title="Shuffle today's queue" aria-label="Shuffle today's queue">
+          <button id="shuffleBtn" class="icon-control" type="button" title="Shuffle today's queue" aria-label="Shuffle today's queue" data-i18n-title="Shuffle today's queue" data-i18n-aria-label="Shuffle today's queue">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c4.5 0 5.5 10 10 10H20M4 17h3.5c1.7 0 2.9-1.4 4-3.1M13.5 9.8C14.5 8.1 15.7 7 17.5 7H20m-3-3 3 3-3 3m0 8 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <button id="resetBtn" class="icon-control" type="button" title="Reset progress" aria-label="Reset progress">
+          <button id="resetBtn" class="icon-control" type="button" title="Reset progress" aria-label="Reset progress" data-i18n-title="Reset progress" data-i18n-aria-label="Reset progress">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2.4 6.7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
@@ -332,14 +444,14 @@
 
     <div id="progressArea" class="progress-area">
       <div class="progress-body">
-        <section class="panel heatmap-panel" aria-label="Monthly activity">
+        <section class="panel heatmap-panel" aria-label="Monthly activity" data-i18n-aria-label="Monthly activity">
           <div class="progress-panel-head">
-            <h2>Monthly activity</h2>
+            <h2 data-i18n="Monthly activity">Monthly activity</h2>
             <div class="month-nav">
-              <button id="monthPrevBtn" class="icon-control" type="button" title="Previous month" aria-label="Previous month">
+              <button id="monthPrevBtn" class="icon-control" type="button" title="Previous month" aria-label="Previous month" data-i18n-title="Previous month" data-i18n-aria-label="Previous month">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              <button id="monthNextBtn" class="icon-control" type="button" title="Next month" aria-label="Next month">
+              <button id="monthNextBtn" class="icon-control" type="button" title="Next month" aria-label="Next month" data-i18n-title="Next month" data-i18n-aria-label="Next month">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
             </div>
@@ -350,30 +462,30 @@
           </div>
           <div class="heatmap-wrap">
             <div class="heatmap-days" aria-hidden="true">
-              <span>Mon</span>
+              <span data-i18n="Mon">Mon</span>
               <span></span>
-              <span>Wed</span>
+              <span data-i18n="Wed">Wed</span>
               <span></span>
-              <span>Fri</span>
+              <span data-i18n="Fri">Fri</span>
               <span></span>
               <span></span>
             </div>
-            <div id="monthHeatmap" class="month-heatmap" role="group" aria-label="Daily words learned"></div>
+            <div id="monthHeatmap" class="month-heatmap" role="group" aria-label="Daily words learned" data-i18n-aria-label="Daily words learned"></div>
           </div>
           <div class="heatmap-legend" aria-hidden="true">
-            <span>Less</span>
+            <span data-i18n="Less">Less</span>
             <i class="is-level-0"></i>
             <i class="is-level-1"></i>
             <i class="is-level-2"></i>
             <i class="is-level-3"></i>
             <i class="is-level-4"></i>
-            <span>More</span>
+            <span data-i18n="More">More</span>
           </div>
         </section>
 
         <section class="panel month-details" aria-live="polite">
           <div class="progress-panel-head">
-            <h2>Selected day</h2>
+            <h2 data-i18n="Selected day">Selected day</h2>
           </div>
           <div id="dayDetailHead" class="day-detail-head"></div>
           <div id="dayWords" class="day-words"></div>
@@ -382,24 +494,24 @@
     </div>
   </main>
 
-  <div id="actionDock" class="action-dock hidden" role="group" aria-label="Card actions">
+  <div id="actionDock" class="action-dock hidden" role="group" aria-label="Card actions" data-i18n-aria-label="Card actions">
     <div id="deferRow" class="dock-group dock-defer">
-      <button id="defer1Btn" class="dock-btn" type="button" data-minutes="1" title="Study again in 1 minute" aria-label="Study again in 1 minute">+1</button>
-      <button id="defer5Btn" class="dock-btn" type="button" data-minutes="5" title="Study again in 5 minutes" aria-label="Study again in 5 minutes">+5</button>
-      <button id="defer10Btn" class="dock-btn" type="button" data-minutes="10" title="Study again in 10 minutes" aria-label="Study again in 10 minutes">+10</button>
+      <button id="defer1Btn" class="dock-btn" type="button" data-minutes="1" title="Study again in 1 minute" aria-label="Study again in 1 minute" data-i18n-title="Study again in 1 minute" data-i18n-aria-label="Study again in 1 minute">+1</button>
+      <button id="defer5Btn" class="dock-btn" type="button" data-minutes="5" title="Study again in 5 minutes" aria-label="Study again in 5 minutes" data-i18n-title="Study again in 5 minutes" data-i18n-aria-label="Study again in 5 minutes">+5</button>
+      <button id="defer10Btn" class="dock-btn" type="button" data-minutes="10" title="Study again in 10 minutes" aria-label="Study again in 10 minutes" data-i18n-title="Study again in 10 minutes" data-i18n-aria-label="Study again in 10 minutes">+10</button>
     </div>
     <span class="dock-divider" aria-hidden="true"></span>
     <div id="navRow" class="dock-group dock-nav">
-      <button id="prevBtn" class="dock-btn dock-arrow" type="button" title="Previous card (←)" aria-label="Previous card">‹</button>
-      <button id="nextBtn" class="dock-btn dock-arrow" type="button" title="Next card (→)" aria-label="Next card">›</button>
-      <button id="completeBtn" class="dock-btn dock-complete" type="button" title="Mark completed (K)" aria-label="Mark completed">✓</button>
+      <button id="prevBtn" class="dock-btn dock-arrow" type="button" title="Previous card (←)" aria-label="Previous card" data-i18n-title="Previous card (←)" data-i18n-aria-label="Previous card">‹</button>
+      <button id="nextBtn" class="dock-btn dock-arrow" type="button" title="Next card (→)" aria-label="Next card" data-i18n-title="Next card (→)" data-i18n-aria-label="Next card">›</button>
+      <button id="completeBtn" class="dock-btn dock-complete" type="button" title="Mark completed (K)" aria-label="Mark completed" data-i18n-title="Mark completed (K)" data-i18n-aria-label="Mark completed">✓</button>
     </div>
   </div>
 
   <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
     <div class="drop-card">
       <p class="drop-hanzi" aria-hidden="true">入</p>
-      <p>Drop the <code>.apkg</code> file to import a deck</p>
+      <p data-i18n-html="drop.import">Drop the <code>.apkg</code> file to import a deck</p>
     </div>
   </div>
 
@@ -407,25 +519,25 @@
 
   <dialog id="helpDialog" class="help-dialog">
     <div class="dialog-head">
-      <h2>Help</h2>
-      <button id="helpCloseBtn" class="btn btn-icon" type="button" aria-label="Close">×</button>
+      <h2 data-i18n="Help">Help</h2>
+      <button id="helpCloseBtn" class="btn btn-icon" type="button" aria-label="Close" data-i18n-aria-label="Close">×</button>
     </div>
     <div class="dialog-body">
-      <h3>Keyboard shortcuts</h3>
+      <h3 data-i18n="Keyboard shortcuts">Keyboard shortcuts</h3>
       <dl class="shortcuts">
-        <div><dt><kbd>Space</kbd></dt><dd>Show / hide answer</dd></div>
-        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous / next card</dd></div>
-        <div><dt><kbd>A</kbd></dt><dd>Play word audio</dd></div>
-        <div><dt><kbd>S</kbd></dt><dd>Play example sentence</dd></div>
-        <div><dt><kbd>K</kbd></dt><dd>Mark completed &amp; remove from today</dd></div>
-        <div><dt><kbd>L</kbd></dt><dd>Toggle Listen mode</dd></div>
-        <div><dt><kbd>G</kbd></dt><dd>Toggle the writing guide in the active tab</dd></div>
-        <div><dt><kbd>U</kbd></dt><dd>Undo last stroke</dd></div>
-        <div><dt><kbd>C</kbd></dt><dd>Clear pad and typing field</dd></div>
+        <div><dt><kbd data-i18n="Space">Space</kbd></dt><dd data-i18n="Show / hide answer">Show / hide answer</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd data-i18n="Previous / next card">Previous / next card</dd></div>
+        <div><dt><kbd>A</kbd></dt><dd data-i18n="Play word audio">Play word audio</dd></div>
+        <div><dt><kbd>S</kbd></dt><dd data-i18n="Play example sentence">Play example sentence</dd></div>
+        <div><dt><kbd>K</kbd></dt><dd data-i18n="Mark completed &amp; remove from today">Mark completed &amp; remove from today</dd></div>
+        <div><dt><kbd>L</kbd></dt><dd data-i18n="Toggle Listen mode">Toggle Listen mode</dd></div>
+        <div><dt><kbd>G</kbd></dt><dd data-i18n="Toggle the writing guide in the active tab">Toggle the writing guide in the active tab</dd></div>
+        <div><dt><kbd>U</kbd></dt><dd data-i18n="Undo last stroke">Undo last stroke</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd data-i18n="Clear pad and typing field">Clear pad and typing field</dd></div>
       </dl>
 
-      <h3>Daily schedule</h3>
-      <p>
+      <h3 data-i18n="Daily schedule">Daily schedule</h3>
+      <p data-i18n-html="help.daily">
         Each deck schedules <strong>Daily words</strong> new or unfinished
         words. A word leaves today’s queue only when you mark it
         <strong>completed</strong>. Use <strong>1 min</strong>,
@@ -433,25 +545,25 @@
         into today’s queue later without completing it.
       </p>
 
-      <h3>Importing decks</h3>
-      <p>
+      <h3 data-i18n="Importing decks">Importing decks</h3>
+      <p data-i18n-html="help.import1">
         No decks are bundled with this app. Import an Anki
         <code>.apkg</code> deck you have the right to use. Drop any Anki
         <code>.apkg</code> file onto the page, or use
         <strong>Import .apkg</strong>.
       </p>
-      <p class="help-note">
+      <p class="help-note" data-i18n-html="help.import2">
         The importer maps common fields such as Simplified, Traditional,
         Pinyin, Meaning, Sentence, Audio, and SentenceAudio. Imported decks
         stay in your browser, stored locally in IndexedDB.
       </p>
-      <p class="help-note">
+      <p class="help-note" data-i18n-html="help.import3">
         If a card has no audio of its own, the trainer falls back to your
         browser’s Chinese text-to-speech voice.
       </p>
 
-      <h3>Dictionary</h3>
-      <p class="help-note">
+      <h3 data-i18n="Dictionary">Dictionary</h3>
+      <p class="help-note" data-i18n-html="help.dictionary">
         The <strong>Dictionary</strong> page searches characters by Hanzi,
         pinyin (tone marks optional), or English meaning. Select a result to
         see its origin, decomposition breakdown tree, components, graphical
@@ -461,8 +573,8 @@
         learned in the current deck’s progress are outlined in green.
       </p>
 
-      <h3>Adverbs</h3>
-      <p class="help-note">
+      <h3 data-i18n="Adverbs">Adverbs</h3>
+      <p class="help-note" data-i18n-html="help.adverbs">
         The <strong>Adverbs</strong> page offers reviewed sentence builders
         and a categorized, searchable directory of adverbs. Pick a builder,
         then choose another compatible adverb to change the sentence’s meaning
@@ -471,8 +583,19 @@
         position in the sentence.
       </p>
 
-      <h3>Character details</h3>
-      <p class="help-note">
+      <h3 data-i18n="Movie scenes">Movie scenes</h3>
+      <p class="help-note" data-i18n-html="help.scenes">
+        The <strong>Scenes</strong> page is a personal Hanzi Movie Method
+        workspace. Components become reusable <strong>props</strong>; pinyin
+        initials map to <strong>actors</strong>; finals map to
+        <strong>sets</strong>; tones map to <strong>rooms</strong> inside each
+        set; and each character gets a <strong>movie script</strong>. The
+        visual-pattern panel tracks reused cues, and homophone practice quizzes
+        you using your own actor, set, room, props, and script.
+      </p>
+
+      <h3 data-i18n="Character details">Character details</h3>
+      <p class="help-note" data-i18n-html="help.origin">
         Click a character in the example sentence to see its reading, meaning,
         historical formation, breakdown tree, primitive components, and
         graphical strokes in the Origin card. Meanings are adapted from
@@ -482,8 +605,77 @@
         both under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
       </p>
 
-      <h3>Your decks</h3>
+      <h3 data-i18n="Your decks">Your decks</h3>
       <div id="helpDeckList" class="help-deck-list"></div>
+    </div>
+  </dialog>
+
+  <dialog id="syncDialog" class="help-dialog sync-dialog">
+    <div class="dialog-head">
+      <h2 data-i18n="Sync progress">Sync progress</h2>
+      <button id="syncCloseBtn" class="btn btn-icon" type="button" aria-label="Close" data-i18n-aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body sync-dialog-body">
+      <p class="help-note" data-i18n="Keep your progress in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress. Each device still imports its own copy of the deck.">
+        Keep your progress in sync across devices with a sync code. There are
+        no accounts or passwords: anyone who has the code can access the same
+        progress. Each device still imports its own copy of the deck.
+      </p>
+      <div id="syncStatus" class="sync-status" data-state="off" role="status" aria-live="polite">
+        <span class="sync-status-dot" aria-hidden="true"></span>
+        <span id="syncStatusText" data-i18n="Sync is off">Sync is off</span>
+      </div>
+
+      <section id="syncSetupPanel" class="sync-panel">
+        <h3 data-i18n="Start syncing">Start syncing</h3>
+        <p data-i18n="Create a new sync code on this device, or enter a code from another device. Your current local progress will be merged into that sync workspace.">
+          Create a new sync code on this device, or enter a code from another
+          device. Your current local progress will be merged into that sync
+          workspace.
+        </p>
+        <div class="sync-create-row">
+          <button id="syncCreateBtn" class="btn btn-primary" type="button" data-i18n="Create sync code">Create sync code</button>
+        </div>
+        <div class="sync-field">
+          <label for="syncCodeInput" data-i18n="Or enter a sync code">Or enter a sync code</label>
+          <div class="sync-input-row">
+            <input
+              id="syncCodeInput"
+              type="text"
+              placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX"
+              data-i18n-placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX"
+              aria-label="Sync code"
+              data-i18n-aria-label="Sync code"
+              autocomplete="off"
+              autocapitalize="characters"
+              autocorrect="off"
+              spellcheck="false"
+            />
+            <button id="syncLinkBtn" class="btn" type="button" data-i18n="Link device">Link device</button>
+          </div>
+        </div>
+        <p id="syncError" class="sync-error hidden" role="alert"></p>
+      </section>
+
+      <section id="syncLinkedPanel" class="sync-panel hidden">
+        <h3 data-i18n="Your sync code">Your sync code</h3>
+        <div class="sync-field">
+          <label for="syncCodeDisplay" data-i18n="Sync code">Sync code</label>
+          <div class="sync-code-row">
+            <input id="syncCodeDisplay" type="text" readonly aria-label="Sync code" data-i18n-aria-label="Sync code" />
+            <button id="syncCopyBtn" class="btn" type="button" data-i18n="Copy code">Copy code</button>
+            <button id="syncCopyLinkBtn" class="btn" type="button" data-i18n="Copy link">Copy link</button>
+          </div>
+        </div>
+        <p class="help-note" data-i18n="Share this code or link with your other devices. The server only stores a hash of the code, so keep it private.">
+          Share this code or link with your other devices. The server only stores
+          a hash of the code, so keep it private.
+        </p>
+        <div class="sync-actions">
+          <button id="syncNowBtn" class="btn btn-primary" type="button" data-i18n="Sync now">Sync now</button>
+          <button id="syncDisconnectBtn" class="btn" type="button" data-i18n="Disconnect">Disconnect</button>
+        </div>
+      </section>
     </div>
   </dialog>
 
@@ -504,6 +696,8 @@
   <script src="data/adverb-registry.js"></script>
   <script src="data/adverbs.js"></script>
   <script src="js/adverb-builder.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

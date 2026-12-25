@@ -750,6 +750,11 @@ select:focus-visible,
   gap: 20px;
 }
 
+.adverbs-mobile-tabs,
+.adverbs-directory-more {
+  display: none;
+}
+
 .adverbs-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -5319,6 +5324,118 @@ kbd {
   .drop-hanzi {
     font-size: 52px;
   }
+
+  .adverbs-mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    position: sticky;
+    top: 60px;
+    z-index: 20;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(246, 245, 242, 0.96);
+    box-shadow: 0 4px 14px rgba(25, 28, 24, 0.08);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .adverb-mobile-tab {
+    appearance: none;
+    min-height: 44px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .adverb-mobile-tab.is-active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(25, 28, 24, 0.1);
+  }
+
+  .adverb-mobile-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .adverbs-directory-more:not(.hidden) {
+    display: flex;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .adverbs-page[data-mobile-tab="directory"] .adverbs-layout {
+    display: none;
+  }
+
+  .adverbs-page[data-mobile-tab="sentence"] .adverbs-directory-panel,
+  .adverbs-page[data-mobile-tab="sentence"] .adverbs-builders-panel {
+    display: none;
+  }
+
+  .adverbs-page[data-mobile-tab="sentence"] .adverbs-layout {
+    display: block;
+  }
+
+  .adverbs-page[data-mobile-tab="builders"] .adverbs-directory-panel,
+  .adverbs-page[data-mobile-tab="builders"] .adverbs-side {
+    display: none;
+  }
+
+  .adverbs-page[data-mobile-tab="builders"] .adverbs-layout {
+    display: block;
+  }
+
+  .adverbs-page[data-mobile-tab="builders"] .adverbs-builders-panel {
+    display: block;
+  }
+
+  .adverbs-directory {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .adverbs-choices {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .adverbs-builders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .adverb-builder {
+    gap: 6px;
+    padding: 8px 6px;
+  }
+
+  .adverb-builder-verb {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 1px;
+  }
+
+  .adverb-builder-body span {
+    display: none;
+  }
+
+  .adverb-builder-body b {
+    overflow-wrap: anywhere;
+    letter-spacing: 0;
+  }
 }
 
 @media (max-width: 380px) {
@@ -5385,6 +5502,10 @@ kbd {
 
   .progress-actions {
     margin-left: auto;
+  }
+
+  .adverbs-builders {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

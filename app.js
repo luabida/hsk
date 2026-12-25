@@ -40,6 +40,8 @@
     adverbVariantId: null,
     adverbCategory: 'all',
     adverbDirectoryQuery: '',
+    adverbMobileTab: 'directory',
+    adverbDirectoryVisible: 12,
     sceneCharacter: null,
     sceneSearchQuery: '',
     mode: 'study',
@@ -2224,6 +2226,27 @@
     return { api, builders, builder, variant };
   }
 
+  function isMobileAdverbLayout() {
+    return !!(
+      window.matchMedia &&
+      window.matchMedia('(max-width: 860px)').matches
+    );
+  }
+
+  function updateAdverbMobileTabs() {
+    if (els.adverbsPage) {
+      els.adverbsPage.dataset.mobileTab = state.adverbMobileTab;
+    }
+    if (!els.adverbsMobileTabs) return;
+    for (const button of els.adverbsMobileTabs.querySelectorAll(
+      '[data-adverb-tab]'
+    )) {
+      const active = button.dataset.adverbTab === state.adverbMobileTab;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+  }
+
   function selectAdverbBuilder(id) {
     const api = window.AdverbBuilder;
     const builder = api && api.getBuilder(id);
@@ -2234,6 +2257,14 @@
     state.adverbBuilderId = builder.id;
     state.adverbVariantId = (sameAdverb || builder.variants[0]).id;
     state.adverbCategory = builder.category || 'all';
+    state.adverbDirectoryVisible = 12;
+    if (
+      isMobileAdverbLayout() &&
+      state.adverbMobileTab === 'builders'
+    ) {
+      state.adverbMobileTab = 'sentence';
+      window.scrollTo({ top: 0, left: 0 });
+    }
     renderAdverbsPage();
   }
 
@@ -2430,6 +2461,7 @@
         button.textContent = category.label + ' · ' + numberLabel(category.count);
         button.addEventListener('click', () => {
           state.adverbCategory = category.id;
+          state.adverbDirectoryVisible = 12;
           renderAdverbDirectory();
         });
         els.adverbsCategoryFilters.append(button);
@@ -2453,9 +2485,17 @@
       );
       return searchText.includes(normalizedQuery);
     });
-    const shown = filtered.slice(0, ADVERB_DIRECTORY_LIMIT);
+    const mobile = isMobileAdverbLayout();
+    const directoryLimit = mobile
+      ? Math.max(12, Number(state.adverbDirectoryVisible) || 12)
+      : ADVERB_DIRECTORY_LIMIT;
+    const shown = filtered.slice(0, directoryLimit);
     if (els.adverbsDirectoryClearBtn) {
       els.adverbsDirectoryClearBtn.classList.toggle('hidden', !rawQuery);
+    }
+    if (els.adverbsDirectoryMoreBtn) {
+      const hasMore = mobile && filtered.length > shown.length;
+      els.adverbsDirectoryMoreBtn.classList.toggle('hidden', !hasMore);
     }
     if (els.adverbsDirectoryMeta) {
       if (!filtered.length) {
@@ -2563,6 +2603,7 @@
 
   function updateAdverbsDirectoryQuery(value) {
     state.adverbDirectoryQuery = String(value || '');
+    state.adverbDirectoryVisible = 12;
     if (els.adverbsDirectoryClearBtn) {
       els.adverbsDirectoryClearBtn.classList.toggle(
         'hidden',
@@ -2574,6 +2615,7 @@
 
   function clearAdverbsDirectorySearch() {
     state.adverbDirectoryQuery = '';
+    state.adverbDirectoryVisible = 12;
     if (els.adverbsDirectorySearch) {
       els.adverbsDirectorySearch.value = '';
       els.adverbsDirectorySearch.focus();
@@ -2586,6 +2628,7 @@
 
   function renderAdverbsPage() {
     if (!els.adverbsPage) return;
+    updateAdverbMobileTabs();
     const selection = getAdverbSelection();
     if (!selection) {
       if (els.adverbsSentence) els.adverbsSentence.replaceChildren();
@@ -4532,6 +4575,7 @@
     els.dictionaryHomophonesMeta = $('dictionaryHomophonesMeta');
     els.dictionaryHomophones = $('dictionaryHomophones');
     els.adverbsPage = $('adverbsPage');
+    els.adverbsMobileTabs = $('adverbsMobileTabs');
     els.adverbsBuildersMeta = $('adverbsBuildersMeta');
     els.adverbsBuilders = $('adverbsBuilders');
     els.adverbsSentenceMeta = $('adverbsSentenceMeta');
@@ -4543,6 +4587,7 @@
     els.adverbsDirectoryClearBtn = $('adverbsDirectoryClearBtn');
     els.adverbsCategoryFilters = $('adverbsCategoryFilters');
     els.adverbsDirectory = $('adverbsDirectory');
+    els.adverbsDirectoryMoreBtn = $('adverbsDirectoryMoreBtn');
     els.scenesPage = $('scenesPage');
     els.sceneStats = $('sceneStats');
     els.sceneSearch = $('sceneSearch');
@@ -4720,6 +4765,26 @@
         'click',
         clearAdverbsDirectorySearch
       );
+    }
+    if (els.adverbsMobileTabs) {
+      els.adverbsMobileTabs.addEventListener('click', (event) => {
+        const button =
+          event.target && event.target.closest
+            ? event.target.closest('[data-adverb-tab]')
+            : null;
+        if (!button) return;
+        state.adverbMobileTab = button.dataset.adverbTab || 'directory';
+        window.scrollTo({ top: 0, left: 0 });
+        updateAdverbMobileTabs();
+        renderAdverbsPage();
+      });
+    }
+    if (els.adverbsDirectoryMoreBtn) {
+      els.adverbsDirectoryMoreBtn.addEventListener('click', () => {
+        state.adverbDirectoryVisible =
+          Math.max(12, Number(state.adverbDirectoryVisible) || 12) + 12;
+        renderAdverbDirectory();
+      });
     }
     if (els.sceneSearch) {
       els.sceneSearch.addEventListener('input', () => {

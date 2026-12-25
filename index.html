@@ -259,8 +259,13 @@
     </div>
   </main>
 
-  <main id="adverbsPage" class="adverbs-page hidden" aria-label="Adverbs" data-i18n-aria-label="Adverbs">
-    <section class="panel adverbs-directory-panel" aria-label="Adverb directory" data-i18n-aria-label="Adverb directory">
+  <main id="adverbsPage" class="adverbs-page hidden" aria-label="Adverbs" data-i18n-aria-label="Adverbs" data-mobile-tab="directory">
+    <div id="adverbsMobileTabs" class="adverbs-mobile-tabs" role="tablist" aria-label="Adverb sections" data-i18n-aria-label="Adverb sections">
+      <button class="adverb-mobile-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="adverbsDirectoryPanel" data-adverb-tab="directory" data-i18n="Directory">Directory</button>
+      <button class="adverb-mobile-tab" type="button" role="tab" aria-selected="false" aria-controls="adverbsSentencePanel" data-adverb-tab="sentence" data-i18n="Sentence">Sentence</button>
+      <button class="adverb-mobile-tab" type="button" role="tab" aria-selected="false" aria-controls="adverbsBuildersPanel" data-adverb-tab="builders" data-i18n="Builders">Builders</button>
+    </div>
+    <section id="adverbsDirectoryPanel" class="panel adverbs-directory-panel" aria-label="Adverb directory" data-i18n-aria-label="Adverb directory">
       <div class="dictionary-section-head">
         <h2 data-i18n="All adverbs">All adverbs</h2>
         <span id="adverbsDirectoryMeta" class="dictionary-results-meta"></span>
@@ -287,10 +292,11 @@
         <div id="adverbsCategoryFilters" class="adverbs-category-filters" role="tablist" aria-label="Adverb categories" data-i18n-aria-label="Adverb categories"></div>
       </div>
       <div id="adverbsDirectory" class="adverbs-directory" role="list" aria-label="Adverb directory" data-i18n-aria-label="Adverb directory"></div>
+      <button id="adverbsDirectoryMoreBtn" class="btn adverbs-directory-more hidden" type="button" data-i18n="Show more">Show more</button>
     </section>
 
     <div class="adverbs-layout">
-      <section class="panel adverbs-builders-panel" aria-label="Sentence builders" data-i18n-aria-label="Sentence builders">
+      <section id="adverbsBuildersPanel" class="panel adverbs-builders-panel" aria-label="Sentence builders" data-i18n-aria-label="Sentence builders">
         <div class="dictionary-section-head">
           <h2 data-i18n="Sentence builders">Sentence builders</h2>
           <span id="adverbsBuildersMeta" class="dictionary-results-meta"></span>
@@ -299,7 +305,7 @@
       </section>
 
       <div class="adverbs-side">
-        <section class="panel adverbs-sentence-panel" aria-live="polite">
+        <section id="adverbsSentencePanel" class="panel adverbs-sentence-panel" aria-live="polite">
           <div class="dictionary-detail-head">
             <h2 data-i18n="Current sentence">Current sentence</h2>
             <span id="adverbsSentenceMeta" class="dictionary-results-meta"></span>

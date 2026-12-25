@@ -112,7 +112,7 @@ The **Adverbs** page shows the reference sentence, highlighted adverb, pinyin vi
 - Imported decks, progress, daily history, and media stay in the browser (IndexedDB and localStorage).
 - Every Chinese ideogram in the study prompt, sentence, typing preview, and Origin card is linked to the graph. Linked elements use the `.hanzi-link` class with `data-hanzi`, `data-hanzi-known`, and `data-hanzi-rank` attributes and route clicks through `showCharDetails`.
 - The Origin card lists the selected character's breakdown tree, primitive components with meanings, and graphical strokes; components without dictionary data show `N/A` and remain clickable.
-- The Dictionary page includes 14,748 entries from the combined graph, CC-CEDICT, and etymology datasets; results prioritize exact Hanzi, pinyin syllables, and whole English words, and the detail panel reuses the Origin card.
+- The Dictionary page includes 14,748 entries from the combined graph, CC-CEDICT, and etymology datasets; results prioritize exact Hanzi, pinyin syllables, and whole English words, and the detail panel reuses the Origin card. Back/forward controls in the Details header navigate through the character selection history, and characters learned in the current deck’s progress receive a green border.
 - The floating bottom-right dock provides `+1`, `+5`, `+10` minute study-again actions, previous/next card arrows, and the check button to mark a card completed.
 - Keyboard shortcuts: `Space` show/hide answer, arrow keys navigate, `K` complete, `L` toggle listening mode, `G` toggle writing guide, `U` undo stroke, and `C` clear practice.
 

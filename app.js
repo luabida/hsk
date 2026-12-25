@@ -8,6 +8,7 @@
   let dragDepth = 0;
   let voices = [];
   let dictionaryIndex = null;
+  let learnedCharCache = null;
 
   const DICTIONARY_RESULTS_LIMIT = 120;
   const DICTIONARY_DEFAULT_LIMIT = 60;
@@ -28,12 +29,15 @@
     selectedChar: null,
     dictionaryQuery: '',
     dictionarySelected: null,
+    dictionaryHistory: [],
+    dictionaryHistoryIndex: -1,
     adverbBuilderId: null,
     adverbVariantId: null,
     adverbCategory: 'all',
     adverbDirectoryQuery: '',
     mode: 'study',
     guideVisible: true,
+    listenGuideVisible: false,
     currentAudio: null,
     mediaUrlCache: new Map(),
   };
@@ -42,6 +46,7 @@
     lastDeckId: null,
     mode: 'study',
     guideVisible: true,
+    listenGuideVisible: false,
     wordsPerDay: 10,
   };
 
@@ -1003,6 +1008,7 @@
       glyph.textContent = char;
       box.append(glyph);
       linkIdeogram(box, char);
+      markLearnedClass(box, char);
       if (!isRoot && context.selectedChar === char) {
         box.classList.add('is-active');
       }
@@ -1093,6 +1099,7 @@
     meaning.textContent = meaningText;
     button.append(glyph, meaning);
     linkIdeogram(button, row.char);
+    markLearnedClass(button, row.char);
     if (context.selectedChar === row.char) button.classList.add('is-active');
     button.title =
       [row.char, row.pinyin, row.definition].filter(Boolean).join(' · ') ||
@@ -1226,6 +1233,7 @@
     badge.title = 'Show details for ' + char;
     badge.setAttribute('aria-label', 'Show details for ' + char);
     linkIdeogram(badge, char);
+    markLearnedClass(badge, char);
     if (activeChar === char) badge.classList.add('is-active');
     badge.addEventListener('click', () => onSelect(char, badge));
 
@@ -1374,6 +1382,10 @@
   }
 
   function showCharDetails(char, sourceButton) {
+    if (state.selectedChar === char) {
+      clearCharSelection();
+      return;
+    }
     state.selectedChar = char;
     for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
@@ -1403,6 +1415,29 @@
       .replace(/[’']/g, '')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function getLearnedCharacters() {
+    if (learnedCharCache) return learnedCharCache;
+    const learned = new Set();
+    for (const id of state.completed || []) {
+      const card = state.cardById.get(String(id));
+      if (!card) continue;
+      for (const text of [card.simplified, card.traditional]) {
+        for (const char of Array.from(String(text || ''))) {
+          if (HAN_RE.test(char)) learned.add(char);
+        }
+      }
+    }
+    learnedCharCache = learned;
+    return learned;
+  }
+
+  function markLearnedClass(element, char) {
+    if (getLearnedCharacters().has(char)) {
+      element.classList.add('is-learned');
+    }
+    return element;
   }
 
   function normalizeToneReading(value) {
@@ -1631,6 +1666,7 @@
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-selected', active ? 'true' : 'false');
       button.dataset.hanzi = entry.char;
+      markLearnedClass(button, entry.char);
 
       const glyph = document.createElement('span');
       glyph.className = 'dictionary-result-char';
@@ -1669,6 +1705,7 @@
     button.type = 'button';
     button.className = 'word-tile';
     button.dataset.hanzi = char;
+    markLearnedClass(button, char);
     button.setAttribute('role', 'option');
     button.classList.toggle('is-active', !!active);
     button.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -1841,9 +1878,38 @@
     }
   }
 
+  function updateDictionaryHistoryButtons() {
+    const canBack = state.dictionaryHistoryIndex > 0;
+    const canForward =
+      state.dictionaryHistoryIndex >= 0 &&
+      state.dictionaryHistoryIndex < state.dictionaryHistory.length - 1;
+    if (els.dictionaryBackBtn) els.dictionaryBackBtn.disabled = !canBack;
+    if (els.dictionaryForwardBtn) {
+      els.dictionaryForwardBtn.disabled = !canForward;
+    }
+  }
+
+  function recordDictionaryHistory(char) {
+    const history = state.dictionaryHistory;
+    if (history[state.dictionaryHistoryIndex] === char) return;
+    if (state.dictionaryHistoryIndex < history.length - 1) {
+      history.splice(state.dictionaryHistoryIndex + 1);
+    }
+    history.push(char);
+    state.dictionaryHistoryIndex = history.length - 1;
+  }
+
+  function navigateDictionaryHistory(delta) {
+    const next = state.dictionaryHistoryIndex + delta;
+    if (next < 0 || next >= state.dictionaryHistory.length) return;
+    state.dictionaryHistoryIndex = next;
+    showDictionaryEntry(state.dictionaryHistory[next], { fromHistory: true });
+  }
+
   function showDictionaryEntry(char, options) {
     const settings = options || {};
     state.dictionarySelected = char;
+    if (!settings.fromHistory) recordDictionaryHistory(char);
     if (els.dictionaryPage) {
       els.dictionaryPage.classList.add('has-dictionary-selection');
     }
@@ -1851,6 +1917,7 @@
     renderDictionaryWords();
     renderDictionaryHomophones();
     updateDictionaryResultSelection();
+    updateDictionaryHistoryButtons();
     if (
       settings.scroll &&
       els.dictionaryDetailPanel &&
@@ -1902,6 +1969,7 @@
     renderDictionaryDetail();
     renderDictionaryWords();
     renderDictionaryHomophones();
+    updateDictionaryHistoryButtons();
   }
 
   function getAdverbSelection() {
@@ -2622,14 +2690,20 @@
     els.revealBtn.setAttribute('aria-label', revealLabel);
     updateTypedState(state.revealed);
 
-    els.guideToggle.setAttribute('aria-pressed', state.guideVisible ? 'true' : 'false');
-    const guideAllowed = !isListen || state.revealed;
-    pad.setGuide(card.simplified || '', state.guideVisible && guideAllowed);
+    const guideVisible = isListen
+      ? state.listenGuideVisible
+      : state.guideVisible;
+    els.guideToggle.setAttribute(
+      'aria-pressed',
+      guideVisible ? 'true' : 'false'
+    );
+    pad.setGuide(card.simplified || '', guideVisible);
   }
 
   /* ---------- navigation & progress ---------- */
 
   function saveCompleted() {
+    learnedCharCache = null;
     if (state.currentDeck) {
       storeSet(progressKey(state.currentDeck.id), Array.from(state.completed));
     }
@@ -2755,7 +2829,11 @@
   }
 
   function toggleGuide() {
-    state.guideVisible = !state.guideVisible;
+    if (state.mode === 'listen') {
+      state.listenGuideVisible = !state.listenGuideVisible;
+    } else {
+      state.guideVisible = !state.guideVisible;
+    }
     savePrefs();
     renderCard();
   }
@@ -2766,7 +2844,6 @@
     state.mode = mode;
     state.revealed = false;
     savePrefs();
-    clearPractice();
     renderCard();
   }
 
@@ -2845,6 +2922,7 @@
   function savePrefs() {
     prefs.mode = state.mode;
     prefs.guideVisible = state.guideVisible;
+    prefs.listenGuideVisible = state.listenGuideVisible;
     prefs.wordsPerDay = clampWordsPerDay(prefs.wordsPerDay);
     if (state.currentDeck) prefs.lastDeckId = state.currentDeck.id;
     storeSet('hskwriter:prefs', prefs);
@@ -2856,6 +2934,7 @@
     prefs.wordsPerDay = clampWordsPerDay(prefs.wordsPerDay);
     state.mode = prefs.mode === 'listen' ? 'listen' : 'study';
     state.guideVisible = prefs.guideVisible !== false;
+    state.listenGuideVisible = prefs.listenGuideVisible === true;
     if (els.dailyGoalInput) els.dailyGoalInput.value = String(prefs.wordsPerDay);
   }
 
@@ -2937,6 +3016,7 @@
       if (state.cardById.has(id)) completed.add(id);
     }
     state.completed = completed;
+    learnedCharCache = null;
     state.history = normalizeHistory(storeGet(historyKey(deckId), {}));
     state.progressMonth = monthKey(new Date());
     state.progressSelectedDate = dateKey();
@@ -3017,6 +3097,7 @@
         state.cards = [];
         state.cardById = new Map();
         state.completed = new Set();
+        learnedCharCache = null;
         state.history = {};
         state.daily = null;
         state.progressMonth = null;
@@ -3027,6 +3108,7 @@
           lastDeckId: null,
           mode: state.mode,
           guideVisible: state.guideVisible,
+          listenGuideVisible: state.listenGuideVisible,
           wordsPerDay: prefs.wordsPerDay,
         });
         renderCard();
@@ -3085,6 +3167,8 @@
     els.dictionaryResults = $('dictionaryResults');
     els.dictionaryDetailPanel = $('dictionaryDetailPanel');
     els.dictionaryDetail = $('dictionaryDetail');
+    els.dictionaryBackBtn = $('dictionaryBackBtn');
+    els.dictionaryForwardBtn = $('dictionaryForwardBtn');
     els.dictionaryWordsPanel = $('dictionaryWordsPanel');
     els.dictionaryWordsTitle = $('dictionaryWordsTitle');
     els.dictionaryWordsMeta = $('dictionaryWordsMeta');
@@ -3222,6 +3306,16 @@
     }
     if (els.dictionaryClearBtn) {
       els.dictionaryClearBtn.addEventListener('click', clearDictionarySearch);
+    }
+    if (els.dictionaryBackBtn) {
+      els.dictionaryBackBtn.addEventListener('click', () =>
+        navigateDictionaryHistory(-1)
+      );
+    }
+    if (els.dictionaryForwardBtn) {
+      els.dictionaryForwardBtn.addEventListener('click', () =>
+        navigateDictionaryHistory(1)
+      );
     }
     if (els.adverbsDirectorySearch) {
       els.adverbsDirectorySearch.addEventListener('input', () => {

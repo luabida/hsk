@@ -209,12 +209,22 @@
         <section id="dictionaryDetailPanel" class="panel dictionary-detail-panel" aria-label="Character details" aria-live="polite">
           <div class="dictionary-detail-head">
             <h2>Details</h2>
-            <span class="origin-credit">
-              <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese</a>
-              ·
-              <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a>
-              · CC BY-SA 4.0
-            </span>
+            <div class="dictionary-detail-tools">
+              <div class="dictionary-history-nav" role="group" aria-label="Dictionary history">
+                <button id="dictionaryBackBtn" class="icon-control" type="button" title="Previous selected character" aria-label="Previous selected character" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button id="dictionaryForwardBtn" class="icon-control" type="button" title="Next selected character" aria-label="Next selected character" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <span class="origin-credit">
+                <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese</a>
+                ·
+                <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a>
+                · CC BY-SA 4.0
+              </span>
+            </div>
           </div>
           <div id="dictionaryDetail" class="dictionary-detail"></div>
         </section>
@@ -409,7 +419,7 @@
         <div><dt><kbd>S</kbd></dt><dd>Play example sentence</dd></div>
         <div><dt><kbd>K</kbd></dt><dd>Mark completed &amp; remove from today</dd></div>
         <div><dt><kbd>L</kbd></dt><dd>Toggle Listen mode</dd></div>
-        <div><dt><kbd>G</kbd></dt><dd>Toggle writing guide</dd></div>
+        <div><dt><kbd>G</kbd></dt><dd>Toggle the writing guide in the active tab</dd></div>
         <div><dt><kbd>U</kbd></dt><dd>Undo last stroke</dd></div>
         <div><dt><kbd>C</kbd></dt><dd>Clear pad and typing field</dd></div>
       </dl>
@@ -446,7 +456,9 @@
         pinyin (tone marks optional), or English meaning. Select a result to
         see its origin, decomposition breakdown tree, components, graphical
         strokes, a card of words containing that character or radical, and a
-        card of words with the same pronunciation.
+        card of words with the same pronunciation. Use the back and forward
+        arrows in the Details header to revisit selected characters. Characters
+        learned in the current deck’s progress are outlined in green.
       </p>
 
       <h3>Adverbs</h3>

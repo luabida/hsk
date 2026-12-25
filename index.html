@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f5efe4" />
+  <title>写字 · Chinese Writing &amp; Listening</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b23b2e'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fff8ee' font-family='serif'%3E写%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="busy" class="busy hidden" role="status" aria-live="polite">
+    <div class="busy-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="busyText">Loading…</p>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="seal" aria-hidden="true">写</span>
+        <h1>写字</h1>
+      </div>
+      <nav class="top-nav" aria-label="Pages">
+        <button id="navPracticeBtn" class="nav-link active" data-page="study" type="button" aria-current="page">Practice</button>
+        <button id="navProgressBtn" class="nav-link" data-page="progress" type="button">Progress</button>
+      </nav>
+      <div class="topbar-actions">
+        <label class="deck-picker" for="deckSelect">
+          <select id="deckSelect" aria-label="Choose deck"></select>
+        </label>
+        <button id="importBtn" class="btn btn-primary" type="button">Import .apkg</button>
+        <button id="helpBtn" class="btn btn-icon" type="button" title="Help &amp; shortcuts" aria-label="Help">?</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="studyPage" class="layout">
+    <section class="panel card-panel" aria-label="Flashcard">
+      <div class="mode-tabs" role="tablist" aria-label="Practice mode">
+        <button class="mode-tab active" data-mode="study" role="tab" aria-selected="true" type="button">Write</button>
+        <button class="mode-tab" data-mode="listen" role="tab" aria-selected="false" type="button">Listen</button>
+      </div>
+      <button id="revealBtn" class="icon-control card-corner-action reveal-toggle hidden" type="button" aria-pressed="false" title="Show answer (Space)" aria-label="Show answer">
+        <svg class="icon-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        <svg class="icon-eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+
+      <div id="emptyState" class="empty-state hidden">
+        <p class="empty-hanzi" aria-hidden="true">空</p>
+        <h2>No deck loaded</h2>
+        <p>Import an Anki deck (<code>.apkg</code>) to start practising.</p>
+        <button id="emptyImportBtn" class="btn btn-primary" type="button">Import .apkg</button>
+      </div>
+
+      <div id="studyArea">
+        <div id="waitState" class="wait-state hidden">
+          <p class="wait-mark" aria-hidden="true">息</p>
+          <h2 id="waitTitle">All caught up</h2>
+          <p id="waitText"></p>
+          <button id="waitNowBtn" class="btn btn-primary hidden" type="button">Show next card now</button>
+        </div>
+
+        <div id="flashcard" class="flashcard">
+          <div id="hanziWrap" class="hanzi-wrap">
+            <div class="hanzi-stage">
+              <div class="hanzi-stack">
+                <div id="hanziGrid" class="hanzi-grid">
+                  <span id="hanziMain" class="hanzi-main"></span>
+                </div>
+                <div id="hanziTrad" class="hanzi-trad"></div>
+              </div>
+              <button id="playWordBtn" class="listen-icon hanzi-listen" type="button" title="Play word audio (A)" aria-label="Play word audio">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="frontSentenceRow" class="sentence-line hidden">
+            <p id="frontSentence" class="front-sentence"></p>
+            <button id="playFrontSentenceBtn" class="listen-icon" type="button" title="Play sentence audio (S)" aria-label="Play sentence audio">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+
+          <div id="listenPrompt" class="listen-prompt hidden">
+            <button id="playFrontBtn" class="big-audio" type="button" aria-label="Play sound">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+
+          <div id="answer" class="answer hidden">
+            <div class="answer-head">
+              <span id="pinyin" class="pinyin"></span>
+              <span id="pos" class="pos"></span>
+            </div>
+            <div id="meaning" class="meaning"></div>
+
+            <div id="sentenceBlock" class="sentence-block hidden">
+              <div class="sentence-zh-row">
+                <div id="sentenceZh" class="sentence-zh"></div>
+                <button id="playSentenceBtn" class="listen-icon" type="button" title="Play example sentence (S)" aria-label="Play example sentence">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div id="sentencePinyin" class="sentence-pinyin"></div>
+              <div id="sentenceEn" class="sentence-en"></div>
+            </div>
+
+            <dl id="extraFields" class="extra-fields"></dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="side-stack">
+      <section class="panel writing-panel" aria-label="Writing practice">
+        <div class="writing-head">
+          <h2>Writing</h2>
+          <div class="writing-tools">
+            <button id="guideToggle" class="icon-control guide-toggle" type="button" aria-pressed="true" title="Toggle guide character (G)" aria-label="Toggle guide character">
+              <svg class="icon-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              <svg class="icon-eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+            <button id="undoBtn" class="icon-control" type="button" title="Undo stroke (U)" aria-label="Undo stroke">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="clearBtn" class="icon-control" type="button" title="Clear pad (C)" aria-label="Clear pad">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v4M14 11v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="paper-wrap">
+          <canvas id="pad" aria-label="Handwriting practice pad"></canvas>
+        </div>
+      </section>
+
+      <section id="typingPanel" class="panel typing-panel" aria-label="Typing practice">
+        <div class="typing-head">
+          <h2>Typing</h2>
+          <button id="typeClearBtn" class="icon-control" type="button" title="Clear typing field" aria-label="Clear typing field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p id="typePreview" class="type-preview hidden"></p>
+        <input
+          id="typeInput"
+          class="type-input"
+          type="text"
+          placeholder="Type the word"
+          aria-label="Type the word"
+          title="Type the word in Simplified or Traditional Chinese"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+      </section>
+
+      <section id="originPanel" class="panel origin-panel hidden" aria-label="Character details" aria-live="polite">
+        <div class="origin-head">
+          <h2>Origin</h2>
+          <span class="origin-credit">
+            <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese</a>
+            ·
+            <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a>
+            · CC BY-SA 4.0
+          </span>
+        </div>
+        <div id="originList" class="origin-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="progressPage" class="progress-page hidden" aria-label="Progress">
+    <section class="panel progress-panel">
+      <div class="progress-row">
+        <span id="cardCounter" class="counter">Today 0 / 0</span>
+        <div class="progress" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
+      </div>
+      <div class="schedule-row">
+        <label class="daily-goal" for="dailyGoalInput">
+          <span>Daily words</span>
+          <input id="dailyGoalInput" type="number" min="1" max="999" step="1" value="10" inputmode="numeric" />
+        </label>
+        <div class="progress-actions">
+          <button id="shuffleBtn" class="icon-control" type="button" title="Shuffle today's queue" aria-label="Shuffle today's queue">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c4.5 0 5.5 10 10 10H20M4 17h3.5c1.7 0 2.9-1.4 4-3.1M13.5 9.8C14.5 8.1 15.7 7 17.5 7H20m-3-3 3 3-3 3m0 8 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="resetBtn" class="icon-control" type="button" title="Reset progress" aria-label="Reset progress">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2.4 6.7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="progressArea" class="progress-area">
+        <div class="month-head">
+          <div class="month-heading">
+            <h2 id="monthTitle" class="month-title"></h2>
+            <span id="monthSummary" class="month-summary"></span>
+          </div>
+          <div class="month-nav">
+            <button id="monthPrevBtn" class="icon-control" type="button" title="Previous month" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="monthNextBtn" class="icon-control" type="button" title="Next month" aria-label="Next month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="progress-body">
+          <div class="heatmap-panel">
+            <div class="heatmap-wrap">
+              <div class="heatmap-days" aria-hidden="true">
+                <span>Mon</span>
+                <span></span>
+                <span>Wed</span>
+                <span></span>
+                <span>Fri</span>
+                <span></span>
+                <span></span>
+              </div>
+              <div id="monthHeatmap" class="month-heatmap" role="group" aria-label="Daily words learned"></div>
+            </div>
+            <div class="heatmap-legend" aria-hidden="true">
+              <span>Less</span>
+              <i class="is-level-0"></i>
+              <i class="is-level-1"></i>
+              <i class="is-level-2"></i>
+              <i class="is-level-3"></i>
+              <i class="is-level-4"></i>
+              <span>More</span>
+            </div>
+          </div>
+          <div class="month-details" aria-live="polite">
+            <div id="dayDetailHead" class="day-detail-head"></div>
+            <div id="dayWords" class="day-words"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="actionDock" class="action-dock hidden" role="group" aria-label="Card actions">
+    <div id="deferRow" class="dock-group dock-defer">
+      <button id="defer1Btn" class="dock-btn" type="button" data-minutes="1" title="Study again in 1 minute" aria-label="Study again in 1 minute">+1</button>
+      <button id="defer5Btn" class="dock-btn" type="button" data-minutes="5" title="Study again in 5 minutes" aria-label="Study again in 5 minutes">+5</button>
+      <button id="defer10Btn" class="dock-btn" type="button" data-minutes="10" title="Study again in 10 minutes" aria-label="Study again in 10 minutes">+10</button>
+    </div>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <div id="navRow" class="dock-group dock-nav">
+      <button id="prevBtn" class="dock-btn dock-arrow" type="button" title="Previous card (←)" aria-label="Previous card">‹</button>
+      <button id="nextBtn" class="dock-btn dock-arrow" type="button" title="Next card (→)" aria-label="Next card">›</button>
+      <button id="completeBtn" class="dock-btn dock-complete" type="button" title="Mark completed (K)" aria-label="Mark completed">✓</button>
+    </div>
+  </div>
+
+  <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-card">
+      <p class="drop-hanzi" aria-hidden="true">入</p>
+      <p>Drop the <code>.apkg</code> file to import a deck</p>
+    </div>
+  </div>
+
+  <input id="fileInput" type="file" accept=".apkg,.zip" hidden />
+
+  <dialog id="helpDialog" class="help-dialog">
+    <div class="dialog-head">
+      <h2>Help</h2>
+      <button id="helpCloseBtn" class="btn btn-icon" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <h3>Keyboard shortcuts</h3>
+      <dl class="shortcuts">
+        <div><dt><kbd>Space</kbd></dt><dd>Show / hide answer</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous / next card</dd></div>
+        <div><dt><kbd>A</kbd></dt><dd>Play word audio</dd></div>
+        <div><dt><kbd>S</kbd></dt><dd>Play example sentence</dd></div>
+        <div><dt><kbd>K</kbd></dt><dd>Mark completed &amp; remove from today</dd></div>
+        <div><dt><kbd>L</kbd></dt><dd>Toggle Listen mode</dd></div>
+        <div><dt><kbd>G</kbd></dt><dd>Toggle writing guide</dd></div>
+        <div><dt><kbd>U</kbd></dt><dd>Undo last stroke</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd>Clear pad and typing field</dd></div>
+      </dl>
+
+      <h3>Daily schedule</h3>
+      <p>
+        Each deck schedules <strong>Daily words</strong> new or unfinished
+        words. A word leaves today’s queue only when you mark it
+        <strong>completed</strong>. Use <strong>1 min</strong>,
+        <strong>5 min</strong>, or <strong>10 min</strong> to put a word back
+        into today’s queue later without completing it.
+      </p>
+
+      <h3>Importing decks</h3>
+      <p>
+        This trainer understands the fields used by the
+        <strong>HSK 1 - JK</strong> deck (Simplified, Traditional, Pinyin,
+        Meaning, Sentence, Audio, SentenceAudio) and maps
+        other Anki decks automatically. Drop any Anki <code>.apkg</code> file
+        onto the page, or use <strong>Import .apkg</strong>.
+      </p>
+      <p class="help-note">
+        AnkiWeb asks you to sign in before downloading a shared deck.
+        <a href="https://ankiweb.net/shared/info/132435921" target="_blank" rel="noopener">Open HSK 1 - JK on AnkiWeb ↗</a>,
+        download the <code>.apkg</code>, then import it here. It stays in your
+        browser, stored locally in IndexedDB.
+      </p>
+      <p class="help-note">
+        If a card has no audio of its own, the trainer falls back to your
+        browser’s Chinese text-to-speech voice.
+      </p>
+
+      <h3>Character details</h3>
+      <p class="help-note">
+        Click a character in the example sentence to see its reading, meaning,
+        and historical formation in the Origin card. Meanings are adapted from
+        <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a>
+        and origin notes from the
+        <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese Chinese Character Wiki</a>,
+        both under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+      </p>
+
+      <h3>Your decks</h3>
+      <div id="helpDeckList" class="help-deck-list"></div>
+    </div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="vendor/fflate.js"></script>
+  <script src="vendor/fzstd.js"></script>
+  <script src="vendor/sql-wasm.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/apkg.js"></script>
+  <script src="vendor/pinyin-pro.js"></script>
+  <script src="data/etymology.js"></script>
+  <script src="data/character-meanings.js"></script>
+  <script src="data/jk-sample.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

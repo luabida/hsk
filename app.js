@@ -1,0 +1,2199 @@
+/* 写字 — Chinese writing & listening practice */
+(function () {
+  'use strict';
+
+  const els = {};
+  let pad = null;
+  let importInProgress = false;
+  let dragDepth = 0;
+  let voices = [];
+
+  const state = {
+    decks: [],
+    currentDeck: null,
+    cards: [],
+    cardById: new Map(),
+    completed: new Set(),
+    daily: null,
+    history: {},
+    progressMonth: null,
+    progressSelectedDate: null,
+    page: 'study',
+    revealed: false,
+    selectedChar: null,
+    mode: 'study',
+    guideVisible: true,
+    currentAudio: null,
+    mediaUrlCache: new Map(),
+  };
+
+  const prefs = {
+    lastDeckId: null,
+    mode: 'study',
+    guideVisible: true,
+    wordsPerDay: 10,
+  };
+
+  const FONT_STACK =
+    '"Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif';
+
+  const HAN_RE = /\p{Script=Han}/u;
+
+  const ORIGIN_TYPE_LABELS = {
+    meaning: 'meaning',
+    sound: 'sound',
+    iconic: 'iconic',
+    simplified: 'shortened',
+    deleted: 'removed',
+    unknown: 'unclear',
+  };
+
+  const MONTH_NAMES = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  const WEEKDAY_NAMES = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ];
+
+  /* ---------- tiny helpers ---------- */
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function storeGet(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw == null ? fallback : JSON.parse(raw);
+    } catch (err) {
+      return fallback;
+    }
+  }
+
+  function storeSet(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {}
+  }
+
+  const progressKey = (deckId) => 'hskwriter:progress:' + deckId;
+  const dailyKey = (deckId) => 'hskwriter:daily:' + deckId;
+  const historyKey = (deckId) => 'hskwriter:history:' + deckId;
+  const indexKey = (deckId) => 'hskwriter:index:' + deckId;
+
+  function clampWordsPerDay(value) {
+    const n = Math.floor(Number(value));
+    if (!Number.isFinite(n) || n < 1) return 10;
+    return Math.min(n, 999);
+  }
+
+  function dateKey(date) {
+    const d = date || new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function monthKey(date) {
+    const d = date || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function parseMonthKey(key) {
+    const [year, month] = String(key || '').split('-').map(Number);
+    if (!Number.isFinite(year) || !Number.isFinite(month)) {
+      const now = new Date();
+      return { year: now.getFullYear(), month: now.getMonth() };
+    }
+    return { year, month: Math.max(0, Math.min(11, month - 1)) };
+  }
+
+  function parseDateKey(key) {
+    const [year, month, day] = String(key || '').split('-').map(Number);
+    return new Date(year, (month || 1) - 1, day || 1, 12);
+  }
+
+  function formatDayTitle(key) {
+    const d = parseDateKey(key);
+    return (
+      WEEKDAY_NAMES[d.getDay()] +
+      ', ' +
+      d.getDate() +
+      ' ' +
+      MONTH_NAMES[d.getMonth()] +
+      ' ' +
+      d.getFullYear()
+    );
+  }
+
+  function formatWait(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return minutes + ':' + String(seconds).padStart(2, '0');
+  }
+
+  function plural(n, word) {
+    return n + ' ' + word + (n === 1 ? '' : 's');
+  }
+
+  function showToast(message, options) {
+    options = options || {};
+    if (!els.toasts) return;
+    const node = document.createElement('div');
+    node.className = 'toast' + (options.error ? ' error' : '');
+    node.textContent = message;
+    els.toasts.appendChild(node);
+    requestAnimationFrame(() => node.classList.add('show'));
+    const duration = options.duration || 2800;
+    setTimeout(() => {
+      node.classList.remove('show');
+      setTimeout(() => node.remove(), 260);
+    }, duration);
+  }
+
+  function showBusy(text) {
+    if (els.busyText) els.busyText.textContent = text || 'Loading…';
+    if (els.busy) els.busy.classList.remove('hidden');
+  }
+
+  function hideBusy() {
+    if (els.busy) els.busy.classList.add('hidden');
+  }
+
+  /* ---------- writing pad ---------- */
+
+  function createPad(canvas) {
+    const ctx = canvas.getContext('2d');
+    const p = {
+      strokes: [],
+      current: null,
+      drawing: false,
+      guideText: '',
+      showGuide: true,
+      width: 0,
+      height: 0,
+      dpr: 1,
+    };
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      p.width = rect.width;
+      p.height = rect.height;
+      p.dpr = dpr;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redraw();
+    }
+
+    function drawGrid() {
+      const w = p.width;
+      const h = p.height;
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#d8cbb6';
+      ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(178, 59, 46, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 0);
+      ctx.lineTo(w / 2, h);
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(w, h);
+      ctx.moveTo(w, 0);
+      ctx.lineTo(0, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    function drawGuide() {
+      if (!p.showGuide || !p.guideText) return;
+      const text = p.guideText;
+      const w = p.width;
+      const h = p.height;
+      const base = Math.min(w, h) * 0.72;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(36, 33, 28, 0.13)';
+      ctx.font = '400 ' + base + 'px ' + FONT_STACK;
+      const measured = ctx.measureText(text).width || base;
+      const maxW = w * 0.84;
+      const fontSize = measured > maxW ? base * (maxW / measured) : base;
+      ctx.font = '400 ' + fontSize + 'px ' + FONT_STACK;
+      ctx.fillText(text, w / 2, h / 2 + fontSize * 0.03);
+      ctx.restore();
+    }
+
+    function drawStroke(points) {
+      if (!points || !points.length) return;
+      const w = p.width;
+      const h = p.height;
+      const lw = Math.max(4, Math.min(w, h) * 0.022);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#23211d';
+      ctx.fillStyle = '#23211d';
+      ctx.lineWidth = lw;
+      if (points.length === 1) {
+        ctx.beginPath();
+        ctx.arc(points[0].x * w, points[0].y * h, lw / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+      ctx.beginPath();
+      ctx.moveTo(points[0].x * w, points[0].y * h);
+      for (let i = 1; i < points.length; i++) {
+        const prev = points[i - 1];
+        const cur = points[i];
+        const mx = ((prev.x + cur.x) / 2) * w;
+        const my = ((prev.y + cur.y) / 2) * h;
+        ctx.quadraticCurveTo(prev.x * w, prev.y * h, mx, my);
+      }
+      const last = points[points.length - 1];
+      ctx.lineTo(last.x * w, last.y * h);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function redraw() {
+      if (!p.width || !p.height) return;
+      ctx.clearRect(0, 0, p.width, p.height);
+      drawGrid();
+      drawGuide();
+      for (const stroke of p.strokes) drawStroke(stroke);
+      if (p.current) drawStroke(p.current);
+    }
+
+    function pointFromEvent(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
+        y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
+      };
+    }
+
+    function endStroke() {
+      if (!p.drawing) return;
+      p.drawing = false;
+      if (p.current && p.current.length) p.strokes.push(p.current);
+      p.current = null;
+      redraw();
+    }
+
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      event.preventDefault();
+      try {
+        canvas.setPointerCapture(event.pointerId);
+      } catch (err) {}
+      p.drawing = true;
+      p.current = [pointFromEvent(event)];
+      redraw();
+    });
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (!p.drawing || !p.current) return;
+      event.preventDefault();
+      const pt = pointFromEvent(event);
+      const last = p.current[p.current.length - 1];
+      if (Math.hypot(pt.x - last.x, pt.y - last.y) < 0.002) return;
+      p.current.push(pt);
+      redraw();
+    });
+
+    canvas.addEventListener('pointerup', endStroke);
+    canvas.addEventListener('pointercancel', endStroke);
+    canvas.addEventListener('lostpointercapture', endStroke);
+
+    return {
+      resize,
+      redraw,
+      undo() {
+        if (p.drawing) return;
+        if (p.strokes.length) {
+          p.strokes.pop();
+          redraw();
+        }
+      },
+      clear() {
+        p.strokes = [];
+        p.current = null;
+        p.drawing = false;
+        redraw();
+      },
+      setGuide(text, visible) {
+        p.guideText = text || '';
+        if (visible !== undefined) p.showGuide = !!visible;
+        redraw();
+      },
+    };
+  }
+
+  /* ---------- audio ---------- */
+
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      voices = window.speechSynthesis.getVoices() || [];
+    } catch (err) {
+      voices = [];
+    }
+  }
+
+  function speak(text) {
+    if (!text || !('speechSynthesis' in window)) return false;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.85;
+      if (!voices.length) loadVoices();
+      const voice =
+        voices.find((v) => /^zh[-_]?CN/i.test(v.lang)) ||
+        voices.find((v) => /^zh/i.test(v.lang));
+      if (voice) utterance.voice = voice;
+      window.speechSynthesis.speak(utterance);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function resolveMediaRef(ref) {
+    if (!ref || !state.currentDeck) return null;
+    const s = String(ref).trim();
+    if (!s) return null;
+    if (/^(https?:|data:|blob:)/i.test(s)) return s;
+    if (s.startsWith('assets/')) return s;
+
+    const deckId = state.currentDeck.id;
+    const cacheKey = deckId + '::' + s;
+    if (state.mediaUrlCache.has(cacheKey)) return state.mediaUrlCache.get(cacheKey);
+
+    let blob = null;
+    try {
+      blob = await DeckDB.getMediaBlob(deckId, s);
+      if (!blob) {
+        const base = s.split(/[\\/]/).pop();
+        if (base && base !== s) blob = await DeckDB.getMediaBlob(deckId, base);
+      }
+      if (!blob) {
+        try {
+          const decoded = decodeURIComponent(s);
+          if (decoded !== s) {
+            blob = await DeckDB.getMediaBlob(deckId, decoded);
+            if (!blob) {
+              const base = decoded.split(/[\\/]/).pop();
+              if (base && base !== decoded) blob = await DeckDB.getMediaBlob(deckId, base);
+            }
+          }
+        } catch (err) {}
+      }
+    } catch (err) {
+      blob = null;
+    }
+
+    if (!blob) {
+      if (s.includes('/') || /\.(mp3|ogg|oga|wav|m4a|opus|flac|jpe?g|png|gif|webp|svg|avif)$/i.test(s)) {
+        state.mediaUrlCache.set(cacheKey, s);
+        return s;
+      }
+      state.mediaUrlCache.set(cacheKey, null);
+      return null;
+    }
+
+    const url = URL.createObjectURL(blob);
+    state.mediaUrlCache.set(cacheKey, url);
+    return url;
+  }
+
+  async function playMediaRef(ref) {
+    const url = await resolveMediaRef(ref);
+    if (!url) return false;
+    try {
+      if (state.currentAudio) {
+        try {
+          state.currentAudio.pause();
+        } catch (err) {}
+      }
+      const audio = new Audio(url);
+      state.currentAudio = audio;
+      await audio.play();
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function playWord() {
+    const card = currentCard();
+    if (!card) return;
+    let played = false;
+    if (card.audio) played = await playMediaRef(card.audio);
+    if (!played) {
+      if (!speak(card.simplified)) {
+        showToast('No audio is available for this card.', { error: true });
+      }
+    }
+  }
+
+  async function playSentence() {
+    const card = currentCard();
+    if (!card) return;
+    if (!card.sentence && !card.sentenceAudio) {
+      showToast('This card has no example sentence.');
+      return;
+    }
+    let played = false;
+    if (card.sentenceAudio) played = await playMediaRef(card.sentenceAudio);
+    if (!played) {
+      if (!speak(card.sentence)) {
+        showToast('No audio is available for this sentence.', { error: true });
+      }
+    }
+  }
+
+  /* ---------- card rendering ---------- */
+
+  const sentencePinyinCache = new Map();
+
+  function sentencePinyinFor(card) {
+    if (!card) return '';
+    if (card.sentencePinyin) return card.sentencePinyin;
+    const sentence = (card.sentence || '').trim();
+    if (!sentence) return '';
+    if (sentencePinyinCache.has(sentence)) return sentencePinyinCache.get(sentence);
+
+    let converted = '';
+    try {
+      const api = window.pinyinPro;
+      if (api && typeof api.pinyin === 'function') {
+        converted = String(
+          api.pinyin(sentence, {
+            toneType: 'symbol',
+            type: 'string',
+            nonZh: 'consecutive',
+          }) || ''
+        )
+          .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
+          .trim();
+      }
+    } catch (err) {
+      converted = '';
+    }
+    sentencePinyinCache.set(sentence, converted);
+    return converted;
+  }
+
+  /* ---------- daily queue ---------- */
+
+  function isReady(id, now) {
+    const daily = state.daily;
+    if (!daily) return false;
+    const due = Number(daily.due && daily.due[id]);
+    return !Number.isFinite(due) || due <= (now === undefined ? Date.now() : now);
+  }
+
+  function firstReadyFrom(startIndex, now) {
+    const daily = state.daily;
+    if (!daily || !daily.queue.length) return null;
+    const at = now === undefined ? Date.now() : now;
+    const len = daily.queue.length;
+    for (let offset = 0; offset < len; offset++) {
+      const idx = (((startIndex + offset) % len) + len) % len;
+      const id = daily.queue[idx];
+      if (!state.completed.has(id) && isReady(id, at)) return id;
+    }
+    return null;
+  }
+
+  function findOtherReady(id, step, now) {
+    const daily = state.daily;
+    if (!daily) return null;
+    const queue = daily.queue;
+    const idx = queue.indexOf(id);
+    if (idx < 0) return firstReadyFrom(0, now);
+    const at = now === undefined ? Date.now() : now;
+    for (let offset = 1; offset < queue.length; offset++) {
+      const i = (((idx + step * offset) % queue.length) + queue.length) % queue.length;
+      const cid = queue[i];
+      if (cid !== id && !state.completed.has(cid) && isReady(cid, at)) return cid;
+    }
+    return null;
+  }
+
+  function resolveCurrentCard() {
+    const daily = state.daily;
+    if (!daily) return false;
+    const now = Date.now();
+    const prev = daily.currentId;
+    if (prev) {
+      const id = String(prev);
+      if (daily.queue.includes(id) && !state.completed.has(id) && isReady(id, now)) {
+        daily.currentId = id;
+        if (daily.due[id] !== undefined && Number(daily.due[id]) <= now) delete daily.due[id];
+        return false;
+      }
+    }
+    const next = firstReadyFrom(0, now);
+    daily.currentId = next || null;
+    if (next) delete daily.due[next];
+    return daily.currentId !== prev;
+  }
+
+  function buildFreshDaily() {
+    const goal = clampWordsPerDay(prefs.wordsPerDay);
+    const assigned = [];
+    for (const card of state.cards) {
+      if (assigned.length >= goal) break;
+      const id = String(card.id);
+      if (!state.completed.has(id)) assigned.push(id);
+    }
+    return {
+      date: dateKey(),
+      assigned,
+      queue: assigned.slice(),
+      due: {},
+      currentId: null,
+    };
+  }
+
+  function normalizeStoredDaily(raw) {
+    if (!raw || raw.date !== dateKey()) return null;
+    if (!Array.isArray(raw.assigned) || !Array.isArray(raw.queue)) return null;
+
+    const assigned = [];
+    const assignedSet = new Set();
+    for (const value of raw.assigned) {
+      const id = String(value);
+      if (!state.cardById.has(id) || assignedSet.has(id)) continue;
+      assigned.push(id);
+      assignedSet.add(id);
+    }
+
+    const queue = [];
+    const queueSet = new Set();
+    for (const value of raw.queue) {
+      const id = String(value);
+      if (!assignedSet.has(id) || state.completed.has(id) || queueSet.has(id)) continue;
+      queue.push(id);
+      queueSet.add(id);
+    }
+    for (const id of assigned) {
+      if (!state.completed.has(id) && !queueSet.has(id)) {
+        queue.push(id);
+        queueSet.add(id);
+      }
+    }
+
+    const now = Date.now();
+    const due = {};
+    if (raw.due && typeof raw.due === 'object') {
+      for (const id of queue) {
+        const timestamp = Number(raw.due[id]);
+        if (Number.isFinite(timestamp) && timestamp > now) due[id] = timestamp;
+      }
+    }
+
+    let currentId = raw.currentId != null ? String(raw.currentId) : null;
+    if (!currentId || !queueSet.has(currentId) || state.completed.has(currentId)) {
+      currentId = null;
+    }
+
+    return { date: raw.date, assigned, queue, due, currentId };
+  }
+
+  function syncDailyToGoal() {
+    const daily = state.daily;
+    if (!daily) return false;
+    const goal = clampWordsPerDay(prefs.wordsPerDay);
+    let completedToday = 0;
+    for (const id of daily.assigned) {
+      if (state.completed.has(id)) completedToday++;
+    }
+    const targetKeep = Math.max(goal, completedToday);
+    let changed = false;
+
+    if (daily.assigned.length > targetKeep) {
+      const removeIds = new Set();
+      for (
+        let i = daily.assigned.length - 1;
+        i >= 0 && daily.assigned.length - removeIds.size > targetKeep;
+        i--
+      ) {
+        const id = daily.assigned[i];
+        if (!state.completed.has(id)) removeIds.add(id);
+      }
+      if (removeIds.size) {
+        daily.assigned = daily.assigned.filter((id) => !removeIds.has(id));
+        daily.queue = daily.queue.filter((id) => !removeIds.has(id));
+        for (const id of removeIds) delete daily.due[id];
+        if (daily.currentId && removeIds.has(daily.currentId)) daily.currentId = null;
+        changed = true;
+      }
+    }
+
+    if (daily.assigned.length < goal) {
+      const assignedSet = new Set(daily.assigned);
+      for (const card of state.cards) {
+        if (daily.assigned.length >= goal) break;
+        const id = String(card.id);
+        if (state.completed.has(id) || assignedSet.has(id)) continue;
+        daily.assigned.push(id);
+        daily.queue.push(id);
+        assignedSet.add(id);
+        changed = true;
+      }
+    }
+
+    return changed;
+  }
+
+  function ensureDailyForToday() {
+    if (!state.currentDeck || !state.cards.length) {
+      state.daily = null;
+      return false;
+    }
+    let changed = false;
+    if (!state.daily || state.daily.date !== dateKey()) {
+      state.daily = buildFreshDaily();
+      state.revealed = false;
+      if (pad) clearPractice();
+      changed = true;
+    }
+    if (syncDailyToGoal()) changed = true;
+    if (resolveCurrentCard()) changed = true;
+    if (changed) saveDaily();
+    return changed;
+  }
+
+  function currentCard() {
+    if (!state.daily || !state.daily.currentId) return null;
+    return state.cardById.get(String(state.daily.currentId)) || null;
+  }
+
+  function playListenSoon() {
+    if (state.mode !== 'listen') return;
+    setTimeout(() => {
+      if (state.mode === 'listen' && !state.revealed) playWord();
+    }, 140);
+  }
+
+  function updateWaitCountdown() {
+    if (!els.waitState || els.waitState.classList.contains('hidden')) return;
+    const daily = state.daily;
+    if (!daily || !daily.queue.length) return;
+    const now = Date.now();
+    let nextDue = Infinity;
+    for (const id of daily.queue) {
+      const due = Number(daily.due[id]);
+      if (Number.isFinite(due) && due > now && due < nextDue) nextDue = due;
+    }
+    if (!Number.isFinite(nextDue)) return;
+    const text =
+      plural(daily.queue.length, 'card') +
+      ' waiting to return · next in ' +
+      formatWait(nextDue - now);
+    if (els.waitText.textContent !== text) els.waitText.textContent = text;
+  }
+
+  function renderWaitState(completedToday, assignedTotal, completedCount) {
+    const daily = state.daily;
+    const total = state.cards.length;
+    const remaining = Math.max(0, total - completedCount);
+
+    if (!daily || !daily.queue.length) {
+      els.waitNowBtn.classList.add('hidden');
+      if (remaining === 0) {
+        els.waitTitle.textContent = 'Deck complete';
+        els.waitText.textContent = 'Reset progress to study this deck again.';
+      } else if (assignedTotal > 0) {
+        els.waitTitle.textContent = 'Done for today';
+        els.waitText.textContent =
+          'You completed ' +
+          completedToday +
+          ' of ' +
+          assignedTotal +
+          ' scheduled words. ' +
+          plural(remaining, 'word') +
+          ' left for upcoming days — come back tomorrow or raise Daily words.';
+      } else {
+        els.waitTitle.textContent = 'Nothing scheduled';
+        els.waitText.textContent = 'There are no unfinished words in this deck.';
+      }
+      return;
+    }
+
+    els.waitNowBtn.classList.remove('hidden');
+    els.waitTitle.textContent = 'Taking a short break';
+    updateWaitCountdown();
+  }
+
+  function showWaitingCardNow() {
+    const daily = state.daily;
+    if (!daily || !daily.queue.length) return;
+    const now = Date.now();
+    let nextId = null;
+    let nextDue = Infinity;
+    for (const id of daily.queue) {
+      const due = Number(daily.due[id]);
+      if (Number.isFinite(due) && due > now && due < nextDue) {
+        nextId = id;
+        nextDue = due;
+      }
+    }
+    if (!nextId) nextId = firstReadyFrom(0, now);
+    if (!nextId) return;
+    delete daily.due[nextId];
+    daily.currentId = nextId;
+    state.revealed = false;
+    clearPractice();
+    saveDaily();
+    renderCard();
+    playListenSoon();
+  }
+
+  function hanziFontSize(text) {
+    const len = Array.from(String(text || '')).length;
+    if (len <= 1) return 'clamp(76px, 22vw, 150px)';
+    if (len === 2) return 'clamp(50px, 14vw, 96px)';
+    if (len === 3) return 'clamp(38px, 10vw, 68px)';
+    return 'clamp(28px, 7.5vw, 52px)';
+  }
+
+  function updateModeUI() {
+    els.modeTabs.forEach((btn) => {
+      const active = btn.dataset.mode === state.mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  function updateNavUI() {
+    const hasDeck = !!(state.currentDeck && state.cards.length);
+    els.navButtons.forEach((btn) => {
+      const active = btn.dataset.page === state.page;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+      if (btn.dataset.page === 'progress') btn.disabled = !hasDeck;
+    });
+  }
+
+  function setPage(page) {
+    if (page !== 'study' && page !== 'progress') return;
+    if (page === 'progress' && (!state.currentDeck || !state.cards.length)) return;
+    if (state.page === page) return;
+    state.page = page;
+    if (page === 'progress' && !state.progressMonth) {
+      state.progressMonth = monthKey(new Date());
+    }
+    renderCard();
+  }
+
+  function updateDailyProgress() {
+    let completedCount = 0;
+    for (const card of state.cards) {
+      if (state.completed.has(String(card.id))) completedCount++;
+    }
+    let completedToday = 0;
+    let assignedTotal = 0;
+    if (state.daily) {
+      assignedTotal = state.daily.assigned.length;
+      for (const id of state.daily.assigned) {
+        if (state.completed.has(id)) completedToday++;
+      }
+    }
+    els.cardCounter.textContent = 'Today ' + completedToday + ' / ' + assignedTotal;
+    els.progressBar.style.width = assignedTotal
+      ? (completedToday / assignedTotal) * 100 + '%'
+      : '0%';
+    return { completedCount, completedToday, assignedTotal };
+  }
+
+  function clearTyping() {
+    if (!els.typeInput) return;
+    els.typeInput.value = '';
+    els.typeInput.classList.remove('is-correct', 'is-incorrect');
+    els.typeInput.removeAttribute('aria-invalid');
+    updateTypePreview();
+  }
+
+  function clearCharSelection() {
+    state.selectedChar = null;
+    if (els.originPanel) els.originPanel.classList.add('hidden');
+    if (els.originList) els.originList.replaceChildren();
+    for (const btn of document.querySelectorAll('.sentence-char.is-active')) {
+      btn.classList.remove('is-active');
+    }
+  }
+
+  function clearPractice() {
+    if (pad) pad.clear();
+    clearTyping();
+    clearCharSelection();
+  }
+
+  function updateTypedState(showIncorrect) {
+    if (!els.typeInput) return;
+    const input = els.typeInput;
+    input.classList.remove('is-correct', 'is-incorrect');
+    input.removeAttribute('aria-invalid');
+    const card = currentCard();
+    const normalize = (value) => String(value || '').replace(/\s+/g, '');
+    const typed = normalize(input.value);
+    if (!card || !typed) return;
+    const targets = [card.simplified, card.traditional]
+      .filter(Boolean)
+      .map(normalize);
+    if (targets.includes(typed)) input.classList.add('is-correct');
+    else if (showIncorrect) {
+      input.classList.add('is-incorrect');
+      input.setAttribute('aria-invalid', 'true');
+    }
+  }
+
+  function renderClickableSentence(container, text) {
+    if (!container) return;
+    container.replaceChildren();
+    for (const char of Array.from(String(text || ''))) {
+      if (!HAN_RE.test(char)) {
+        container.append(document.createTextNode(char));
+        continue;
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sentence-char';
+      button.textContent = char;
+      button.dataset.char = char;
+      button.title = 'Show details for ' + char;
+      button.setAttribute('aria-label', 'Show details for ' + char);
+      if (state.selectedChar === char) button.classList.add('is-active');
+      button.addEventListener('click', () => showCharDetails(char, button));
+      container.append(button);
+    }
+  }
+
+  function updateTypePreview() {
+    if (!els.typeInput || !els.typePreview) return;
+    const text = els.typeInput.value || '';
+    renderClickableSentence(els.typePreview, text);
+    els.typePreview.classList.toggle('hidden', !text.trim());
+  }
+
+  function createOriginEntry(char, details) {
+    const entry = document.createElement('div');
+    entry.className = 'origin-entry';
+
+    const badge = document.createElement('span');
+    badge.className = 'origin-char';
+    badge.textContent = char;
+    badge.setAttribute('aria-hidden', 'true');
+
+    const body = document.createElement('div');
+    body.className = 'origin-body';
+
+    if (details.pinyin || details.definition) {
+      const title = document.createElement('div');
+      title.className = 'origin-title';
+      if (details.pinyin) {
+        const pinyin = document.createElement('span');
+        pinyin.className = 'origin-pinyin';
+        pinyin.textContent = details.pinyin;
+        title.append(pinyin);
+      }
+      if (details.definition) {
+        const definition = document.createElement('span');
+        definition.className = 'origin-definition';
+        definition.textContent = details.definition;
+        title.append(definition);
+      }
+      body.append(title);
+    }
+
+    if (details.notes) {
+      const p = document.createElement('p');
+      p.className = 'origin-notes';
+      p.textContent = details.notes;
+      body.append(p);
+    }
+
+    const chips = [];
+    for (const component of details.components) {
+      if (!Array.isArray(component) || component.length < 2) continue;
+      const rawType = String(component[0] || 'unknown');
+      const compChar = String(component[1] || '');
+      if (!compChar) continue;
+      const type = Object.prototype.hasOwnProperty.call(ORIGIN_TYPE_LABELS, rawType)
+        ? rawType
+        : 'unknown';
+      const label = ORIGIN_TYPE_LABELS[type];
+      const detail = String(component[2] || '');
+      const note = String(component[3] || '');
+
+      const chip = document.createElement('span');
+      chip.className = 'origin-chip is-' + type;
+      const glyph = document.createElement('b');
+      glyph.textContent = compChar;
+      const text = document.createElement('span');
+      text.textContent = label + (detail ? ' · ' + detail : '');
+      chip.append(glyph, text);
+      chip.setAttribute(
+        'aria-label',
+        [compChar, label, detail, note].filter(Boolean).join(', ')
+      );
+      if (note) chip.title = [label, detail, note].filter(Boolean).join('\n');
+      chips.push(chip);
+    }
+
+    if (chips.length) {
+      const row = document.createElement('div');
+      row.className = 'origin-components';
+      row.append(...chips);
+      body.append(row);
+    }
+
+    entry.append(badge, body);
+    return entry;
+  }
+
+  function cleanOriginNotes(notes) {
+    let text = String(notes || '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    text = text
+      .replace(/\bPhonosemantic compou\w*\b[^.]*\.\s*/gi, ' ')
+      .replace(/\bThe traditional component [^.]+ was removed for simplification\.\s*/gi, ' ');
+    const sentences = text.match(/[^.!?]+[.!?]*|[.!?]+/g) || [text];
+    const kept = [];
+    for (const raw of sentences) {
+      const sentence = raw.trim();
+      if (!sentence) continue;
+      const role =
+        /\b(represents?|represent|provides?|provide)\b.*\b(meaning|sound|semantic|phonetic)\b/i.test(sentence) ||
+        /\b(meaning|sound|semantic|phonetic)\b.*\b(represents?|represent|provides?|provide)\b/i.test(sentence) ||
+        /\bserves?\s+as\b.*\b(meaning|sound|semantic|phonetic)\b/i.test(sentence);
+      const explanatory =
+        /\b(depict\w*|depiction|pictograph\w*|loan|originally|original meaning|replaced|similar|abbreviated|unclear|removed|remnant|because|since|based on)\b/i.test(
+          sentence
+        ) || /["“”]/.test(sentence);
+      if (role && !explanatory) continue;
+      kept.push(sentence);
+    }
+    return kept.join(' ').replace(/\s{2,}/g, ' ').replace(/\s+([.!?])/g, '$1').trim();
+  }
+
+  function refineOriginDefinition(definition, notes) {
+    if (!definition) return '';
+    const parts = String(definition)
+      .split(/;\s*/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const kept = parts.filter((part) => {
+      const match = part.match(/^\((.+)\)$/);
+      if (!match) return true;
+      return !notes.toLowerCase().includes('"' + match[1].toLowerCase() + '"');
+    });
+    return (kept.length ? kept : parts).join('; ');
+  }
+
+  function getCharDetails(char) {
+    const etym = window.HANZI_ETYMOLOGY && window.HANZI_ETYMOLOGY[char];
+    const dict = (window.HANZI_MEANINGS && window.HANZI_MEANINGS[char]) || [];
+    const firstDict = Array.isArray(dict[0]) ? dict[0] : [];
+    let notes = Array.isArray(etym) ? String(etym[0] || '') : '';
+    notes = cleanOriginNotes(notes);
+    const components = Array.isArray(etym) && Array.isArray(etym[1]) ? etym[1] : [];
+    let definition = Array.isArray(etym) ? String(etym[2] || '') : '';
+    let pinyin = Array.isArray(etym) ? String(etym[3] || '') : '';
+    if (!definition) {
+      definition = String(firstDict[1] || '');
+      pinyin = pinyin || String(firstDict[0] || '');
+    }
+    definition = refineOriginDefinition(definition, notes);
+    return { pinyin, definition, notes, components };
+  }
+
+  function showCharDetails(char, sourceButton) {
+    state.selectedChar = char;
+    for (const btn of document.querySelectorAll('.sentence-char.is-active')) {
+      btn.classList.remove('is-active');
+    }
+    if (sourceButton) sourceButton.classList.add('is-active');
+
+    if (!els.originPanel || !els.originList) return;
+    els.originList.replaceChildren();
+    const details = getCharDetails(char);
+    if (details.pinyin || details.definition || details.notes || details.components.length) {
+      els.originList.append(createOriginEntry(char, details));
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'origin-empty';
+      empty.textContent = 'No meaning or origin found for this character.';
+      els.originList.append(empty);
+    }
+    els.originPanel.classList.remove('hidden');
+  }
+
+  function historyCount(date) {
+    const list = state.history && state.history[date];
+    return Array.isArray(list) ? list.length : 0;
+  }
+
+  function heatLevel(count, max) {
+    if (!count) return 0;
+    if (!max || count >= max) return 4;
+    const ratio = count / max;
+    if (ratio >= 0.65) return 3;
+    if (ratio >= 0.35) return 2;
+    return 1;
+  }
+
+  function renderProgressDay() {
+    const head = els.dayDetailHead;
+    const container = els.dayWords;
+    if (!head || !container) return;
+    head.replaceChildren();
+    container.replaceChildren();
+
+    const date = state.progressSelectedDate;
+    if (!date || !String(date).startsWith(String(state.progressMonth || '') + '-')) {
+      const empty = document.createElement('p');
+      empty.className = 'day-empty';
+      empty.textContent = 'Select a day to see the words learned.';
+      container.append(empty);
+      return;
+    }
+
+    const ids = Array.isArray(state.history[date]) ? state.history[date] : [];
+    const dateEl = document.createElement('div');
+    dateEl.className = 'day-detail-date';
+    dateEl.textContent =
+      (date === dateKey() ? 'Today · ' : '') + formatDayTitle(date);
+    const countEl = document.createElement('span');
+    countEl.className = 'day-detail-count';
+    countEl.textContent = plural(ids.length, 'word');
+    head.append(dateEl, countEl);
+
+    if (!ids.length) {
+      const empty = document.createElement('p');
+      empty.className = 'day-empty';
+      empty.textContent = 'No words learned on this day.';
+      container.append(empty);
+      return;
+    }
+
+    let count = 0;
+    for (const id of ids) {
+      const card = state.cardById.get(String(id));
+      if (!card) continue;
+      const chip = document.createElement('span');
+      chip.className = 'day-word';
+      const word = document.createElement('b');
+      word.textContent = card.simplified || card.traditional || card.meaning || '—';
+      const pinyin = document.createElement('small');
+      pinyin.textContent = card.pinyin || '';
+      chip.append(word, pinyin);
+      chip.title = [card.simplified, card.pinyin, card.meaning]
+        .filter(Boolean)
+        .join(' · ');
+      container.append(chip);
+      count++;
+    }
+
+    if (!count) {
+      const empty = document.createElement('p');
+      empty.className = 'day-empty';
+      empty.textContent = 'No words learned on this day.';
+      container.append(empty);
+    }
+  }
+
+  function renderMonthlyProgress() {
+    if (!state.currentDeck) return;
+    const now = new Date();
+    const currentMonth = monthKey(now);
+    if (!state.progressMonth) state.progressMonth = currentMonth;
+    if (state.progressMonth > currentMonth) state.progressMonth = currentMonth;
+
+    const { year, month } = parseMonthKey(state.progressMonth);
+    const first = new Date(year, month, 1, 12);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = dateKey(now);
+    const monthPrefix = state.progressMonth + '-';
+    const dayCounts = {};
+    let total = 0;
+    let activeDays = 0;
+    let maxCount = 0;
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date =
+        year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const count = historyCount(date);
+      dayCounts[date] = count;
+      if (count > 0) {
+        activeDays++;
+        total += count;
+        if (count > maxCount) maxCount = count;
+      }
+    }
+
+    els.monthTitle.textContent = MONTH_NAMES[month] + ' ' + year;
+    els.monthSummary.textContent =
+      total === 0
+        ? 'No words learned'
+        : plural(total, 'word') + ' learned · ' + plural(activeDays, 'active day');
+    els.monthNextBtn.disabled = state.progressMonth >= currentMonth;
+
+    if (!state.progressSelectedDate || !state.progressSelectedDate.startsWith(monthPrefix)) {
+      if (state.progressMonth === currentMonth) {
+        state.progressSelectedDate = today;
+      } else {
+        let latest = null;
+        for (let day = daysInMonth; day >= 1; day--) {
+          const date =
+            year +
+            '-' +
+            String(month + 1).padStart(2, '0') +
+            '-' +
+            String(day).padStart(2, '0');
+          if (dayCounts[date] > 0) {
+            latest = date;
+            break;
+          }
+        }
+        state.progressSelectedDate = latest;
+      }
+    }
+
+    els.monthHeatmap.replaceChildren();
+    const offset = (first.getDay() + 6) % 7;
+    const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+    for (let index = 0; index < totalCells; index++) {
+      const day = index - offset + 1;
+      if (day < 1 || day > daysInMonth) {
+        const blank = document.createElement('span');
+        blank.className = 'heatmap-cell is-empty';
+        blank.setAttribute('aria-hidden', 'true');
+        els.monthHeatmap.append(blank);
+        continue;
+      }
+      const date =
+        year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      const count = dayCounts[date];
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'heatmap-cell is-level-' + heatLevel(count, maxCount);
+      if (date === today) cell.classList.add('is-today');
+      if (date === state.progressSelectedDate) cell.classList.add('is-selected');
+      cell.dataset.date = date;
+      const label = formatDayTitle(date) + ' · ' + plural(count, 'word') + ' learned';
+      cell.title = label;
+      cell.setAttribute('aria-label', label);
+      cell.addEventListener('click', () => {
+        state.progressSelectedDate = date;
+        renderMonthlyProgress();
+      });
+      els.monthHeatmap.append(cell);
+    }
+
+    renderProgressDay();
+  }
+
+  function changeProgressMonth(delta) {
+    const current =
+      state.progressMonth ||
+      monthKey(new Date());
+    const { year, month } = parseMonthKey(current);
+    const targetDate = new Date(year, month + delta, 1, 12);
+    const target = monthKey(targetDate);
+    if (target > monthKey(new Date())) return;
+    state.progressMonth = target;
+    state.progressSelectedDate = null;
+    renderMonthlyProgress();
+  }
+
+  function renderCard() {
+    ensureDailyForToday();
+    if (state.page === 'progress' && (!state.currentDeck || !state.cards.length)) {
+      state.page = 'study';
+    }
+    updateModeUI();
+    updateNavUI();
+    const card = currentCard();
+
+    if (state.page === 'progress') {
+      els.studyPage.classList.add('hidden');
+      els.progressPage.classList.remove('hidden');
+      els.actionDock.classList.add('hidden');
+      els.typingPanel.classList.add('hidden');
+      els.originPanel.classList.add('hidden');
+      updateDailyProgress();
+      document.title = '写字 · Progress · ' + state.currentDeck.name;
+      renderMonthlyProgress();
+      return;
+    }
+    els.progressPage.classList.add('hidden');
+    els.studyPage.classList.remove('hidden');
+
+    if (!state.currentDeck || !state.cards.length) {
+      els.studyArea.classList.add('hidden');
+      els.emptyState.classList.remove('hidden');
+      els.waitState.classList.add('hidden');
+      els.typingPanel.classList.add('hidden');
+      els.originPanel.classList.add('hidden');
+      els.actionDock.classList.add('hidden');
+      els.revealBtn.classList.add('hidden');
+      els.deferRow.classList.add('hidden');
+      els.navRow.classList.add('hidden');
+      els.cardCounter.textContent = 'Today 0 / 0';
+      els.progressBar.style.width = '0%';
+      els.flashcard.classList.remove('listen', 'revealed');
+      pad.setGuide('', false);
+      return;
+    }
+
+    els.emptyState.classList.add('hidden');
+    els.studyArea.classList.remove('hidden');
+
+    // Deck select may be empty before decks load.
+    if (state.currentDeck && els.deckSelect.value !== state.currentDeck.id) {
+      els.deckSelect.value = state.currentDeck.id;
+    }
+
+    const progress = updateDailyProgress();
+    document.title = '写字 · ' + state.currentDeck.name;
+
+    if (!card) {
+      els.flashcard.classList.add('hidden');
+      els.deferRow.classList.add('hidden');
+      els.navRow.classList.add('hidden');
+      els.actionDock.classList.add('hidden');
+      els.revealBtn.classList.add('hidden');
+      els.waitState.classList.remove('hidden');
+      els.typingPanel.classList.add('hidden');
+      els.originPanel.classList.add('hidden');
+      els.flashcard.classList.remove('listen', 'revealed');
+      pad.setGuide('', false);
+      renderWaitState(
+        progress.completedToday,
+        progress.assignedTotal,
+        progress.completedCount
+      );
+      return;
+    }
+
+    els.waitState.classList.add('hidden');
+    els.flashcard.classList.remove('hidden');
+    els.typingPanel.classList.remove('hidden');
+    els.deferRow.classList.remove('hidden');
+    els.navRow.classList.remove('hidden');
+    els.actionDock.classList.remove('hidden');
+    els.revealBtn.classList.remove('hidden');
+
+    const hanziText = card.simplified || card.meaning || '—';
+    els.hanziMain.textContent = hanziText;
+    els.hanziMain.style.fontSize = hanziFontSize(hanziText);
+
+    const trad =
+      card.traditional && card.traditional !== card.simplified ? card.traditional : '';
+    els.hanziTrad.textContent = trad;
+    renderClickableSentence(els.frontSentence, card.sentence || '');
+    updateTypePreview();
+
+    els.pinyin.textContent = card.pinyin || '';
+    els.pos.textContent = card.pos || '';
+    els.meaning.textContent = card.meaning || '';
+
+    const hasSentence = !!(
+      card.sentence ||
+      card.sentencePinyin ||
+      card.sentenceMeaning ||
+      card.sentenceAudio
+    );
+    els.sentenceBlock.classList.toggle('hidden', !hasSentence);
+    renderClickableSentence(els.sentenceZh, card.sentence || '');
+    els.sentencePinyin.textContent = sentencePinyinFor(card);
+    els.sentenceEn.textContent = card.sentenceMeaning || '';
+
+    els.extraFields.replaceChildren();
+    for (const item of card.extra || []) {
+      if (!item || !item.value) continue;
+      const row = document.createElement('div');
+      row.className = 'extra-row';
+      const dt = document.createElement('dt');
+      dt.textContent = item.name || '';
+      const dd = document.createElement('dd');
+      dd.textContent = item.value;
+      row.append(dt, dd);
+      els.extraFields.append(row);
+    }
+
+    updateTypePreview();
+
+    const isListen = state.mode === 'listen';
+    els.flashcard.classList.toggle('listen', isListen);
+    els.flashcard.classList.toggle('revealed', state.revealed);
+    els.frontSentenceRow.classList.toggle(
+      'hidden',
+      isListen || state.revealed || !card.sentence
+    );
+    els.answer.classList.toggle('hidden', !state.revealed);
+    els.listenPrompt.classList.toggle('hidden', !(isListen && !state.revealed));
+    const revealLabel = state.revealed ? 'Hide answer' : 'Show answer';
+    els.revealBtn.setAttribute('aria-pressed', state.revealed ? 'true' : 'false');
+    els.revealBtn.title = revealLabel + ' (Space)';
+    els.revealBtn.setAttribute('aria-label', revealLabel);
+    updateTypedState(state.revealed);
+
+    els.guideToggle.setAttribute('aria-pressed', state.guideVisible ? 'true' : 'false');
+    const guideAllowed = !isListen || state.revealed;
+    pad.setGuide(card.simplified || '', state.guideVisible && guideAllowed);
+  }
+
+  /* ---------- navigation & progress ---------- */
+
+  function saveCompleted() {
+    if (state.currentDeck) {
+      storeSet(progressKey(state.currentDeck.id), Array.from(state.completed));
+    }
+  }
+
+  function saveDaily() {
+    if (state.currentDeck && state.daily) {
+      storeSet(dailyKey(state.currentDeck.id), state.daily);
+    }
+  }
+
+  function normalizeHistory(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const [date, ids] of Object.entries(raw)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Array.isArray(ids)) continue;
+      const seen = new Set();
+      const cleaned = [];
+      for (const value of ids) {
+        const id = String(value);
+        if (!state.cardById.has(id) || seen.has(id)) continue;
+        seen.add(id);
+        cleaned.push(id);
+      }
+      if (cleaned.length) out[date] = cleaned;
+    }
+    return out;
+  }
+
+  function saveHistory() {
+    if (state.currentDeck) {
+      storeSet(historyKey(state.currentDeck.id), state.history);
+    }
+  }
+
+  function recordLearned(id) {
+    const date = dateKey();
+    const list = Array.isArray(state.history[date]) ? state.history[date] : [];
+    if (!list.includes(id)) list.push(id);
+    state.history[date] = list;
+    saveHistory();
+  }
+
+  function navigate(delta) {
+    const card = currentCard();
+    const daily = state.daily;
+    if (!card || !daily) return;
+    const id = String(card.id);
+    const step = delta < 0 ? -1 : 1;
+    const nextId = findOtherReady(id, step, Date.now());
+    if (!nextId) {
+      if (daily.queue.length > 1) {
+        showToast('Other cards are waiting for their timer.');
+      }
+      return;
+    }
+    daily.currentId = nextId;
+    delete daily.due[nextId];
+    state.revealed = false;
+    clearPractice();
+    saveDaily();
+    renderCard();
+    playListenSoon();
+  }
+
+  function completeCurrent() {
+    const card = currentCard();
+    const daily = state.daily;
+    if (!card || !daily) return;
+    const id = String(card.id);
+    const idx = daily.queue.indexOf(id);
+    state.completed.add(id);
+    saveCompleted();
+    recordLearned(id);
+
+    if (idx !== -1) daily.queue.splice(idx, 1);
+    else daily.queue = daily.queue.filter((item) => item !== id);
+    delete daily.due[id];
+    daily.currentId = null;
+    const nextId = firstReadyFrom(idx, Date.now());
+    if (nextId) {
+      daily.currentId = nextId;
+      delete daily.due[nextId];
+    }
+
+    state.revealed = false;
+    clearPractice();
+    saveDaily();
+    renderCard();
+    playListenSoon();
+  }
+
+  function deferCurrent(minutes) {
+    const card = currentCard();
+    const daily = state.daily;
+    if (!card || !daily) return;
+    const id = String(card.id);
+    const idx = daily.queue.indexOf(id);
+    if (idx !== -1) {
+      daily.queue.splice(idx, 1);
+      daily.queue.push(id);
+    }
+    daily.due[id] = Date.now() + minutes * 60000;
+    daily.currentId = null;
+    const nextId = firstReadyFrom(idx, Date.now());
+    if (nextId) {
+      daily.currentId = nextId;
+      delete daily.due[nextId];
+    }
+
+    state.revealed = false;
+    clearPractice();
+    saveDaily();
+    renderCard();
+    playListenSoon();
+    showToast('Scheduled again in ' + minutes + ' min');
+  }
+
+  function toggleReveal(force) {
+    if (!currentCard()) return;
+    state.revealed = force === undefined ? !state.revealed : force;
+    renderCard();
+  }
+
+  function toggleGuide() {
+    state.guideVisible = !state.guideVisible;
+    savePrefs();
+    renderCard();
+  }
+
+  function setMode(mode) {
+    if (mode !== 'study' && mode !== 'listen') return;
+    if (state.mode === mode) return;
+    state.mode = mode;
+    state.revealed = false;
+    savePrefs();
+    clearPractice();
+    renderCard();
+  }
+
+  function changeDailyGoal(raw) {
+    const goal = clampWordsPerDay(raw);
+    prefs.wordsPerDay = goal;
+    if (els.dailyGoalInput) els.dailyGoalInput.value = String(goal);
+    savePrefs();
+    if (!state.currentDeck) return;
+    const previousId = state.daily ? state.daily.currentId : null;
+    ensureDailyForToday();
+    if (state.daily && state.daily.currentId !== previousId) {
+      state.revealed = false;
+      clearPractice();
+    }
+    renderCard();
+  }
+
+  function shuffleDeck() {
+    const daily = state.daily;
+    if (!daily || !daily.queue.length) {
+      showToast('Nothing to shuffle in today’s queue.');
+      return;
+    }
+    const arr = daily.queue.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    daily.queue = arr;
+    daily.currentId = null;
+    const nextId = firstReadyFrom(0, Date.now());
+    if (nextId) {
+      daily.currentId = nextId;
+      delete daily.due[nextId];
+    }
+    state.revealed = false;
+    clearPractice();
+    saveDaily();
+    renderCard();
+    playListenSoon();
+    showToast('Today’s queue shuffled');
+  }
+
+  function resetProgress() {
+    if (!state.currentDeck) return;
+    if (
+      !window.confirm(
+        'Reset all progress for “' +
+          state.currentDeck.name +
+          '”? This clears completed words, today’s queue, and learning history.'
+      )
+    ) {
+      return;
+    }
+    state.completed = new Set();
+    state.history = {};
+    state.daily = buildFreshDaily();
+    resolveCurrentCard();
+    state.revealed = false;
+    clearPractice();
+    saveCompleted();
+    saveHistory();
+    saveDaily();
+    try {
+      localStorage.removeItem(indexKey(state.currentDeck.id));
+    } catch (err) {}
+    renderCard();
+    showToast('Progress reset');
+  }
+
+  /* ---------- decks ---------- */
+
+  function savePrefs() {
+    prefs.mode = state.mode;
+    prefs.guideVisible = state.guideVisible;
+    prefs.wordsPerDay = clampWordsPerDay(prefs.wordsPerDay);
+    if (state.currentDeck) prefs.lastDeckId = state.currentDeck.id;
+    storeSet('hskwriter:prefs', prefs);
+  }
+
+  function loadPrefs() {
+    const saved = storeGet('hskwriter:prefs', {});
+    if (saved && typeof saved === 'object') Object.assign(prefs, saved);
+    prefs.wordsPerDay = clampWordsPerDay(prefs.wordsPerDay);
+    state.mode = prefs.mode === 'listen' ? 'listen' : 'study';
+    state.guideVisible = prefs.guideVisible !== false;
+    if (els.dailyGoalInput) els.dailyGoalInput.value = String(prefs.wordsPerDay);
+  }
+
+  async function repairImportedDeckNames(decks) {
+    if (storeGet('hskwriter:deck-name-repair-v1', false)) return;
+    let changed = false;
+    for (const deck of decks) {
+      if (deck.source !== 'import' || /hsk\s*\d/i.test(deck.name || '')) continue;
+      let cards = [];
+      try {
+        cards = await DeckDB.getCards(deck.id);
+      } catch (err) {
+        continue;
+      }
+      const levels = new Set();
+      for (const card of cards) {
+        for (const tag of card.tags || []) {
+          const match = String(tag).trim().match(/^HSK\s*(\d+(?:\.\d+)?)$/i);
+          if (match) levels.add(match[1]);
+        }
+      }
+      if (levels.size !== 1) continue;
+      const name = 'HSK ' + Array.from(levels)[0];
+      try {
+        await DeckDB.addDeck({ ...deck, name }, cards, null);
+        changed = true;
+      } catch (err) {}
+    }
+    if (changed) return;
+    storeSet('hskwriter:deck-name-repair-v1', true);
+  }
+
+  async function refreshDecks() {
+    await repairImportedDeckNames(await DeckDB.listDecks());
+    storeSet('hskwriter:deck-name-repair-v1', true);
+    state.decks = await DeckDB.listDecks();
+    const select = els.deckSelect;
+    select.replaceChildren();
+    if (!state.decks.length) {
+      const opt = document.createElement('option');
+      opt.textContent = 'No decks';
+      select.append(opt);
+      select.disabled = true;
+    } else {
+      select.disabled = false;
+      for (const deck of state.decks) {
+        const opt = document.createElement('option');
+        opt.value = deck.id;
+        opt.textContent = deck.name;
+        select.append(opt);
+      }
+      if (
+        state.currentDeck &&
+        state.decks.some((d) => d.id === state.currentDeck.id)
+      ) {
+        select.value = state.currentDeck.id;
+      }
+    }
+    renderHelpDeckList();
+  }
+
+  async function loadDeck(deckId) {
+    const meta = state.decks.find((d) => d.id === deckId);
+    if (!meta) return;
+    let cards = [];
+    try {
+      cards = await DeckDB.getCards(deckId);
+    } catch (err) {
+      showToast('Could not load this deck.', { error: true });
+      return;
+    }
+    const knownArr = storeGet(progressKey(deckId), []);
+    state.currentDeck = meta;
+    state.cards = cards;
+    state.cardById = new Map(cards.map((card) => [String(card.id), card]));
+    const completed = new Set();
+    for (const value of Array.isArray(knownArr) ? knownArr : []) {
+      const id = String(value);
+      if (state.cardById.has(id)) completed.add(id);
+    }
+    state.completed = completed;
+    state.history = normalizeHistory(storeGet(historyKey(deckId), {}));
+    state.progressMonth = monthKey(new Date());
+    state.progressSelectedDate = dateKey();
+    state.daily = normalizeStoredDaily(storeGet(dailyKey(deckId), null));
+    state.revealed = false;
+    els.deckSelect.value = deckId;
+    clearPractice();
+    savePrefs();
+    ensureDailyForToday();
+    renderCard();
+    // Make sure the canvas picks up its size after being revealed.
+    requestAnimationFrame(() => pad.resize());
+  }
+
+  async function seedBundledDecks() {
+    if (!storeGet('hskwriter:sample-seeded', false)) {
+      try {
+        const meta = {
+          id: 'jk-sample',
+          name: 'HSK 1 - JK · sample (3 cards)',
+          source: 'bundled',
+          createdAt: Date.now() - 10000,
+          cardCount: window.JK_SAMPLE.length,
+          mediaCount: 0,
+        };
+        const cards = window.JK_SAMPLE.map((c) => ({
+          ...c,
+          id: c.id || 'jk-sample-' + Math.random().toString(36).slice(2),
+          extra: c.extra || [],
+          tags: c.tags || [],
+        }));
+        await DeckDB.addDeck(meta, cards, {});
+        storeSet('hskwriter:sample-seeded', true);
+      } catch (err) {
+        console.error('Could not store the sample deck', err);
+      }
+    }
+
+    if (!storeGet('hskwriter:seeded', false)) {
+      try {
+        showBusy('Preparing the HSK 1 starter deck…');
+        const response = await fetch('decks/hsk1-starter.apkg');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const blob = await response.blob();
+        const file = new File([blob], 'hsk1-starter.apkg', { type: 'application/zip' });
+        const parsed = await ApkgParser.parse(file, {
+          nameOverride: 'HSK 1 · Starter (150 words)',
+        });
+        const meta = {
+          id: 'starter-hsk1',
+          name: parsed.name,
+          source: 'bundled',
+          createdAt: Date.now() - 20000,
+          cardCount: parsed.cards.length,
+          mediaCount: parsed.mediaCount || 0,
+        };
+        await DeckDB.addDeck(meta, parsed.cards, parsed.media || {});
+        storeSet('hskwriter:seeded', true);
+      } catch (err) {
+        console.error('Could not load the starter deck', err);
+        showToast(
+          'Could not load the starter deck. Serve this folder over HTTP and reload.',
+          { error: true, duration: 7000 }
+        );
+      } finally {
+        hideBusy();
+      }
+    }
+  }
+
+  async function importFile(file) {
+    if (importInProgress) return;
+    if (!file || !/\.(apkg|zip)$/i.test(file.name)) {
+      showToast('Please choose an Anki .apkg deck file.', { error: true });
+      return;
+    }
+    importInProgress = true;
+    showBusy('Importing ' + file.name + '…');
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    try {
+      const parsed = await ApkgParser.parse(file);
+      if (!parsed.cards || !parsed.cards.length) throw new Error('No notes were found in this deck.');
+      const id =
+        'deck-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      const meta = {
+        id,
+        name: parsed.name,
+        source: 'import',
+        createdAt: Date.now(),
+        cardCount: parsed.cards.length,
+        mediaCount: parsed.mediaCount || 0,
+      };
+      await DeckDB.addDeck(meta, parsed.cards, parsed.media || {});
+      await refreshDecks();
+      await loadDeck(id);
+      showToast('Imported “' + parsed.name + '” · ' + parsed.cards.length + ' cards');
+    } catch (err) {
+      console.error(err);
+      showToast(
+        'Import failed: ' + (err && err.message ? err.message : String(err)),
+        { error: true, duration: 7000 }
+      );
+    } finally {
+      importInProgress = false;
+      hideBusy();
+    }
+  }
+
+  async function deleteDeck(deck) {
+    if (!window.confirm('Delete “' + deck.name + '” and its progress?')) return;
+    await DeckDB.deleteDeck(deck.id);
+    try {
+      localStorage.removeItem(progressKey(deck.id));
+      localStorage.removeItem(dailyKey(deck.id));
+      localStorage.removeItem(historyKey(deck.id));
+      localStorage.removeItem(indexKey(deck.id));
+    } catch (err) {}
+    for (const [key, url] of Array.from(state.mediaUrlCache.entries())) {
+      if (key.startsWith(deck.id + '::')) {
+        if (url && /^blob:/i.test(url)) {
+          try {
+            URL.revokeObjectURL(url);
+          } catch (err) {}
+        }
+        state.mediaUrlCache.delete(key);
+      }
+    }
+    await refreshDecks();
+    if (state.currentDeck && state.currentDeck.id === deck.id) {
+      if (state.decks.length) {
+        await loadDeck(state.decks[0].id);
+      } else {
+        state.currentDeck = null;
+        state.cards = [];
+        state.cardById = new Map();
+        state.completed = new Set();
+        state.history = {};
+        state.daily = null;
+        state.progressMonth = null;
+        state.progressSelectedDate = null;
+        state.page = 'study';
+        state.revealed = false;
+        storeSet('hskwriter:prefs', {
+          lastDeckId: null,
+          mode: state.mode,
+          guideVisible: state.guideVisible,
+          wordsPerDay: prefs.wordsPerDay,
+        });
+        renderCard();
+      }
+    }
+    renderHelpDeckList();
+    showToast('Deleted “' + deck.name + '”');
+  }
+
+  function renderHelpDeckList() {
+    if (!els.helpDeckList) return;
+    els.helpDeckList.replaceChildren();
+    if (!state.decks.length) {
+      const p = document.createElement('p');
+      p.textContent = 'No decks yet. Import an .apkg to get started.';
+      els.helpDeckList.append(p);
+      return;
+    }
+    for (const deck of state.decks) {
+      const row = document.createElement('div');
+      row.className = 'help-deck-row';
+
+      const info = document.createElement('div');
+      info.className = 'help-deck-info';
+      const name = document.createElement('div');
+      name.className = 'help-deck-name';
+      name.textContent = deck.name;
+      const meta = document.createElement('div');
+      meta.className = 'help-deck-meta';
+      const bits = [deck.cardCount + ' cards'];
+      if (deck.mediaCount) bits.push(deck.mediaCount + ' media');
+      if (deck.createdAt) bits.push('added ' + new Date(deck.createdAt).toLocaleDateString());
+      meta.textContent = bits.join(' · ');
+      info.append(name, meta);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn btn-small';
+      del.textContent = 'Delete';
+      del.addEventListener('click', () => deleteDeck(deck));
+
+      row.append(info, del);
+      els.helpDeckList.append(row);
+    }
+  }
+
+  /* ---------- events ---------- */
+
+  function cacheEls() {
+    els.studyPage = $('studyPage');
+    els.progressPage = $('progressPage');
+    els.navButtons = Array.from(document.querySelectorAll('.nav-link'));
+    els.busy = $('busy');
+    els.busyText = $('busyText');
+    els.deckSelect = $('deckSelect');
+    els.importBtn = $('importBtn');
+    els.helpBtn = $('helpBtn');
+    els.cardCounter = $('cardCounter');
+    els.progressBar = $('progressBar');
+    els.dailyGoalInput = $('dailyGoalInput');
+    els.shuffleBtn = $('shuffleBtn');
+    els.resetBtn = $('resetBtn');
+    els.modeTabs = Array.from(document.querySelectorAll('.mode-tab'));
+    els.progressArea = $('progressArea');
+    els.monthTitle = $('monthTitle');
+    els.monthSummary = $('monthSummary');
+    els.monthPrevBtn = $('monthPrevBtn');
+    els.monthNextBtn = $('monthNextBtn');
+    els.monthHeatmap = $('monthHeatmap');
+    els.dayDetailHead = $('dayDetailHead');
+    els.dayWords = $('dayWords');
+    els.emptyState = $('emptyState');
+    els.emptyImportBtn = $('emptyImportBtn');
+    els.studyArea = $('studyArea');
+    els.waitState = $('waitState');
+    els.waitTitle = $('waitTitle');
+    els.waitText = $('waitText');
+    els.waitNowBtn = $('waitNowBtn');
+    els.flashcard = $('flashcard');
+    els.hanziMain = $('hanziMain');
+    els.hanziTrad = $('hanziTrad');
+    els.frontSentence = $('frontSentence');
+    els.frontSentenceRow = $('frontSentenceRow');
+    els.listenPrompt = $('listenPrompt');
+    els.playFrontBtn = $('playFrontBtn');
+    els.playWordBtn = $('playWordBtn');
+    els.playFrontSentenceBtn = $('playFrontSentenceBtn');
+    els.revealBtn = $('revealBtn');
+    els.answer = $('answer');
+    els.pinyin = $('pinyin');
+    els.pos = $('pos');
+    els.meaning = $('meaning');
+    els.sentenceBlock = $('sentenceBlock');
+    els.sentenceZh = $('sentenceZh');
+    els.sentencePinyin = $('sentencePinyin');
+    els.sentenceEn = $('sentenceEn');
+    els.playSentenceBtn = $('playSentenceBtn');
+    els.extraFields = $('extraFields');
+    els.prevBtn = $('prevBtn');
+    els.completeBtn = $('completeBtn');
+    els.nextBtn = $('nextBtn');
+    els.deferRow = $('deferRow');
+    els.deferButtons = Array.from(document.querySelectorAll('#deferRow [data-minutes]'));
+    els.navRow = $('navRow');
+    els.actionDock = $('actionDock');
+    els.guideToggle = $('guideToggle');
+    els.undoBtn = $('undoBtn');
+    els.clearBtn = $('clearBtn');
+    els.typingPanel = $('typingPanel');
+    els.typeInput = $('typeInput');
+    els.typeClearBtn = $('typeClearBtn');
+    els.originPanel = $('originPanel');
+    els.originList = $('originList');
+    els.typePreview = $('typePreview');
+    els.pad = $('pad');
+    els.dropOverlay = $('dropOverlay');
+    els.fileInput = $('fileInput');
+    els.helpDialog = $('helpDialog');
+    els.helpCloseBtn = $('helpCloseBtn');
+    els.helpDeckList = $('helpDeckList');
+    els.toasts = $('toasts');
+  }
+
+  function bindEvents() {
+    els.importBtn.addEventListener('click', () => {
+      els.fileInput.value = '';
+      els.fileInput.click();
+    });
+    els.emptyImportBtn.addEventListener('click', () => {
+      els.fileInput.value = '';
+      els.fileInput.click();
+    });
+    els.fileInput.addEventListener('change', () => {
+      const file = els.fileInput.files && els.fileInput.files[0];
+      if (file) importFile(file);
+    });
+
+    els.deckSelect.addEventListener('change', () => {
+      loadDeck(els.deckSelect.value);
+    });
+
+    els.modeTabs.forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+    els.navButtons.forEach((btn) => {
+      btn.addEventListener('click', () => setPage(btn.dataset.page));
+    });
+    els.monthPrevBtn.addEventListener('click', () => changeProgressMonth(-1));
+    els.monthNextBtn.addEventListener('click', () => changeProgressMonth(1));
+
+    els.revealBtn.addEventListener('click', () => toggleReveal());
+    els.playWordBtn.addEventListener('click', playWord);
+    els.playFrontBtn.addEventListener('click', playWord);
+    els.playFrontSentenceBtn.addEventListener('click', playSentence);
+    els.playSentenceBtn.addEventListener('click', playSentence);
+    els.prevBtn.addEventListener('click', () => navigate(-1));
+    els.nextBtn.addEventListener('click', () => navigate(1));
+    els.completeBtn.addEventListener('click', completeCurrent);
+    els.deferButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        deferCurrent(Number(btn.dataset.minutes) || 1);
+      });
+    });
+    els.waitNowBtn.addEventListener('click', showWaitingCardNow);
+    els.dailyGoalInput.addEventListener('change', () => {
+      changeDailyGoal(els.dailyGoalInput.value);
+    });
+    els.dailyGoalInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        els.dailyGoalInput.blur();
+      }
+    });
+    els.typeInput.addEventListener('input', () => {
+      updateTypedState(false);
+      updateTypePreview();
+    });
+    els.typeInput.addEventListener('focus', () => updateTypedState(false));
+    els.typeInput.addEventListener('blur', () => updateTypedState(true));
+    els.typeInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        els.typeInput.blur();
+      }
+    });
+    els.shuffleBtn.addEventListener('click', shuffleDeck);
+    els.resetBtn.addEventListener('click', resetProgress);
+    els.guideToggle.addEventListener('click', toggleGuide);
+    els.undoBtn.addEventListener('click', () => pad.undo());
+    els.clearBtn.addEventListener('click', () => pad.clear());
+    els.typeClearBtn.addEventListener('click', clearTyping);
+
+    els.helpBtn.addEventListener('click', () => {
+      renderHelpDeckList();
+      if (typeof els.helpDialog.showModal === 'function') els.helpDialog.showModal();
+      else els.helpDialog.setAttribute('open', '');
+    });
+    els.helpCloseBtn.addEventListener('click', () => {
+      if (typeof els.helpDialog.close === 'function') els.helpDialog.close();
+      else els.helpDialog.removeAttribute('open');
+    });
+    els.helpDialog.addEventListener('click', (event) => {
+      if (event.target === els.helpDialog) {
+        if (typeof els.helpDialog.close === 'function') els.helpDialog.close();
+        else els.helpDialog.removeAttribute('open');
+      }
+    });
+
+    // Drag & drop import
+    const hasFiles = (event) =>
+      event.dataTransfer &&
+      Array.from(event.dataTransfer.types || []).includes('Files');
+    window.addEventListener('dragenter', (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragDepth++;
+      els.dropOverlay.classList.remove('hidden');
+    });
+    window.addEventListener('dragover', (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    });
+    window.addEventListener('dragleave', (event) => {
+      if (!hasFiles(event)) return;
+      if (!event.relatedTarget) dragDepth = 0;
+      else dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) els.dropOverlay.classList.add('hidden');
+    });
+    window.addEventListener('drop', (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragDepth = 0;
+      els.dropOverlay.classList.add('hidden');
+      const files = Array.from((event.dataTransfer && event.dataTransfer.files) || []);
+      const file = files.find((f) => /\.(apkg|zip)$/i.test(f.name)) || files[0];
+      if (file) importFile(file);
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (event) => {
+      if (els.helpDialog.open) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'select' || tag === 'textarea' || (target && target.isContentEditable)) {
+        return;
+      }
+      if (state.page === 'progress') return;
+      switch (event.key) {
+        case ' ':
+          event.preventDefault();
+          toggleReveal();
+          break;
+        case 'ArrowRight':
+          event.preventDefault();
+          navigate(1);
+          break;
+        case 'ArrowLeft':
+          event.preventDefault();
+          navigate(-1);
+          break;
+        case 'a':
+        case 'A':
+          playWord();
+          break;
+        case 's':
+        case 'S':
+          playSentence();
+          break;
+        case 'k':
+        case 'K':
+          completeCurrent();
+          break;
+        case 'l':
+        case 'L':
+          setMode(state.mode === 'listen' ? 'study' : 'listen');
+          break;
+        case 'g':
+        case 'G':
+          toggleGuide();
+          break;
+        case 'u':
+        case 'U':
+          pad.undo();
+          break;
+        case 'c':
+        case 'C':
+          clearPractice();
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  function tick() {
+    if (!state.currentDeck || !state.cards.length) return;
+    if (state.page === 'progress') return;
+    if (!state.daily || state.daily.date !== dateKey()) {
+      if (ensureDailyForToday()) renderCard();
+      return;
+    }
+    if (!currentCard()) {
+      const now = Date.now();
+      const nextId = firstReadyFrom(0, now);
+      if (nextId) {
+        state.daily.currentId = nextId;
+        delete state.daily.due[nextId];
+        state.revealed = false;
+        clearPractice();
+        saveDaily();
+        renderCard();
+        playListenSoon();
+      } else {
+        updateWaitCountdown();
+      }
+    }
+  }
+
+  function initPad() {
+    pad = createPad(els.pad);
+    const wrap = els.pad.parentElement;
+    if (typeof ResizeObserver !== 'undefined' && wrap) {
+      const observer = new ResizeObserver(() => pad.resize());
+      observer.observe(wrap);
+    }
+    window.addEventListener('resize', () => pad.resize());
+    requestAnimationFrame(() => pad.resize());
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      try {
+        window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+      } catch (err) {}
+    }
+  }
+
+  async function init() {
+    cacheEls();
+    loadPrefs();
+    initPad();
+    bindEvents();
+    setInterval(tick, 500);
+
+    await seedBundledDecks();
+    await refreshDecks();
+
+    if (state.decks.length) {
+      const saved = prefs.lastDeckId
+        ? state.decks.find((d) => d.id === prefs.lastDeckId)
+        : null;
+      await loadDeck((saved || state.decks[0]).id);
+    } else {
+      renderCard();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

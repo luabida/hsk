@@ -1,0 +1,14 @@
+{
+  "name": "hsk-writer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chinese writing and listening practice site",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "start": "node scripts/dev-server.mjs",
+    "serve": "node scripts/dev-server.mjs --no-live-reload"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

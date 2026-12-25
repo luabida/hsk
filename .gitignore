@@ -11,6 +11,11 @@ build/
 *.log
 npm-debug.log*
 
+# Decks are user-provided and not bundled
+*.apkg
+*.apkg.*
+decks/
+
 # Editor and OS files
 .DS_Store
 Thumbs.db

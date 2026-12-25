@@ -89,10 +89,10 @@ The Origin and Dictionary details render three decomposition views: **Breakdown*
 
 ## Using the app
 
-- The first launch seeds the bundled HSK 1 starter deck and a small `HSK 1 - JK` sample deck.
+- No practice decks are bundled. The **Dictionary** works without a deck; **Practice** and **Progress** require importing an Anki `.apkg` deck you have the right to use.
 - Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details and clickable components.
 - Import any Anki `.apkg` deck with **Import .apkg** or by dropping the file onto the page.
-- Decks, progress, daily history, and imported media stay in the browser (IndexedDB and localStorage).
+- Imported decks, progress, daily history, and media stay in the browser (IndexedDB and localStorage).
 - Every Chinese ideogram in the study prompt, sentence, typing preview, and Origin card is linked to the graph. Linked elements use the `.hanzi-link` class with `data-hanzi`, `data-hanzi-known`, and `data-hanzi-rank` attributes and route clicks through `showCharDetails`.
 - The Origin card lists the selected character's breakdown tree, primitive components with meanings, and graphical strokes; components without dictionary data show `N/A` and remain clickable.
 - The Dictionary page includes 14,748 entries from the combined graph, CC-CEDICT, and etymology datasets; results prioritize exact Hanzi, pinyin syllables, and whole English words, and the detail panel reuses the Origin card.

@@ -397,7 +397,6 @@
     const s = String(ref).trim();
     if (!s) return null;
     if (/^(https?:|data:|blob:)/i.test(s)) return s;
-    if (s.startsWith('assets/')) return s;
 
     const deckId = state.currentDeck.id;
     const cacheKey = deckId + '::' + s;
@@ -2552,62 +2551,6 @@
     requestAnimationFrame(() => pad.resize());
   }
 
-  async function seedBundledDecks() {
-    if (!storeGet('hskwriter:sample-seeded', false)) {
-      try {
-        const meta = {
-          id: 'jk-sample',
-          name: 'HSK 1 - JK · sample (3 cards)',
-          source: 'bundled',
-          createdAt: Date.now() - 10000,
-          cardCount: window.JK_SAMPLE.length,
-          mediaCount: 0,
-        };
-        const cards = window.JK_SAMPLE.map((c) => ({
-          ...c,
-          id: c.id || 'jk-sample-' + Math.random().toString(36).slice(2),
-          extra: c.extra || [],
-          tags: c.tags || [],
-        }));
-        await DeckDB.addDeck(meta, cards, {});
-        storeSet('hskwriter:sample-seeded', true);
-      } catch (err) {
-        console.error('Could not store the sample deck', err);
-      }
-    }
-
-    if (!storeGet('hskwriter:seeded', false)) {
-      try {
-        showBusy('Preparing the HSK 1 starter deck…');
-        const response = await fetch('decks/hsk1-starter.apkg');
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const blob = await response.blob();
-        const file = new File([blob], 'hsk1-starter.apkg', { type: 'application/zip' });
-        const parsed = await ApkgParser.parse(file, {
-          nameOverride: 'HSK 1 · Starter (150 words)',
-        });
-        const meta = {
-          id: 'starter-hsk1',
-          name: parsed.name,
-          source: 'bundled',
-          createdAt: Date.now() - 20000,
-          cardCount: parsed.cards.length,
-          mediaCount: parsed.mediaCount || 0,
-        };
-        await DeckDB.addDeck(meta, parsed.cards, parsed.media || {});
-        storeSet('hskwriter:seeded', true);
-      } catch (err) {
-        console.error('Could not load the starter deck', err);
-        showToast(
-          'Could not load the starter deck. Serve this folder over HTTP and reload.',
-          { error: true, duration: 7000 }
-        );
-      } finally {
-        hideBusy();
-      }
-    }
-  }
-
   async function importFile(file) {
     if (importInProgress) return;
     if (!file || !/\.(apkg|zip)$/i.test(file.name)) {
@@ -3067,7 +3010,6 @@
     bindEvents();
     setInterval(tick, 500);
 
-    await seedBundledDecks();
     await refreshDecks();
 
     if (state.decks.length) {

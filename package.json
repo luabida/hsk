@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
     "start": "node scripts/dev-server.mjs",
-    "serve": "node scripts/dev-server.mjs --no-live-reload"
+    "serve": "node scripts/dev-server.mjs --no-live-reload",
+    "test": "node tests/hanzi-graph.test.js && node tests/hanzi-decomposition.test.js"
   },
   "engines": {
     "node": ">=18"

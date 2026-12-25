@@ -7,6 +7,10 @@
   let importInProgress = false;
   let dragDepth = 0;
   let voices = [];
+  let dictionaryIndex = null;
+
+  const DICTIONARY_RESULTS_LIMIT = 120;
+  const DICTIONARY_DEFAULT_LIMIT = 60;
 
   const state = {
     decks: [],
@@ -21,6 +25,8 @@
     page: 'study',
     revealed: false,
     selectedChar: null,
+    dictionaryQuery: '',
+    dictionarySelected: null,
     mode: 'study',
     guideVisible: true,
     currentAudio: null,
@@ -808,7 +814,7 @@
   }
 
   function setPage(page) {
-    if (page !== 'study' && page !== 'progress') return;
+    if (page !== 'study' && page !== 'progress' && page !== 'dictionary') return;
     if (page === 'progress' && (!state.currentDeck || !state.cards.length)) return;
     if (state.page === page) return;
     state.page = page;
@@ -850,7 +856,7 @@
     state.selectedChar = null;
     if (els.originPanel) els.originPanel.classList.add('hidden');
     if (els.originList) els.originList.replaceChildren();
-    for (const btn of document.querySelectorAll('.sentence-char.is-active')) {
+    for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
     }
   }
@@ -880,7 +886,32 @@
     }
   }
 
-  function renderClickableSentence(container, text) {
+  function linkIdeogram(element, char) {
+    element.classList.add('hanzi-link');
+    element.dataset.hanzi = char;
+    element.dataset.char = char;
+    const graph = window.HanziGraph;
+    const known = !!(graph && graph.has(char));
+    element.dataset.hanziKnown = known ? 'true' : 'false';
+    if (known) element.dataset.hanziRank = String(graph.rankOf(char));
+    return element;
+  }
+
+  function createIdeogramLink(char, className) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hanzi-link';
+    if (className) button.classList.add(className);
+    button.textContent = char;
+    button.title = 'Show details for ' + char;
+    button.setAttribute('aria-label', 'Show details for ' + char);
+    linkIdeogram(button, char);
+    if (state.selectedChar === char) button.classList.add('is-active');
+    button.addEventListener('click', () => showCharDetails(char, button));
+    return button;
+  }
+
+  function renderHanziLinks(container, text, className) {
     if (!container) return;
     container.replaceChildren();
     for (const char of Array.from(String(text || ''))) {
@@ -888,17 +919,12 @@
         container.append(document.createTextNode(char));
         continue;
       }
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'sentence-char';
-      button.textContent = char;
-      button.dataset.char = char;
-      button.title = 'Show details for ' + char;
-      button.setAttribute('aria-label', 'Show details for ' + char);
-      if (state.selectedChar === char) button.classList.add('is-active');
-      button.addEventListener('click', () => showCharDetails(char, button));
-      container.append(button);
+      container.append(createIdeogramLink(char, className));
     }
+  }
+
+  function renderClickableSentence(container, text) {
+    renderHanziLinks(container, text, 'sentence-char');
   }
 
   function updateTypePreview() {
@@ -908,14 +934,289 @@
     els.typePreview.classList.toggle('hidden', !text.trim());
   }
 
-  function createOriginEntry(char, details) {
+  function getPrimitiveBreakdown(char) {
+    const graph = window.HanziGraph;
+    if (!graph || !graph.has(char)) return [];
+    const components = graph.componentsOf(char, 'primitive') || [];
+    if (!components.length) return [];
+    if (components.length === 1 && components[0] === char) return [];
+    return components.map((component) => {
+      const details = getCharDetails(component);
+      return {
+        char: component,
+        pinyin: details.pinyin,
+        definition: details.definition,
+      };
+    });
+  }
+
+  function compactComponentMeaning(definition) {
+    let text = String(definition || '')
+      .replace(/["“”]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!text) return '';
+    text = text.replace(/^([^,;]+?)\s+radical\b.*$/i, '$1').trim();
+    const first = text.split(/;\s*/)[0].trim();
+    return first.length > 42 ? first.slice(0, 39).trim() + '…' : first;
+  }
+
+  function createDecompBadge(text, className, title) {
+    const badge = document.createElement('span');
+    badge.className = 'dtree-badge ' + className;
+    badge.textContent = text;
+    badge.title = title;
+    badge.setAttribute('aria-label', title);
+    return badge;
+  }
+
+  function createDecompTreeNode(node, isRoot, context) {
+    const char = Array.isArray(node) ? String(node[0] || '') : '';
+    const children = Array.isArray(node) ? node.slice(1) : [];
+    const wrap = document.createElement('div');
+    wrap.className = 'dtree-node';
+    let box;
+
+    if (!char) {
+      box = document.createElement('span');
+      box.className = 'dtree-box dtree-box-gap';
+      box.textContent = '?';
+      box.title = 'Unencoded component';
+    } else {
+      box = document.createElement(isRoot ? 'span' : 'button');
+      if (!isRoot) box.type = 'button';
+      box.className =
+        'dtree-box ' + (isRoot ? 'dtree-box-root' : 'dtree-box-link');
+      const glyph = document.createElement('span');
+      glyph.className = 'dtree-box-char';
+      glyph.textContent = char;
+      box.append(glyph);
+      linkIdeogram(box, char);
+      if (!isRoot && context.selectedChar === char) {
+        box.classList.add('is-active');
+      }
+
+      const badges = document.createElement('span');
+      badges.className = 'dtree-badges';
+      if (context.radical && context.radical.glyph === char) {
+        const title =
+          'Radical ' +
+          context.radical.number +
+          ': ' +
+          char +
+          ' (' +
+          context.radical.meaning +
+          ')';
+        badges.append(
+          createDecompBadge('R', 'dtree-badge-radical', title)
+        );
+      }
+      const phonetic = context.phonetics && context.phonetics[char];
+      if (phonetic) {
+        const exact = phonetic[1] === 1;
+        const title =
+          (exact ? 'Sound match' : 'Partial sound match') +
+          ': ' +
+          char +
+          (phonetic[0] ? ' ' + phonetic[0] : '');
+        badges.append(
+          createDecompBadge(
+            'P',
+            'dtree-badge-phonetic' + (exact ? '' : ' dtree-badge-partial'),
+            title
+          )
+        );
+      }
+      if (badges.childElementCount) box.append(badges);
+
+      if (!isRoot) {
+        box.title = 'Show details for ' + char;
+        box.setAttribute('aria-label', 'Show details for ' + char);
+        box.addEventListener('click', () => context.onSelect(char, box));
+      }
+    }
+
+    wrap.append(box);
+    if (children.length) {
+      const list = document.createElement('div');
+      list.className = 'dtree-children';
+      for (const child of children) {
+        const item = document.createElement('div');
+        item.className = 'dtree-child';
+        item.append(createDecompTreeNode(child, false, context));
+        list.append(item);
+      }
+      wrap.append(list);
+    }
+    return wrap;
+  }
+
+  function createDecompRow(level, label, content) {
+    const row = document.createElement('div');
+    row.className = 'decomp-row';
+    const head = document.createElement('div');
+    head.className = 'decomp-title';
+    const number = document.createElement('span');
+    number.className = 'decomp-level';
+    number.textContent = String(level);
+    const text = document.createElement('span');
+    text.className = 'decomp-label';
+    text.textContent = label;
+    head.append(number, text);
+    row.append(head, content);
+    return row;
+  }
+
+  function createDecompTile(row, context) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'decomp-tile decomp-tile-link';
+    const glyph = document.createElement('span');
+    glyph.className = 'decomp-tile-char';
+    glyph.textContent = row.char;
+    const meaningText = compactComponentMeaning(row.definition) || 'N/A';
+    const meaning = document.createElement('span');
+    meaning.className =
+      'decomp-tile-meaning' +
+      (meaningText === 'N/A' ? ' decomp-tile-meaning-na' : '');
+    meaning.textContent = meaningText;
+    button.append(glyph, meaning);
+    linkIdeogram(button, row.char);
+    if (context.selectedChar === row.char) button.classList.add('is-active');
+    button.title =
+      [row.char, row.pinyin, row.definition].filter(Boolean).join(' · ') ||
+      'Show details for ' + row.char;
+    button.setAttribute(
+      'aria-label',
+      'Show details for ' +
+        row.char +
+        (row.pinyin ? ' (' + row.pinyin + ')' : '') +
+        ': ' +
+        meaningText
+    );
+    button.addEventListener('click', () => context.onSelect(row.char, button));
+    return button;
+  }
+
+  function createGraphicalTile(stroke) {
+    const tile = document.createElement('span');
+    tile.className = 'decomp-tile decomp-tile-static';
+    const glyph = document.createElement('span');
+    glyph.className = 'decomp-tile-char';
+    glyph.textContent = stroke;
+    tile.append(glyph);
+    tile.title = stroke;
+    return tile;
+  }
+
+  function createDecompositionSection(char, selection) {
+    const decomposition =
+      window.HanziDecomposition && window.HanziDecomposition.get
+        ? window.HanziDecomposition.get(char)
+        : null;
+    const breakdown = getPrimitiveBreakdown(char);
+    if (!decomposition && !breakdown.length) return null;
+
+    const activeChar = selection ? selection.selectedChar : state.selectedChar;
+    const onSelect = selection && selection.onSelect ? selection.onSelect : showCharDetails;
+    const context = {
+      selectedChar: activeChar,
+      onSelect,
+      radical: decomposition ? decomposition.radical : null,
+      phonetics: decomposition ? decomposition.phonetics : null,
+    };
+    const section = document.createElement('div');
+    section.className = 'decomp-section';
+
+    if (decomposition && Array.isArray(decomposition.tree)) {
+      const treeWrap = document.createElement('div');
+      treeWrap.className = 'dtree-wrap';
+      const tree = document.createElement('div');
+      tree.className = 'dtree';
+      tree.append(createDecompTreeNode(decomposition.tree, true, context));
+      treeWrap.append(tree);
+
+      const legend = document.createElement('div');
+      legend.className = 'dtree-legend';
+      const radicalItem = document.createElement('span');
+      radicalItem.className = 'dtree-legend-item';
+      radicalItem.append(
+        createDecompBadge('R', 'dtree-badge-radical', 'Radical'),
+        document.createTextNode('Radical')
+      );
+      const phoneticItem = document.createElement('span');
+      phoneticItem.className = 'dtree-legend-item';
+      phoneticItem.append(
+        createDecompBadge(
+          'P',
+          'dtree-badge-phonetic dtree-badge-partial',
+          'Partial sound match'
+        ),
+        document.createTextNode('Partial sound match')
+      );
+      legend.append(radicalItem, phoneticItem);
+      treeWrap.append(legend);
+      section.append(createDecompRow(1, 'Breakdown', treeWrap));
+    }
+
+    if (breakdown.length) {
+      const box = document.createElement('div');
+      box.className = 'decomp-box';
+      const source = document.createElement('span');
+      source.className = 'decomp-source';
+      source.textContent = char;
+      const arrow = document.createElement('span');
+      arrow.className = 'decomp-arrow';
+      arrow.textContent = '→';
+      const components = document.createElement('div');
+      components.className = 'decomp-components';
+      for (const row of breakdown) {
+        components.append(createDecompTile(row, context));
+      }
+      box.append(source, arrow, components);
+      section.append(createDecompRow(2, 'Components', box));
+    }
+
+    if (
+      decomposition &&
+      decomposition.graphical.length &&
+      (decomposition.graphical.length > 1 || decomposition.graphical[0] !== char)
+    ) {
+      const box = document.createElement('div');
+      box.className = 'decomp-box';
+      const source = document.createElement('span');
+      source.className = 'decomp-source';
+      source.textContent = char;
+      const arrow = document.createElement('span');
+      arrow.className = 'decomp-arrow';
+      arrow.textContent = '→';
+      const components = document.createElement('div');
+      components.className = 'decomp-components';
+      for (const stroke of decomposition.graphical) {
+        components.append(createGraphicalTile(stroke));
+      }
+      box.append(source, arrow, components);
+      section.append(createDecompRow(3, 'Graphical', box));
+    }
+
+    return section.childElementCount ? section : null;
+  }
+
+  function createOriginEntry(char, details, selection) {
+    const activeChar = selection ? selection.selectedChar : state.selectedChar;
+    const onSelect = selection && selection.onSelect ? selection.onSelect : showCharDetails;
     const entry = document.createElement('div');
     entry.className = 'origin-entry';
 
-    const badge = document.createElement('span');
+    const badge = document.createElement('button');
+    badge.type = 'button';
     badge.className = 'origin-char';
     badge.textContent = char;
-    badge.setAttribute('aria-hidden', 'true');
+    badge.title = 'Show details for ' + char;
+    badge.setAttribute('aria-label', 'Show details for ' + char);
+    linkIdeogram(badge, char);
+    if (activeChar === char) badge.classList.add('is-active');
+    badge.addEventListener('click', () => onSelect(char, badge));
 
     const body = document.createElement('div');
     body.className = 'origin-body';
@@ -945,6 +1246,9 @@
       body.append(p);
     }
 
+    const decomposition = createDecompositionSection(char, selection);
+    if (decomposition) body.append(decomposition);
+
     const chips = [];
     for (const component of details.components) {
       if (!Array.isArray(component) || component.length < 2) continue;
@@ -958,18 +1262,24 @@
       const detail = String(component[2] || '');
       const note = String(component[3] || '');
 
-      const chip = document.createElement('span');
+      const chip = document.createElement('button');
+      chip.type = 'button';
       chip.className = 'origin-chip is-' + type;
       const glyph = document.createElement('b');
       glyph.textContent = compChar;
       const text = document.createElement('span');
       text.textContent = label + (detail ? ' · ' + detail : '');
       chip.append(glyph, text);
+      linkIdeogram(chip, compChar);
+      if (activeChar === compChar) chip.classList.add('is-active');
       chip.setAttribute(
         'aria-label',
         [compChar, label, detail, note].filter(Boolean).join(', ')
       );
-      if (note) chip.title = [label, detail, note].filter(Boolean).join('\n');
+      chip.title = note
+        ? [label, detail, note].filter(Boolean).join('\n')
+        : 'Show details for ' + compChar;
+      chip.addEventListener('click', () => onSelect(compChar, chip));
       chips.push(chip);
     }
 
@@ -1040,9 +1350,21 @@
     return { pinyin, definition, notes, components };
   }
 
+  function hasCharacterContent(char, details) {
+    return !!(
+      details.pinyin ||
+      details.definition ||
+      details.notes ||
+      details.components.length ||
+      (window.HanziDecomposition &&
+        window.HanziDecomposition.has &&
+        window.HanziDecomposition.has(char))
+    );
+  }
+
   function showCharDetails(char, sourceButton) {
     state.selectedChar = char;
-    for (const btn of document.querySelectorAll('.sentence-char.is-active')) {
+    for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
     }
     if (sourceButton) sourceButton.classList.add('is-active');
@@ -1050,7 +1372,7 @@
     if (!els.originPanel || !els.originList) return;
     els.originList.replaceChildren();
     const details = getCharDetails(char);
-    if (details.pinyin || details.definition || details.notes || details.components.length) {
+    if (hasCharacterContent(char, details)) {
       els.originList.append(createOriginEntry(char, details));
     } else {
       const empty = document.createElement('p');
@@ -1059,6 +1381,402 @@
       els.originList.append(empty);
     }
     els.originPanel.classList.remove('hidden');
+  }
+
+  function normalizeDictionaryText(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/[üǖǘǚǜ]/g, 'v')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[’']/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function getDictionaryIndex() {
+    if (dictionaryIndex) return dictionaryIndex;
+    const graph = window.HanziGraph;
+    const graphChars = graph ? graph.characters : [];
+    const graphSet = new Set(graphChars);
+    const meanings = window.HANZI_MEANINGS || {};
+    const etymology = window.HANZI_ETYMOLOGY || {};
+    const characters = new Set(graphChars);
+    for (const char of Object.keys(meanings)) characters.add(char);
+    for (const char of Object.keys(etymology)) characters.add(char);
+
+    const entries = [];
+    const byChar = new Map();
+    let graphCount = 0;
+    for (const char of characters) {
+      if (Array.from(char).length !== 1 || !HAN_RE.test(char)) continue;
+      const dict = Array.isArray(meanings[char]) ? meanings[char] : [];
+      const etym = Array.isArray(etymology[char]) ? etymology[char] : null;
+      const pinyinParts = [];
+      const definitionParts = [];
+      let firstPinyin = '';
+      let firstDefinition = '';
+      for (const row of dict) {
+        if (!Array.isArray(row)) continue;
+        const pinyin = String(row[0] || '');
+        const definition = String(row[1] || '');
+        if (!firstPinyin && pinyin) firstPinyin = pinyin;
+        if (!firstDefinition && definition) firstDefinition = definition;
+        if (pinyin) pinyinParts.push(pinyin);
+        if (definition) definitionParts.push(definition);
+      }
+      if (etym) {
+        if (etym[3]) pinyinParts.push(String(etym[3]));
+        if (etym[2]) definitionParts.push(String(etym[2]));
+      }
+      const hasGraph = graphSet.has(char);
+      if (hasGraph) graphCount++;
+      const pinyinTokens = new Set();
+      for (const part of pinyinParts) {
+        const normalized = normalizeDictionaryText(part);
+        for (const token of normalized.split(/[^a-zv]+/)) {
+          if (token) pinyinTokens.add(token);
+        }
+      }
+      const definitionText = Array.from(new Set(definitionParts)).join(' | ');
+      const entry = {
+        char,
+        rank: hasGraph ? graph.rankOf(char) : null,
+        pinyin: String((etym && etym[3]) || firstPinyin || ''),
+        definition: String((etym && etym[2]) || firstDefinition || ''),
+        pinyinTokens: Array.from(pinyinTokens),
+        pinyinNormalized: normalizeDictionaryText(
+          Array.from(new Set(pinyinParts)).join(' ')
+        ).replace(/\s+/g, ''),
+        definitionWords:
+          ' ' +
+          normalizeDictionaryText(definitionText)
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim() +
+          ' ',
+        order: entries.length,
+      };
+      entries.push(entry);
+      byChar.set(char, entry);
+    }
+    entries.sort((a, b) => {
+      const aRank = a.rank == null ? Infinity : a.rank;
+      const bRank = b.rank == null ? Infinity : b.rank;
+      if (aRank !== bRank) return aRank - bRank;
+      return a.order - b.order;
+    });
+    dictionaryIndex = { entries, byChar, total: entries.length, graphCount };
+    return dictionaryIndex;
+  }
+
+  function searchDictionary(query) {
+    const index = getDictionaryIndex();
+    const raw = String(query == null ? '' : query).trim();
+    if (!raw) {
+      return {
+        entries: index.entries.slice(0, DICTIONARY_DEFAULT_LIMIT),
+        total: index.entries.length,
+        defaultList: true,
+      };
+    }
+
+    const matches = [];
+    if (HAN_RE.test(raw)) {
+      const queryChars = Array.from(raw);
+      for (const entry of index.entries) {
+        let score = 0;
+        if (entry.char === raw) score = 1000;
+        else if (queryChars.length > 1) {
+          const position = queryChars.indexOf(entry.char);
+          if (position !== -1) score = 600 - Math.min(position, 100);
+        }
+        if (score) matches.push({ entry, score });
+      }
+    } else {
+      const normalized = normalizeDictionaryText(raw);
+      const compact = normalized.replace(/\s+/g, '');
+      const tokens = normalized.split(/\s+/).filter(Boolean);
+      for (const entry of index.entries) {
+        let score = 0;
+        if (compact) {
+          if (entry.pinyinTokens.includes(compact)) {
+            score = Math.max(score, 850);
+          } else if (entry.pinyinNormalized === compact) {
+            score = Math.max(score, 800);
+          } else if (entry.pinyinNormalized.startsWith(compact)) {
+            score = Math.max(score, 650);
+          } else if (entry.pinyinNormalized.includes(compact)) {
+            score = Math.max(score, 450);
+          }
+        }
+        if (tokens.length) {
+          const allTokens = tokens.every((token) =>
+            entry.definitionWords.includes(' ' + token + ' ')
+          );
+          if (allTokens) {
+            const phrase =
+              normalized &&
+              entry.definitionWords.includes(' ' + normalized + ' ');
+            score = Math.max(score, phrase ? 300 : 200);
+          }
+        }
+        if (score) matches.push({ entry, score });
+      }
+    }
+
+    matches.sort((a, b) => {
+      if (a.score !== b.score) return b.score - a.score;
+      const aRank = a.entry.rank == null ? Infinity : a.entry.rank;
+      const bRank = b.entry.rank == null ? Infinity : b.entry.rank;
+      if (aRank !== bRank) return aRank - bRank;
+      return a.entry.order - b.entry.order;
+    });
+    return {
+      entries: matches.slice(0, DICTIONARY_RESULTS_LIMIT).map((match) => match.entry),
+      total: matches.length,
+      defaultList: false,
+    };
+  }
+
+  function renderDictionaryResults(result) {
+    const container = els.dictionaryResults;
+    if (!container) return;
+    if (els.dictionaryResultsTitle) {
+      els.dictionaryResultsTitle.textContent = result.defaultList
+        ? 'Common characters'
+        : 'Search results';
+    }
+    if (els.dictionaryResultsMeta) {
+      if (!result.total) {
+        els.dictionaryResultsMeta.textContent = 'No matches';
+      } else if (result.defaultList) {
+        els.dictionaryResultsMeta.textContent =
+          'Top ' + result.entries.length + ' by frequency';
+      } else if (result.total > result.entries.length) {
+        els.dictionaryResultsMeta.textContent =
+          'Showing ' +
+          result.entries.length +
+          ' of ' +
+          result.total.toLocaleString('en-US');
+      } else {
+        els.dictionaryResultsMeta.textContent =
+          result.total === 1
+            ? '1 match'
+            : result.total.toLocaleString('en-US') + ' matches';
+      }
+    }
+
+    container.replaceChildren();
+    if (!result.entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent =
+        'No characters found. Try a Hanzi, pinyin, or English word.';
+      container.append(empty);
+      return;
+    }
+
+    for (const entry of result.entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'dictionary-result';
+      button.setAttribute('role', 'option');
+      const active = state.dictionarySelected === entry.char;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.dataset.hanzi = entry.char;
+
+      const glyph = document.createElement('span');
+      glyph.className = 'dictionary-result-char';
+      glyph.textContent = entry.char;
+      const body = document.createElement('span');
+      body.className = 'dictionary-result-body';
+      const pinyin = document.createElement('span');
+      pinyin.className = 'dictionary-result-pinyin';
+      pinyin.textContent = entry.pinyin || '—';
+      const definition = document.createElement('span');
+      definition.className = 'dictionary-result-meaning';
+      definition.textContent = entry.definition || 'No definition';
+      body.append(pinyin, definition);
+      button.append(glyph, body);
+      button.title = [entry.char, entry.pinyin, entry.definition]
+        .filter(Boolean)
+        .join(' · ');
+      button.addEventListener('click', () =>
+        showDictionaryEntry(entry.char, { scroll: true })
+      );
+      container.append(button);
+    }
+  }
+
+  function updateDictionaryResultSelection() {
+    if (!els.dictionaryResults) return;
+    for (const button of els.dictionaryResults.querySelectorAll('.dictionary-result')) {
+      const active = button.dataset.hanzi === state.dictionarySelected;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+  }
+
+  function renderDictionaryWords() {
+    const panel = els.dictionaryWordsPanel;
+    const container = els.dictionaryWords;
+    if (!panel || !container) return;
+    const char = state.dictionarySelected;
+    if (!char) {
+      panel.classList.add('hidden');
+      container.replaceChildren();
+      if (els.dictionaryWordsTitle) els.dictionaryWordsTitle.textContent = 'Words';
+      if (els.dictionaryWordsMeta) els.dictionaryWordsMeta.textContent = '';
+      return;
+    }
+
+    const graph = window.HanziGraph;
+    let words = [];
+    if (graph && graph.has(char)) {
+      words = graph.charactersWithComponent(char, {
+        recursive: true,
+        includeSelf: true,
+      });
+    }
+    if (!words.length) words = [char];
+
+    panel.classList.remove('hidden');
+    if (els.dictionaryWordsTitle) {
+      els.dictionaryWordsTitle.textContent = 'Words containing ' + char;
+    }
+    if (els.dictionaryWordsMeta) {
+      els.dictionaryWordsMeta.textContent = plural(words.length, 'word');
+    }
+    container.replaceChildren();
+
+    const index = getDictionaryIndex();
+    const fragment = document.createDocumentFragment();
+    for (const word of words) {
+      const entry = index.byChar.get(word);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'word-tile';
+      button.dataset.hanzi = word;
+      button.setAttribute('role', 'option');
+      const active = word === char;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      const glyph = document.createElement('b');
+      glyph.textContent = word;
+      const pinyin = document.createElement('span');
+      pinyin.textContent = entry && entry.pinyin ? entry.pinyin.split(';')[0].trim() : '';
+      button.append(glyph, pinyin);
+      const label = [word, entry && entry.pinyin, entry && entry.definition]
+        .filter(Boolean)
+        .join(' · ');
+      button.title = label || word;
+      button.setAttribute(
+        'aria-label',
+        'Show details for ' + (label || word)
+      );
+      button.addEventListener('click', () => showDictionaryEntry(word));
+      fragment.append(button);
+    }
+    container.append(fragment);
+  }
+
+  function renderDictionaryDetail() {
+    const container = els.dictionaryDetail;
+    if (!container) return;
+    container.replaceChildren();
+    const char = state.dictionarySelected;
+    if (!char) {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent =
+        'Search for a character or choose one from the list to see its meanings, origin, and primitive components.';
+      container.append(empty);
+      return;
+    }
+
+    const details = getCharDetails(char);
+    if (hasCharacterContent(char, details)) {
+      container.append(
+        createOriginEntry(char, details, {
+          selectedChar: state.dictionarySelected,
+          onSelect: showDictionaryEntry,
+        })
+      );
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'dictionary-empty';
+      empty.textContent = 'No meaning or origin found for this character.';
+      container.append(empty);
+    }
+  }
+
+  function showDictionaryEntry(char, options) {
+    const settings = options || {};
+    state.dictionarySelected = char;
+    if (els.dictionaryPage) {
+      els.dictionaryPage.classList.add('has-dictionary-selection');
+    }
+    renderDictionaryDetail();
+    renderDictionaryWords();
+    updateDictionaryResultSelection();
+    if (
+      settings.scroll &&
+      els.dictionaryDetailPanel &&
+      window.matchMedia &&
+      window.matchMedia('(max-width: 900px)').matches
+    ) {
+      els.dictionaryDetailPanel.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  }
+
+  function updateDictionaryQuery(query) {
+    state.dictionaryQuery = String(query || '');
+    if (els.dictionaryClearBtn) {
+      els.dictionaryClearBtn.classList.toggle('hidden', !state.dictionaryQuery);
+    }
+    renderDictionaryResults(searchDictionary(state.dictionaryQuery));
+  }
+
+  function clearDictionarySearch() {
+    state.dictionaryQuery = '';
+    if (els.dictionarySearch) {
+      els.dictionarySearch.value = '';
+      els.dictionarySearch.focus();
+    }
+    if (els.dictionaryClearBtn) els.dictionaryClearBtn.classList.add('hidden');
+    renderDictionaryResults(searchDictionary(''));
+  }
+
+  function renderDictionaryPage() {
+    if (!els.dictionaryPage) return;
+    const index = getDictionaryIndex();
+    if (els.dictionaryStats) {
+      els.dictionaryStats.textContent =
+        index.total.toLocaleString('en-US') +
+        ' entries · ' +
+        index.graphCount.toLocaleString('en-US') +
+        ' with components';
+    }
+    if (
+      els.dictionarySearch &&
+      els.dictionarySearch.value !== state.dictionaryQuery
+    ) {
+      els.dictionarySearch.value = state.dictionaryQuery;
+    }
+    if (els.dictionaryClearBtn) {
+      els.dictionaryClearBtn.classList.toggle('hidden', !state.dictionaryQuery);
+    }
+    els.dictionaryPage.classList.toggle(
+      'has-dictionary-selection',
+      !!state.dictionarySelected
+    );
+    renderDictionaryResults(searchDictionary(state.dictionaryQuery));
+    renderDictionaryDetail();
+    renderDictionaryWords();
   }
 
   function historyCount(date) {
@@ -1248,8 +1966,19 @@
     updateNavUI();
     const card = currentCard();
 
+    if (state.page === 'dictionary') {
+      els.studyPage.classList.add('hidden');
+      els.progressPage.classList.add('hidden');
+      els.dictionaryPage.classList.remove('hidden');
+      els.actionDock.classList.add('hidden');
+      document.title = '写字 · Dictionary';
+      renderDictionaryPage();
+      return;
+    }
+
     if (state.page === 'progress') {
       els.studyPage.classList.add('hidden');
+      els.dictionaryPage.classList.add('hidden');
       els.progressPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       els.typingPanel.classList.add('hidden');
@@ -1260,6 +1989,7 @@
       return;
     }
     els.progressPage.classList.add('hidden');
+    els.dictionaryPage.classList.add('hidden');
     els.studyPage.classList.remove('hidden');
 
     if (!state.currentDeck || !state.cards.length) {
@@ -1318,12 +2048,12 @@
     els.revealBtn.classList.remove('hidden');
 
     const hanziText = card.simplified || card.meaning || '—';
-    els.hanziMain.textContent = hanziText;
+    renderHanziLinks(els.hanziMain, hanziText, 'hanzi-main-link');
     els.hanziMain.style.fontSize = hanziFontSize(hanziText);
 
     const trad =
       card.traditional && card.traditional !== card.simplified ? card.traditional : '';
-    els.hanziTrad.textContent = trad;
+    renderHanziLinks(els.hanziTrad, trad, 'hanzi-trad-link');
     renderClickableSentence(els.frontSentence, card.sentence || '');
     updateTypePreview();
 
@@ -1883,6 +2613,19 @@
 
   function cacheEls() {
     els.studyPage = $('studyPage');
+    els.dictionaryPage = $('dictionaryPage');
+    els.dictionaryStats = $('dictionaryStats');
+    els.dictionarySearch = $('dictionarySearch');
+    els.dictionaryClearBtn = $('dictionaryClearBtn');
+    els.dictionaryResultsTitle = $('dictionaryResultsTitle');
+    els.dictionaryResultsMeta = $('dictionaryResultsMeta');
+    els.dictionaryResults = $('dictionaryResults');
+    els.dictionaryDetailPanel = $('dictionaryDetailPanel');
+    els.dictionaryDetail = $('dictionaryDetail');
+    els.dictionaryWordsPanel = $('dictionaryWordsPanel');
+    els.dictionaryWordsTitle = $('dictionaryWordsTitle');
+    els.dictionaryWordsMeta = $('dictionaryWordsMeta');
+    els.dictionaryWords = $('dictionaryWords');
     els.progressPage = $('progressPage');
     els.navButtons = Array.from(document.querySelectorAll('.nav-link'));
     els.busy = $('busy');
@@ -1980,6 +2723,28 @@
     els.navButtons.forEach((btn) => {
       btn.addEventListener('click', () => setPage(btn.dataset.page));
     });
+    if (els.dictionarySearch) {
+      els.dictionarySearch.addEventListener('input', () => {
+        updateDictionaryQuery(els.dictionarySearch.value);
+      });
+      els.dictionarySearch.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          const first = els.dictionaryResults
+            ? els.dictionaryResults.querySelector('.dictionary-result')
+            : null;
+          if (first && first.dataset.hanzi) {
+            showDictionaryEntry(first.dataset.hanzi, { scroll: true });
+          }
+        } else if (event.key === 'Escape' && state.dictionaryQuery) {
+          event.preventDefault();
+          clearDictionarySearch();
+        }
+      });
+    }
+    if (els.dictionaryClearBtn) {
+      els.dictionaryClearBtn.addEventListener('click', clearDictionarySearch);
+    }
     els.monthPrevBtn.addEventListener('click', () => changeProgressMonth(-1));
     els.monthNextBtn.addEventListener('click', () => changeProgressMonth(1));
 
@@ -2081,7 +2846,7 @@
       if (tag === 'input' || tag === 'select' || tag === 'textarea' || (target && target.isContentEditable)) {
         return;
       }
-      if (state.page === 'progress') return;
+      if (state.page !== 'study') return;
       switch (event.key) {
         case ' ':
           event.preventDefault();
@@ -2131,7 +2896,7 @@
 
   function tick() {
     if (!state.currentDeck || !state.cards.length) return;
-    if (state.page === 'progress') return;
+    if (state.page !== 'study') return;
     if (!state.daily || state.daily.date !== dateKey()) {
       if (ensureDailyForToday()) renderCard();
       return;

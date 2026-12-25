@@ -1,0 +1,27 @@
+HanziRare webfont subsets
+
+hanzi-rare-a.woff2, hanzi-rare-b.woff2, and hanzi-rare-c.woff2 are modified
+subsets of HanaMinA and HanaMinB (GlyphWiki Project / Hanazono Font).
+
+Upstream: https://fonts.jp/hanazono/
+Copyright: Copyright 2008, 2009, 2010, 2011 GlyphWiki Project.
+
+HanaMinA and HanaMinB are dual-licensed under the Hanazono Font License and
+the SIL Open Font License, Version 1.1. These subsets follow the Hanazono
+Font License and have been renamed to HanziRareA, HanziRareB, and HanziRareC
+so they do not use the reserved font names HanaMinA, HanaMinB, or
+Hanazono Font.
+
+Hanazono Font License
+---------------------
+This font is free software. Unlimited permission is granted to use, copy, and
+distribute it, with or without modification, either commercially and
+noncommercially. THIS FONT IS PROVIDED "AS IS" WITHOUT WARRANTY. License of
+this document is same as the font.
+
+Modifications
+-------------
+- Subset to characters used by the offline dictionary and decomposition data.
+- Converted to WOFF2.
+- HanziRareC adds U+3018A mapped to the 卩 glyph and a composite U+32C38 glyph
+  built from the HanaMinA 田 and ⺈ glyphs.

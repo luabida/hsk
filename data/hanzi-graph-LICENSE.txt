@@ -1,0 +1,69 @@
+Hanzi graph data in hanzi-graph.js is derived from HanziJS v4.1.2 and its
+sources. It is a modified, compact extraction for offline browser use.
+
+Source project
+--------------
+
+HanziJS v4.1.2
+https://github.com/nieldlr/Hanzi
+Copyright (c) 2012-2026 Jeremiah Daneil de la Rouviere
+License: MIT (reproduced below)
+
+Underlying data sources
+-----------------------
+
+- Gavin Grover's CJK Decomposition Data
+  http://cjkdecomp.codeplex.com/license
+- Jun Da, Chinese Text Computing (character frequency)
+  http://lingua.mtsu.edu/chinese-computing/copyright.html
+- SUBTLEX-CH (Cai & Brysbaert, 2010), character frequency fallback
+  https://doi.org/10.1371/journal.pone.0010729
+- Leiden University Weibo corpus character frequency fallback (via HanziJS)
+- Unicode Unihan / Table of General Standard Chinese Characters (2013), via HanziJS;
+  radical numbers in hanzi-decomposition.js use Unihan kRSUnicode
+  https://www.unicode.org/charts/unihan.html
+  Unicode License v3: https://www.unicode.org/license.txt
+- CC-CEDICT (https://cc-cedict.org/), CC BY-SA 4.0, for linking traditional variants
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+HanziJS's README notes that its MIT license applies to the software and that
+the data sources retain their own terms; do not sell the underlying data.
+
+Modifications
+-------------
+
+Extracted the top 7,143 frequency-ranked simplified characters, 3,280
+traditional variants linked through CC-CEDICT, and 511 supplementary component
+characters needed by those decompositions (10,934 entries total). For each
+character, extracted its immediate components, flattened primitive components,
+and unique transitive component set from HanziJS's primitive decomposition
+trees. Omitted definitions, pronunciations, stroke data, and unrelated data.
+Serialized the result as compact strings for offline browser lookup.
+
+The companion file hanzi-decomposition.js extracts primitive breakdown trees,
+graphical stroke leaves, and radical/phonetic badges for the same 10,934
+characters from HanziJS, with radical numbers matched from Unicode Unihan
+kRSUnicode. Omitted unrelated data.
+
+MIT License
+-----------
+
+Copyright (c) 2012-2026 Jeremiah Daneil de la Rouviere
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

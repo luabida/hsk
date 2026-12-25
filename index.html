@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f5efe4" />
   <title>写字 · Chinese Writing &amp; Listening</title>
+  <link rel="stylesheet" href="assets/fonts/hanzi-rare.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b23b2e'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fff8ee' font-family='serif'%3E写%3C/text%3E%3C/svg%3E" />
 </head>
@@ -24,6 +25,7 @@
       </div>
       <nav class="top-nav" aria-label="Pages">
         <button id="navPracticeBtn" class="nav-link active" data-page="study" type="button" aria-current="page">Practice</button>
+        <button id="navDictionaryBtn" class="nav-link" data-page="dictionary" type="button">Dictionary</button>
         <button id="navProgressBtn" class="nav-link" data-page="progress" type="button">Progress</button>
       </nav>
       <div class="topbar-actions">
@@ -173,6 +175,65 @@
     </div>
   </main>
 
+  <main id="dictionaryPage" class="dictionary-page hidden" aria-label="Dictionary">
+    <section class="panel dictionary-search-panel">
+      <div class="dictionary-head">
+        <h2>Dictionary</h2>
+        <span id="dictionaryStats" class="dictionary-stats"></span>
+      </div>
+      <div class="dictionary-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input
+          id="dictionarySearch"
+          type="search"
+          placeholder="Search Hanzi, pinyin, or English"
+          aria-label="Search dictionary"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+        <button id="dictionaryClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="dictionary-hint">Try a character like 霹, pinyin like pī or yu, or English like thunder.</p>
+    </section>
+
+    <div class="dictionary-layout">
+      <section class="panel dictionary-results-panel" aria-label="Dictionary results">
+        <div class="dictionary-section-head">
+          <h2 id="dictionaryResultsTitle">Common characters</h2>
+          <span id="dictionaryResultsMeta" class="dictionary-results-meta"></span>
+        </div>
+        <div id="dictionaryResults" class="dictionary-results" role="listbox" aria-label="Dictionary entries"></div>
+      </section>
+
+      <div class="dictionary-side">
+        <section id="dictionaryDetailPanel" class="panel dictionary-detail-panel" aria-label="Character details" aria-live="polite">
+          <div class="dictionary-detail-head">
+            <h2>Details</h2>
+            <span class="origin-credit">
+              <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese</a>
+              ·
+              <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a>
+              · CC BY-SA 4.0
+            </span>
+          </div>
+          <div id="dictionaryDetail" class="dictionary-detail"></div>
+        </section>
+
+        <section id="dictionaryWordsPanel" class="panel dictionary-words-panel hidden" aria-label="Words containing this character">
+          <div class="dictionary-detail-head">
+            <h2 id="dictionaryWordsTitle">Words</h2>
+            <span id="dictionaryWordsMeta" class="dictionary-results-meta"></span>
+          </div>
+          <div id="dictionaryWords" class="dictionary-words" role="listbox" aria-label="Words containing this character"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
   <main id="progressPage" class="progress-page hidden" aria-label="Progress">
     <section class="panel progress-panel">
       <div class="progress-row">
@@ -311,10 +372,19 @@
         browser’s Chinese text-to-speech voice.
       </p>
 
+      <h3>Dictionary</h3>
+      <p class="help-note">
+        The <strong>Dictionary</strong> page searches characters by Hanzi,
+        pinyin (tone marks optional), or English meaning. Select a result to
+        see its origin, decomposition breakdown tree, components, graphical
+        strokes, and a card of words containing that character or radical.
+      </p>
+
       <h3>Character details</h3>
       <p class="help-note">
         Click a character in the example sentence to see its reading, meaning,
-        and historical formation in the Origin card. Meanings are adapted from
+        historical formation, breakdown tree, primitive components, and
+        graphical strokes in the Origin card. Meanings are adapted from
         <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a>
         and origin notes from the
         <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese Chinese Character Wiki</a>,
@@ -336,6 +406,10 @@
   <script src="vendor/pinyin-pro.js"></script>
   <script src="data/etymology.js"></script>
   <script src="data/character-meanings.js"></script>
+  <script src="data/hanzi-graph.js"></script>
+  <script src="js/hanzi-graph.js"></script>
+  <script src="data/hanzi-decomposition.js"></script>
+  <script src="js/hanzi-decomposition.js"></script>
   <script src="data/jk-sample.js"></script>
   <script src="app.js"></script>
 </body>

@@ -91,12 +91,12 @@ The Origin and Dictionary details render three decomposition views: **Breakdown*
 
 `data/adverb-registry.js` is a comprehensive adverb registry compiled from Wiktionary/Kaikki Chinese adverb senses, the HSK 3.0 POS list, CC-CEDICT evidence, and the curated adverb list. It currently contains 3,485 adverb forms across nine categories (118 core, 355 HSK, 3,012 extended), each with pinyin, meaning, semantic categories, syntactic-position tags, register tier, source provenance, and builder-coverage status.
 
-`data/adverbs.js` adds 26 reviewed sentence builders with 346 variants. Each builder keeps a fixed token sequence and inserts one compatible adverb at an allowed position; swapping adverbs changes only that token and may move it to another valid slot. `js/adverb-builder.js` exposes `window.AdverbBuilder`:
+`data/adverbs.js` adds 34 reviewed sentence builders with 502 variants. Each builder keeps a fixed token sequence and inserts one compatible adverb at an allowed position; swapping adverbs changes only that token and may move it to another valid slot. Selecting a builder also filters the adverb directory to that builder's category. `js/adverb-builder.js` exposes `window.AdverbBuilder`:
 
 ```js
 AdverbBuilder.adverbCount;   // 3485
-AdverbBuilder.builderCount;  // 26
-AdverbBuilder.variantCount;  // 346
+AdverbBuilder.builderCount;  // 34
+AdverbBuilder.variantCount;  // 502
 
 AdverbBuilder.getBuilder('attitude-arrive').referenceZh; // '他昨天来了。'
 AdverbBuilder.getVariant('attitude-arrive:yuanlai').zh;  // '原来他昨天来了。'

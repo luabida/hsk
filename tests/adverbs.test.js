@@ -20,11 +20,11 @@ test('loads the comprehensive registry and builder set', () => {
   assert.equal(builderApi.version, 1);
   assert.equal(builderApi.registryVersion, 1);
   assert.equal(builderApi.adverbCount, 3485);
-  assert.equal(builderApi.builderCount, 26);
-  assert.equal(builderApi.variantCount, 346);
+  assert.equal(builderApi.builderCount, 34);
+  assert.equal(builderApi.variantCount, 502);
   assert.equal(builderApi.listGroups().length, 9);
   assert.equal(builderApi.listAdverbs().length, 3485);
-  assert.equal(builderApi.listBuilders().length, 26);
+  assert.equal(builderApi.listBuilders().length, 34);
 });
 
 test('adverbs and builders have unique ids and valid facets', () => {
@@ -51,6 +51,8 @@ test('adverbs and builders have unique ids and valid facets', () => {
     assert.ok(builder.id);
     assert.ok(builder.verb);
     assert.ok(builder.referenceZh);
+    assert.ok(groupIds.has(builder.category), 'unknown builder category ' + builder.category);
+    assert.ok(builder.categoryLabel);
     assert.ok(!builderIds.has(builder.id), 'duplicate builder ' + builder.id);
     builderIds.add(builder.id);
     const variantAdverbs = new Set();
@@ -138,6 +140,17 @@ test('registry includes curated, HSK and extended adverbs with facets', () => {
   assert.ok(extended.sources.length > 0);
   assert.ok(extended.categories.length > 0);
   assert.ok(extended.positions.length > 0);
+  assert.equal(builderApi.getBuilder('buy-book').category, 'time');
+  assert.equal(builderApi.getBuilder('speak-slowly').category, 'manner');
+  assert.equal(builderApi.getBuilder('speak-chinese').category, 'possibility');
+  assert.equal(
+    builderApi.getVariant('buy-book:yijing').zh,
+    '我昨天已经买了那本书。'
+  );
+  assert.equal(
+    builderApi.getVariant('rain-here:jingchang').zh,
+    '这里经常下雨。'
+  );
   assert.equal(builderApi.getBuilder('missing'), null);
   assert.equal(builderApi.getVariant('missing'), null);
 });

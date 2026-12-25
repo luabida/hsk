@@ -1909,10 +1909,14 @@
     if (!api) return null;
     const builders = api.listBuilders();
     if (!builders.length) return null;
-    let builder = api.getBuilder(state.adverbBuilderId) || builders[0];
+    const savedBuilder = api.getBuilder(state.adverbBuilderId);
+    const builder = savedBuilder || builders[0];
     let variant = api.getVariant(state.adverbVariantId);
     if (!variant || variant.builderId !== builder.id) {
       variant = builder.variants[0];
+    }
+    if (!savedBuilder) {
+      state.adverbCategory = builder.category || 'all';
     }
     state.adverbBuilderId = builder.id;
     state.adverbVariantId = variant.id;
@@ -1928,6 +1932,7 @@
       current && builder.variants.find((v) => v.advId === current.advId);
     state.adverbBuilderId = builder.id;
     state.adverbVariantId = (sameAdverb || builder.variants[0]).id;
+    state.adverbCategory = builder.category || 'all';
     renderAdverbsPage();
   }
 
@@ -1964,7 +1969,14 @@
       reference.textContent = builder.referenceZh;
       body.append(label, reference);
       button.append(verb, body);
-      button.title = builder.verb + ' · ' + builder.label + ' · ' + builder.referenceZh;
+      button.title =
+        builder.verb +
+        ' · ' +
+        builder.label +
+        ' · ' +
+        builder.categoryLabel +
+        ' · ' +
+        builder.referenceZh;
       button.addEventListener('click', () => selectAdverbBuilder(builder.id));
       container.append(button);
     }
@@ -1975,7 +1987,8 @@
     if (!container) return;
     container.replaceChildren();
     if (els.adverbsSentenceMeta) {
-      els.adverbsSentenceMeta.textContent = builder.verb + ' · ' + builder.label;
+      els.adverbsSentenceMeta.textContent =
+        builder.verb + ' · ' + builder.label + ' · ' + builder.categoryLabel;
     }
 
     const reference = document.createElement('div');

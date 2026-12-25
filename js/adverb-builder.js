@@ -164,6 +164,10 @@
         id: raw.id,
         verb: String(raw.verb || ''),
         label: String(raw.label || ''),
+        category: String(raw.category || 'other'),
+        categoryLabel:
+          groupLabels.get(raw.category) ||
+          String(raw.category || 'other'),
         tokens: tokens.slice(),
         referenceZh,
         variants,

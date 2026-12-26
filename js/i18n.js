@@ -288,6 +288,10 @@
       'Defina objetos, atores, cenários ou salas para formar um padrão visual.',
     'This reading has no homophone group to practise against.':
       'Esta leitura não tem um grupo de homófonos para praticar.',
+    'Add image for {label}': 'Adicionar imagem para {label}',
+    'Change image for {label}': 'Trocar imagem para {label}',
+    'Remove image for {label}': 'Remover imagem de {label}',
+    'Could not save this image.': 'Não foi possível salvar esta imagem.',
     'Add a script or prop visual for {char} to practise it against its homophones.':
       'Adicione um roteiro ou visual de objeto para {char} e pratique-o com seus homófonos.',
     'Actor ({initial}): {actor}': 'Ator ({initial}): {actor}',

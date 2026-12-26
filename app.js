@@ -11,8 +11,13 @@
   let learnedCharCache = null;
   let sceneData = null;
   let scenePractice = { char: null, selected: null, options: [] };
+  let pendingSceneImageKey = null;
+  const SCENE_IMAGE_MAX_SIZE = 1024;
   const sceneComponentsCache = new Map();
   const sceneReadingCache = new Map();
+  const sceneImageUrlCache = new Map();
+  const sceneImagePromiseCache = new Map();
+  const sceneImageVersions = new Map();
   let sceneCompletionMetaCache = null;
 
   const DICTIONARY_RESULTS_LIMIT = 120;
@@ -263,6 +268,229 @@
     const example = sceneHintValue(entry);
     if (example) return example;
     return t('Prop for {char}', { char: componentChar });
+  }
+
+  function makeSceneImageIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', '3.5');
+    rect.setAttribute('y', '5');
+    rect.setAttribute('width', '17');
+    rect.setAttribute('height', '14');
+    rect.setAttribute('rx', '2');
+    rect.setAttribute('fill', 'none');
+    rect.setAttribute('stroke', 'currentColor');
+    rect.setAttribute('stroke-width', '1.7');
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '9');
+    circle.setAttribute('cy', '10');
+    circle.setAttribute('r', '1.4');
+    circle.setAttribute('fill', 'currentColor');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute(
+      'd',
+      'm4 17 5-4 4 3 3-2 4 3'
+    );
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.7');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.append(rect, circle, path);
+    return svg;
+  }
+
+  function invalidateSceneImage(key) {
+    sceneImageVersions.set(key, (sceneImageVersions.get(key) || 0) + 1);
+    const url = sceneImageUrlCache.get(key);
+    if (url) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (err) {}
+    }
+    sceneImageUrlCache.delete(key);
+    sceneImagePromiseCache.delete(key);
+  }
+
+  async function loadSceneImageUrl(key) {
+    if (sceneImageUrlCache.has(key)) return sceneImageUrlCache.get(key);
+    if (sceneImagePromiseCache.has(key)) return sceneImagePromiseCache.get(key);
+    const version = sceneImageVersions.get(key) || 0;
+    const promise = (async () => {
+      try {
+        if (!window.DeckDB || typeof DeckDB.getSceneImage !== 'function') {
+          return null;
+        }
+        const blob = await DeckDB.getSceneImage(key);
+        if ((sceneImageVersions.get(key) || 0) !== version) return null;
+        if (!blob) {
+          sceneImageUrlCache.set(key, null);
+          return null;
+        }
+        const url = URL.createObjectURL(blob);
+        sceneImageUrlCache.set(key, url);
+        return url;
+      } catch (err) {
+        return null;
+      } finally {
+        if (sceneImagePromiseCache.get(key) === promise) {
+          sceneImagePromiseCache.delete(key);
+        }
+      }
+    })();
+    sceneImagePromiseCache.set(key, promise);
+    return promise;
+  }
+
+  function setSceneImageControl(container, key, label) {
+    if (!container) return;
+    container.dataset.imageKey = key;
+    container.replaceChildren();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'scene-image-btn';
+    const image = document.createElement('img');
+    image.className = 'scene-image-thumb hidden';
+    image.alt = '';
+    image.loading = 'lazy';
+    const icon = document.createElement('span');
+    icon.className = 'scene-image-icon';
+    icon.append(makeSceneImageIcon());
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'scene-image-remove hidden';
+    remove.textContent = '×';
+    const setLabels = (hasImage) => {
+      const labelText = hasImage
+        ? t('Change image for {label}', { label })
+        : t('Add image for {label}', { label });
+      button.title = labelText;
+      button.setAttribute('aria-label', labelText);
+      remove.title = t('Remove image for {label}', { label });
+      remove.setAttribute('aria-label', remove.title);
+    };
+    setLabels(false);
+    button.append(icon, image);
+    button.addEventListener('click', () => openSceneImagePicker(key));
+    remove.addEventListener('click', () => removeSceneImage(key));
+    container.append(button, remove);
+    loadSceneImageUrl(key).then((url) => {
+      if (!container.isConnected || container.dataset.imageKey !== key) return;
+      if (url) {
+        image.src = url;
+        image.classList.remove('hidden');
+        icon.classList.add('hidden');
+        button.classList.add('has-image');
+        remove.classList.remove('hidden');
+        setLabels(true);
+      } else {
+        image.removeAttribute('src');
+        image.classList.add('hidden');
+        icon.classList.remove('hidden');
+        button.classList.remove('has-image');
+        remove.classList.add('hidden');
+        setLabels(false);
+      }
+    });
+  }
+
+  function openSceneImagePicker(key) {
+    pendingSceneImageKey = key;
+    if (!els.sceneImageInput) return;
+    els.sceneImageInput.value = '';
+    els.sceneImageInput.click();
+  }
+
+  function loadSceneImageElement(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(image);
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('image_load_failed'));
+      };
+      image.src = url;
+    });
+  }
+
+  async function prepareSceneImage(file) {
+    if (!file || !/^image\//i.test(file.type || '')) {
+      throw new Error('invalid_image');
+    }
+    let source;
+    let width;
+    let height;
+    try {
+      if (typeof window.createImageBitmap === 'function') {
+        source = await window.createImageBitmap(file);
+        width = source.width;
+        height = source.height;
+      } else {
+        source = await loadSceneImageElement(file);
+        width = source.naturalWidth;
+        height = source.naturalHeight;
+      }
+    } catch (err) {
+      source = await loadSceneImageElement(file);
+      width = source.naturalWidth;
+      height = source.naturalHeight;
+    }
+    if (!width || !height) throw new Error('invalid_image');
+    const scale = Math.min(1, SCENE_IMAGE_MAX_SIZE / Math.max(width, height));
+    if (scale === 1 && file.size <= 450 * 1024) {
+      if (source && typeof source.close === 'function') source.close();
+      return file;
+    }
+    const targetWidth = Math.max(1, Math.round(width * scale));
+    const targetHeight = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      if (source && typeof source.close === 'function') source.close();
+      return file;
+    }
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, targetWidth, targetHeight);
+    context.drawImage(source, 0, 0, targetWidth, targetHeight);
+    if (source && typeof source.close === 'function') source.close();
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.84)
+    );
+    return blob || file;
+  }
+
+  async function handleSceneImageFile(file) {
+    const key = pendingSceneImageKey;
+    pendingSceneImageKey = null;
+    if (!key || !file) return;
+    try {
+      const blob = await prepareSceneImage(file);
+      await DeckDB.saveSceneImage(key, blob);
+      invalidateSceneImage(key);
+      renderScenesPage();
+    } catch (err) {
+      showToast(t('Could not save this image.'), { error: true });
+    }
+  }
+
+  async function removeSceneImage(key) {
+    try {
+      await DeckDB.deleteSceneImage(key);
+      invalidateSceneImage(key);
+      renderScenesPage();
+    } catch (err) {
+      showToast(t('Could not save this image.'), { error: true });
+    }
   }
 
   function showToast(message, options) {
@@ -3190,13 +3418,34 @@
       els.sceneActorCue.value = data.actors[info.initialKey] || '';
       els.sceneActorCue.placeholder = sceneActorHint(info.initialKey);
     }
+    if (els.sceneActorImageControl) {
+      setSceneImageControl(
+        els.sceneActorImageControl,
+        'a:' + info.initialKey,
+        t('Actor')
+      );
+    }
     if (els.sceneSetCue) {
       els.sceneSetCue.value = data.sets[info.finalKey] || '';
       els.sceneSetCue.placeholder = sceneSetHint(info.finalKey);
     }
+    if (els.sceneSetImageControl) {
+      setSceneImageControl(
+        els.sceneSetImageControl,
+        'f:' + info.finalKey,
+        t('Set')
+      );
+    }
     if (els.sceneRoomCue) {
       els.sceneRoomCue.value = data.rooms[info.toneKey] || '';
       els.sceneRoomCue.placeholder = sceneRoomDefaultLabel(info.toneKey);
+    }
+    if (els.sceneRoomImageControl) {
+      setSceneImageControl(
+        els.sceneRoomImageControl,
+        'r:' + info.toneKey,
+        t('Room')
+      );
     }
     if (els.sceneScriptMeta) {
       els.sceneScriptMeta.textContent = char + ' · ' + (info.reading || '—');
@@ -3238,9 +3487,18 @@
       visual.addEventListener('input', () => {
         updateSceneProp(component.char, visual.value);
       });
-
-      row.append(glyphBox, infoBox, visual);
+      const controls = document.createElement('div');
+      controls.className = 'scene-component-controls';
+      const imageControl = document.createElement('div');
+      imageControl.className = 'scene-image-control';
+      controls.append(visual, imageControl);
+      row.append(glyphBox, infoBox, controls);
       container.append(row);
+      setSceneImageControl(
+        imageControl,
+        'p:' + component.char,
+        t('Prop') + ' ' + component.char
+      );
     }
   }
 
@@ -3314,6 +3572,7 @@
         title: glyph,
         tag: t('Prop'),
         visual,
+        imageKey: 'p:' + glyph,
         meta:
           plural(charCount, 'character') +
           ' · ' +
@@ -3330,6 +3589,7 @@
         title: initial === '∅' ? t('No initial') : initial,
         tag: t('Initial actor'),
         visual,
+        imageKey: 'a:' + initial,
         meta:
           initial === '∅'
             ? t('Used for characters with no initial')
@@ -3348,6 +3608,7 @@
         title: final === '∅' ? t('No final') : final,
         tag: t('Final set'),
         visual,
+        imageKey: 'f:' + final,
         meta:
           final === '∅'
             ? t('Used for characters with no final')
@@ -3369,6 +3630,7 @@
             : t('Tone {number}', { number: tone }),
         tag: t('Custom room'),
         visual,
+        imageKey: 'r:' + tone,
         meta: t('Default: {room}', {
           room: sceneRoomDefaultLabel(tone),
         }),
@@ -3405,14 +3667,25 @@
       tag.className = 'scene-pattern-tag';
       tag.textContent = entry.tag;
       head.append(kind, title, tag);
+      const imageWrap = document.createElement('div');
+      imageWrap.className = 'scene-pattern-image hidden';
+      const image = document.createElement('img');
+      image.alt = '';
+      image.loading = 'lazy';
+      imageWrap.append(image);
       const visual = document.createElement('div');
       visual.className = 'scene-pattern-visual';
       visual.textContent = entry.visual;
       const meta = document.createElement('div');
       meta.className = 'scene-pattern-meta';
       meta.textContent = entry.meta;
-      card.append(head, visual, meta);
+      card.append(head, imageWrap, visual, meta);
       container.append(card);
+      loadSceneImageUrl(entry.imageKey).then((url) => {
+        if (!imageWrap.isConnected || !url) return;
+        image.src = url;
+        imageWrap.classList.remove('hidden');
+      });
     }
   }
 
@@ -3543,6 +3816,34 @@
         list.append(chip);
       }
       clues.append(list);
+    }
+
+    const imageClues = [
+      ['a:' + info.initialKey, t('Actor')],
+      ['f:' + info.finalKey, t('Set')],
+      ['r:' + info.toneKey, t('Room')],
+      ...sceneComponentsFor(char).map((component) => [
+        'p:' + component.char,
+        t('Prop') + ' ' + component.char,
+      ]),
+    ];
+    const images = document.createElement('div');
+    images.className = 'scene-practice-images hidden';
+    clues.append(images);
+    for (const [imageKey, label] of imageClues) {
+      loadSceneImageUrl(imageKey).then((url) => {
+        if (!url || !images.isConnected) return;
+        const wrap = document.createElement('span');
+        wrap.className = 'scene-practice-image';
+        wrap.title = label;
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = label;
+        img.loading = 'lazy';
+        wrap.append(img);
+        images.append(wrap);
+        images.classList.remove('hidden');
+      });
     }
 
     const options = document.createElement('div');
@@ -4618,10 +4919,13 @@
     els.sceneReadingMeta = $('sceneReadingMeta');
     els.sceneInitialLabel = $('sceneInitialLabel');
     els.sceneActorCue = $('sceneActorCue');
+    els.sceneActorImageControl = $('sceneActorImageControl');
     els.sceneFinalLabel = $('sceneFinalLabel');
     els.sceneSetCue = $('sceneSetCue');
+    els.sceneSetImageControl = $('sceneSetImageControl');
     els.sceneToneLabel = $('sceneToneLabel');
     els.sceneRoomCue = $('sceneRoomCue');
+    els.sceneRoomImageControl = $('sceneRoomImageControl');
     els.sceneScriptMeta = $('sceneScriptMeta');
     els.sceneComponentsMeta = $('sceneComponentsMeta');
     els.sceneComponents = $('sceneComponents');
@@ -4700,6 +5004,7 @@
     els.pad = $('pad');
     els.dropOverlay = $('dropOverlay');
     els.fileInput = $('fileInput');
+    els.sceneImageInput = $('sceneImageInput');
     els.helpDialog = $('helpDialog');
     els.helpCloseBtn = $('helpCloseBtn');
     els.helpDeckList = $('helpDeckList');
@@ -4719,6 +5024,14 @@
       const file = els.fileInput.files && els.fileInput.files[0];
       if (file) importFile(file);
     });
+    if (els.sceneImageInput) {
+      els.sceneImageInput.addEventListener('change', () => {
+        const file =
+          els.sceneImageInput.files && els.sceneImageInput.files[0];
+        if (file) handleSceneImageFile(file);
+        else pendingSceneImageKey = null;
+      });
+    }
 
     els.deckSelect.addEventListener('change', () => {
       loadDeck(els.deckSelect.value);

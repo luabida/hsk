@@ -2,6 +2,7 @@
 (function () {
   const DB_NAME = 'hsk-writer-db';
   const DB_VERSION = 1;
+  const SCENE_IMAGE_DECK = '__scene-images__';
   let dbPromise = null;
 
   function open() {
@@ -86,6 +87,28 @@
     return txAsPromise(tx);
   }
 
+  async function getSceneImage(key) {
+    return getMediaBlob(SCENE_IMAGE_DECK, key);
+  }
+
+  async function saveSceneImage(key, blob) {
+    const db = await open();
+    const tx = db.transaction('media', 'readwrite');
+    tx.objectStore('media').put({
+      deckId: SCENE_IMAGE_DECK,
+      name: key,
+      blob,
+    });
+    return txAsPromise(tx);
+  }
+
+  async function deleteSceneImage(key) {
+    const db = await open();
+    const tx = db.transaction('media', 'readwrite');
+    tx.objectStore('media').delete([SCENE_IMAGE_DECK, key]);
+    return txAsPromise(tx);
+  }
+
   async function deleteDeck(deckId) {
     const db = await open();
     const tx = db.transaction(['decks', 'cards', 'media'], 'readwrite');
@@ -105,6 +128,9 @@
     getDeckMeta,
     getCards,
     getMediaBlob,
+    getSceneImage,
+    saveSceneImage,
+    deleteSceneImage,
     addDeck,
     deleteDeck,
   };

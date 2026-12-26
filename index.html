@@ -379,18 +379,27 @@
           <span id="sceneReadingMeta" class="dictionary-results-meta"></span>
         </div>
         <div class="scene-cue-grid">
-          <label class="scene-field">
-            <span><span data-i18n="Actor for initial">Actor for initial</span> <b id="sceneInitialLabel"></b></span>
-            <input id="sceneActorCue" type="text" autocomplete="off" />
-          </label>
-          <label class="scene-field">
-            <span><span data-i18n="Set for final">Set for final</span> <b id="sceneFinalLabel"></b></span>
-            <input id="sceneSetCue" type="text" autocomplete="off" />
-          </label>
-          <label class="scene-field">
-            <span><span data-i18n="Room for">Room for</span> <b id="sceneToneLabel"></b></span>
-            <input id="sceneRoomCue" type="text" autocomplete="off" />
-          </label>
+          <div class="scene-field">
+            <label for="sceneActorCue"><span data-i18n="Actor for initial">Actor for initial</span> <b id="sceneInitialLabel"></b></label>
+            <div class="scene-input-row">
+              <input id="sceneActorCue" type="text" autocomplete="off" />
+              <div id="sceneActorImageControl" class="scene-image-control"></div>
+            </div>
+          </div>
+          <div class="scene-field">
+            <label for="sceneSetCue"><span data-i18n="Set for final">Set for final</span> <b id="sceneFinalLabel"></b></label>
+            <div class="scene-input-row">
+              <input id="sceneSetCue" type="text" autocomplete="off" />
+              <div id="sceneSetImageControl" class="scene-image-control"></div>
+            </div>
+          </div>
+          <div class="scene-field">
+            <label for="sceneRoomCue"><span data-i18n="Room for">Room for</span> <b id="sceneToneLabel"></b></label>
+            <div class="scene-input-row">
+              <input id="sceneRoomCue" type="text" autocomplete="off" />
+              <div id="sceneRoomImageControl" class="scene-image-control"></div>
+            </div>
+          </div>
         </div>
 
         <div class="dictionary-section-head scene-subhead">
@@ -537,6 +546,7 @@
   </div>
 
   <input id="fileInput" type="file" accept=".apkg,.zip" hidden />
+  <input id="sceneImageInput" type="file" accept="image/*" hidden />
 
   <dialog id="helpDialog" class="help-dialog">
     <div class="dialog-head">

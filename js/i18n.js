@@ -17,11 +17,13 @@
     'help.import3':
       'If a card has no audio of its own, the trainer falls back to your browser’s Chinese text-to-speech voice.',
     'help.dictionary':
-      'The <strong>Dictionary</strong> page searches characters by Hanzi, pinyin (tone marks optional), or English meaning. Select a result to see its origin, decomposition breakdown tree, components, graphical strokes, a card of words containing that character or radical, and a card of words with the same pronunciation. Use the back and forward arrows in the Details header to revisit selected characters. Characters learned in the current deck’s progress are outlined in green.',
+      'The <strong>Dictionary</strong> page searches characters by Hanzi, pinyin (tone marks optional), or English meaning. You can also type the sounds or Hanzi of a character’s components — for example <code>nv zi</code>, <code>nǚ zǐ</code>, or <code>女 子</code> — and press Enter to turn them into the composed character. Select a result to see its origin, decomposition breakdown tree, components, graphical strokes, a card of words containing that character or radical, and a card of words with the same pronunciation. Use the back and forward arrows in the Details header to revisit selected characters. Characters learned in the current deck’s progress are outlined in green.',
     'help.adverbs':
       'The <strong>Adverbs</strong> page offers reviewed sentence builders and a categorized, searchable directory of adverbs. Pick a builder, then choose another compatible adverb to change the sentence’s meaning while keeping every other word fixed; the directory filters to that builder’s category. The adverb may move to a different allowed position in the sentence.',
     'help.measure':
       'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
+    'help.mood':
+      'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
     'help.scenes':
       'The <strong>Scenes</strong> page is a personal Hanzi Movie Method workspace. Components become reusable <strong>props</strong>; pinyin initials map to <strong>actors</strong>; finals map to <strong>sets</strong>; tones map to <strong>rooms</strong> inside each set; and each character gets a <strong>movie script</strong>. The visual-pattern panel tracks reused cues, and homophone practice quizzes you using your own actor, set, room, props, and script.',
     'help.origin':
@@ -36,6 +38,8 @@
     Dictionary: 'Dicionário',
     Adverbs: 'Advérbios',
     'Measure words': 'Classificadores',
+    Mood: 'Tom',
+    'Mood words': 'Palavras de tom',
     Scenes: 'Cenas',
     Progress: 'Progresso',
     'Choose deck': 'Escolher baralho',
@@ -81,6 +85,13 @@
     Origin: 'Origem',
 
     'Search Hanzi, pinyin, or English': 'Pesquise hanzi, pinyin ou inglês',
+    'Search Hanzi, pinyin, English, or components':
+      'Pesquise hanzi, pinyin, inglês ou componentes',
+    'Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.':
+      'Tente um hanzi, pinyin, inglês ou componentes como 女 子 / nv zi — pressione Enter para transformar os componentes no caractere.',
+    'Component matches': 'Correspondências de componentes',
+    'Components: {parts} → {char} · press Enter to use it.':
+      'Componentes: {parts} → {char} · pressione Enter para usar.',
     Space: 'Espaço',
     'Search dictionary': 'Pesquisar no dicionário',
     'Clear search': 'Limpar busca',
@@ -364,11 +375,13 @@
     'help.import3':
       'Se um cartão não tiver áudio próprio, o treinador usa a voz de texto para fala em chinês do seu navegador.',
     'help.dictionary':
-      'A página <strong>Dicionário</strong> pesquisa caracteres por hanzi, pinyin (marcas de tom opcionais) ou significado em inglês. Selecione um resultado para ver a origem, a árvore de decomposição, os componentes, os traços gráficos, um cartão de palavras que contêm esse caractere ou radical e um cartão de palavras com a mesma pronúncia. Use as setas de voltar e avançar no cabeçalho de Detalhes para revisitar caracteres selecionados. Caracteres aprendidos no progresso do baralho atual ficam contornados em verde.',
+      'A página <strong>Dicionário</strong> pesquisa caracteres por hanzi, pinyin (marcas de tom opcionais) ou significado em inglês. Você também pode digitar os sons ou os hanzi dos componentes de um caractere — por exemplo <code>nv zi</code>, <code>nǚ zǐ</code> ou <code>女 子</code> — e pressionar Enter para transformá-los no caractere composto. Selecione um resultado para ver a origem, a árvore de decomposição, os componentes, os traços gráficos, um cartão de palavras que contêm esse caractere ou radical e um cartão de palavras com a mesma pronúncia. Use as setas de voltar e avançar no cabeçalho de Detalhes para revisitar caracteres selecionados. Caracteres aprendidos no progresso do baralho atual ficam contornados em verde.',
     'help.adverbs':
       'A página <strong>Advérbios</strong> oferece estruturas de frases revisadas e um diretório pesquisável e categorizado de advérbios. Escolha uma estrutura e depois outro advérbio compatível para mudar o significado da frase mantendo todas as outras palavras fixas; o diretório é filtrado pela categoria dessa estrutura. O advérbio pode se mover para outra posição permitida na frase.',
     'help.measure':
       'A página <strong>Classificadores</strong> testa o classificador (量词) correto para centenas de substantivos dentro de uma frase. Alternativas aceitas também são marcadas como corretas, e a opção mais formal aparece ao lado da resposta.',
+    'help.mood':
+      'A página <strong>Palavras de tom</strong> treina partículas finais de frase (语气词) por meio de contrastes mínimos. Pratique cloze reverso, discriminação de pares mínimos e uma escada de intensidade enquanto a revisão espaçada acompanha a precisão por dimensão pragmática.',
     'help.scenes':
       'A página <strong>Cenas</strong> é um espaço pessoal para o Método do Filme com Hanzi. Componentes viram <strong>objetos</strong> reutilizáveis; iniciais de pinyin viram <strong>atores</strong>; finais viram <strong>cenários</strong>; tons viram <strong>salas</strong> dentro de cada cenário; e cada caractere ganha um <strong>roteiro de filme</strong>. O painel de padrões visuais acompanha pistas reutilizadas, e a prática de homófonos testa você usando seu próprio ator, cenário, sala, objetos e roteiro.',
     'help.origin':
@@ -508,6 +521,9 @@
       'Pesquise classificadores por hanzi, pinyin ou inglês',
     'Search measure words': 'Pesquisar classificadores',
     'Correct!': 'Correto!',
+    'Not quite.': 'Não foi dessa vez.',
+    'Your choice: {particle} ({label})':
+      'Sua escolha: {particle} ({label})',
     'Correct — accepted, but the most formal choice is:':
       'Correto — aceito, mas a opção mais formal é:',
     'Not quite. The most formal answer is:':
@@ -536,6 +552,73 @@
     'Click a measure word to see nouns that use it.':
       'Clique em um classificador para ver substantivos que o usam.',
     '写字 · Measure words': '写字 · Classificadores',
+    'Mood word practice': 'Prática de palavras de tom',
+    'Exercise modes': 'Modos de exercício',
+    'Reverse cloze': 'Cloze reverso',
+    Contrast: 'Contraste',
+    'Escalation ladder': 'Escada de intensidade',
+    'Next card': 'Próximo cartão',
+    'Replay audio (R)': 'Ouvir novamente (R)',
+    'Dimension accuracy': 'Precisão por dimensão',
+    'Pattern mastery': 'Domínio dos padrões',
+    'Reset progress': 'Redefinir progresso',
+    'Card {current}/{total}': 'Cartão {current}/{total}',
+    'Session complete': 'Sessão concluída',
+    'You scored {correct}/{total} in this session.':
+      'Você acertou {correct}/{total} nesta sessão.',
+    'Start another session': 'Iniciar outra sessão',
+    'Choose the ending that matches the context.':
+      'Escolha o final que combina com o contexto.',
+    'Meaning': 'Significado',
+    'New pattern: {pattern}': 'Novo padrão: {pattern}',
+    New: 'Novo',
+    Due: 'Pendente',
+    Learning: 'Aprendendo',
+    Mastered: 'Dominado',
+    Pattern: 'Padrão',
+    Particle: 'Partícula',
+    Dimension: 'Dimensão',
+    Stance: 'Postura',
+    'Register warning': 'Aviso de registro',
+    Mandarin: 'Mandarim',
+    Play: 'Ouvir',
+    'What changed when the ending changed from A to B?':
+      'O que mudou quando o final passou de A para B?',
+    'Truth / certainty': 'Verdade / certeza',
+    'Change of state': 'Mudança de estado',
+    'Interpersonal pressure': 'Pressão interpessoal',
+    'Speaker affect': 'Afeto do falante',
+    'Topic / focus shift': 'Mudança de tópico / foco',
+    'Correct! The main shift is: {shift}.':
+      'Correto! A mudança principal é: {shift}.',
+    'Not quite. The main shift is: {shift}.':
+      'Não foi dessa vez. A mudança principal é: {shift}.',
+    'Build three versions of the same sentence.':
+      'Monte três versões da mesma frase.',
+    'Neutral inquiry': 'Pergunta neutra',
+    'Soft nudge': 'Sugestão suave',
+    'Urgent / emotional cue': 'Toque urgente / emocional',
+    Check: 'Verificar',
+    'All three match!': 'As três frases estão corretas!',
+    'Not quite. Check the highlighted endings.':
+      'Não foi dessa vez. Confira os finais destacados.',
+    'Select one ending for each step.':
+      'Selecione um final para cada etapa.',
+    'No attempts yet.': 'Nenhuma tentativa ainda.',
+    'Most confused: {from} → {to} ({count})':
+      'Maior confusão: {from} → {to} ({count})',
+    Confusions: 'Confusões',
+    '{introduced} of {total} patterns introduced':
+      '{introduced} de {total} padrões introduzidos',
+    'Reset all mood word progress?':
+      'Redefinir todo o progresso de palavras de tom?',
+    'Reps {reps} · lapses {lapses}': 'Acertos {reps} · erros {lapses}',
+    'Force / speech act': 'Força / ato de fala',
+    'Epistemic stance': 'Postura epistêmica',
+    'State change': 'Mudança de estado',
+    'Discourse redirect': 'Redirecionamento de discurso',
+    'Affect / emotion': 'Afeto / emoção',
+    '写字 · Mood words': '写字 · Palavras de tom',
     '写字 · Dictionary': '写字 · Dicionário',
     '写字 · Adverbs': '写字 · Advérbios',
     '写字 · Scenes': '写字 · Cenas',

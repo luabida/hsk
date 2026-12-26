@@ -47,7 +47,7 @@ PORT=8080 HOST=0.0.0.0 npm run dev
 npm test
 ```
 
-This runs the component-graph, decomposition, and adverb-builder checks with Node's built-in test assertions.
+This runs the component-graph, decomposition, component-input, adverb-builder, measure-word, and mood-word checks with Node's built-in test assertions.
 
 ## Character component graph
 
@@ -69,6 +69,20 @@ HanziGraph.topComponents(5);                   // most common components and cou
 ```
 
 `combine()` returns all matching ideograms when a component hash collides, and accepts arrays or strings of components. `charactersWithComponent()` and `componentCount()` use transitive components by default; pass `{ recursive: false }` for immediate components only.
+
+## Component typing input
+
+The dictionary search can compose a Hanzi from its parts, similar to a structural pinyin input method. Type component Hanzi or their pinyin readings — for example `女 子`, `女子`, `nv zi`, `nǚ zǐ`, `nvzi`, `nu:3 zi3`, or `女zi` — and matching composed characters appear live. Pressing **Enter** replaces the input with the top guess and opens its dictionary entry.
+
+`js/component-input.js` loads the data as `window.ComponentInput` and also exposes `search()` for tests and other UI:
+
+```js
+ComponentInput.search('nv zi');   // [{ char: '好', components: ['女', '子'], mode: 'direct', ... }, ...]
+ComponentInput.search('shui ke'); // top result 河, components ['氵', '可']
+ComponentInput.search('mu mu mu');// top result 森
+```
+
+It maps both standalone component forms (`水`) and transformed radical forms (`氵`) from their readings, matches direct or primitive decompositions as an unordered multiset, ranks matches by direct/ordered match quality then character frequency, and leaves ordinary single-syllable pinyin queries to the normal dictionary search.
 
 ## Character decomposition
 
@@ -123,6 +137,25 @@ MeasureWords.checkAnswer(question, '册');
 ```
 
 The page also provides a searchable noun list for picking a specific noun and a searchable directory of every measure word; selecting a measure word shows nouns that use it with example phrases like `一本书`.
+
+## Mood words
+
+The **Mood words** page trains Mandarin sentence-final particles (语气词) through minimal-pair contrasts. `data/mood-frames.js` contains 15 pragmatic patterns and 65 minimal-pair frames (four to five per pattern), covering force, epistemic stance, state change, discourse redirect, and affect. Beyond the core 11 patterns it adds casual-conversation coverage for 哈 (friendly softener), 喽/咯/嘞 (lively announcement), coaxing 嘛, and playful 哟, plus variants such as 呗, 哦, 罢了, 了没, and the ongoing-state use of 呢. Each frame keeps a base proposition fixed and swaps only the final particle, with context prompts, register warnings for high-friction particles, stance values, and optional reference audio.
+
+`js/mood-words.js` exposes `window.MoodWords`, which validates the dataset and provides the practice/SRS engine:
+
+```js
+MoodWords.patternCount; // 15
+MoodWords.frameCount;   // 65
+
+const state = MoodWords.createState();
+const session = MoodWords.getDailySession(state, '2026-12-26');
+MoodWords.markSessionIntroduced(state, session);
+MoodWords.recordAttempt(state, 'mp-p02-go', 'slot-mp-p02-go-p02', 1400);
+MoodWords.computeStats(state);
+```
+
+The page includes three modes: **Reverse cloze** (choose the ending for a social context), **Contrast** (identify what shifted between two minimal pairs), and **Escalation ladder** (build neutral, soft, and urgent versions of a sentence). Spaced repetition unlocks at most one new pattern per day, schedules due reviews, boosts previously confused pattern pairs, and persists progress locally under `hskwriter:mood-words`. A side panel shows accuracy by pragmatic dimension, top confusions, and mastery for all 11 patterns. Keyboard shortcuts: `1`–`5` select options, `Enter` submits/advances, and `R` replays audio.
 
 ## Movie scenes
 

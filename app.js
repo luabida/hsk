@@ -24,6 +24,8 @@
   const DICTIONARY_DEFAULT_LIMIT = 60;
   const ADVERB_DIRECTORY_LIMIT = 120;
   const MEASURE_LIST_LIMIT = 60;
+  const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
+  const MOOD_PREFS_KEY = 'hskwriter:mood-words:prefs';
 
   const state = {
     decks: [],
@@ -58,6 +60,17 @@
     measureNounsVisible: MEASURE_LIST_LIMIT,
     measureDirectoryVisible: MEASURE_LIST_LIMIT,
     measureSelectedClassifier: null,
+    moodState: null,
+    moodSession: null,
+    moodIndex: 0,
+    moodMode: 'cloze',
+    moodAnswered: false,
+    moodSelection: null,
+    moodContrast: null,
+    moodLadder: null,
+    moodSessionScore: { correct: 0, total: 0 },
+    moodLastAudio: null,
+    moodQuestionStartedAt: 0,
     sceneCharacter: null,
     sceneSearchQuery: '',
     mode: 'study',
@@ -1282,6 +1295,7 @@
       page !== 'dictionary' &&
       page !== 'adverbs' &&
       page !== 'measure' &&
+      page !== 'mood' &&
       page !== 'scenes'
     ) {
       return;
@@ -2016,6 +2030,31 @@
       };
     }
 
+    if (window.ComponentInput) {
+      const componentMatches = window.ComponentInput.search(raw);
+      if (componentMatches.length) {
+        const compositionEntries = [];
+        for (const match of componentMatches) {
+          const entry = index.byChar.get(match.char);
+          if (entry) compositionEntries.push(entry);
+        }
+        if (compositionEntries.length) {
+          const topMatch = componentMatches[0];
+          return {
+            entries: compositionEntries.slice(0, DICTIONARY_RESULTS_LIMIT),
+            total: compositionEntries.length,
+            defaultList: false,
+            composition: {
+              components: topMatch.components.slice(),
+              expression: topMatch.components.join(' + '),
+              guess: topMatch.char,
+              mode: topMatch.mode,
+            },
+          };
+        }
+      }
+    }
+
     const matches = [];
     if (HAN_RE.test(raw)) {
       const queryChars = Array.from(raw);
@@ -2078,9 +2117,23 @@
     const container = els.dictionaryResults;
     if (!container) return;
     if (els.dictionaryResultsTitle) {
-      els.dictionaryResultsTitle.textContent = result.defaultList
-        ? t('Common characters')
-        : t('Search results');
+      els.dictionaryResultsTitle.textContent = result.composition
+        ? t('Component matches')
+        : result.defaultList
+          ? t('Common characters')
+          : t('Search results');
+    }
+    if (els.dictionaryHint) {
+      const hasComposition = !!(result.composition && result.entries.length);
+      els.dictionaryHint.classList.toggle('is-composition', hasComposition);
+      els.dictionaryHint.textContent = hasComposition
+        ? t('Components: {parts} → {char} · press Enter to use it.', {
+            parts: result.composition.expression,
+            char: result.composition.guess,
+          })
+        : t(
+            'Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.'
+          );
     }
     if (els.dictionaryResultsMeta) {
       if (!result.total) {
@@ -2404,6 +2457,19 @@
         block: 'start',
       });
     }
+  }
+
+  function acceptDictionaryComposition() {
+    if (!els.dictionarySearch) return false;
+    const result = searchDictionary(state.dictionaryQuery);
+    if (!result.composition || !result.entries.length) return false;
+    const guess = result.entries[0].char;
+    state.dictionaryQuery = guess;
+    els.dictionarySearch.value = guess;
+    if (els.dictionaryClearBtn) els.dictionaryClearBtn.classList.remove('hidden');
+    renderDictionaryResults(searchDictionary(guess));
+    showDictionaryEntry(guess, { scroll: true });
+    return true;
   }
 
   function updateDictionaryQuery(query) {
@@ -3413,6 +3479,1027 @@
       els.measureClassifierSearch.focus();
     }
     renderMeasureDirectory();
+  }
+
+
+  const moodPinyinCache = new Map();
+  const MOOD_DIMENSION_KEYS = {
+    force: 'Force / speech act',
+    epistemic: 'Epistemic stance',
+    aspect_state: 'State change',
+    discourse_redirect: 'Discourse redirect',
+    affect: 'Affect / emotion',
+  };
+  const MOOD_SHIFT_KEYS = {
+    truth_value: 'Truth / certainty',
+    change_of_state: 'Change of state',
+    interpersonal_pressure: 'Interpersonal pressure',
+    speaker_affect: 'Speaker affect',
+    discourse_redirect: 'Topic / focus shift',
+  };
+  const MOOD_LADDER_STEP_KEYS = {
+    neutral: 'Neutral inquiry',
+    soft: 'Soft nudge',
+    urgent: 'Urgent / emotional cue',
+  };
+  const MOOD_STATUS_KEYS = {
+    new: 'New',
+    due: 'Due',
+    learning: 'Learning',
+    mastered: 'Mastered',
+  };
+
+  function moodHash(value) {
+    let hash = 2166136261;
+    const text = String(value == null ? '' : value);
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+
+  function moodShuffle(list, seed) {
+    const array = list.slice();
+    let state = moodHash(seed) || 1;
+    for (let i = array.length - 1; i > 0; i--) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      const j = state % (i + 1);
+      const tmp = array[i];
+      array[i] = array[j];
+      array[j] = tmp;
+    }
+    return array;
+  }
+
+  function moodPinyin(text) {
+    const source = String(text || '');
+    if (!source) return '';
+    if (moodPinyinCache.has(source)) return moodPinyinCache.get(source);
+    let converted = '';
+    try {
+      const api = window.pinyinPro;
+      if (api && typeof api.pinyin === 'function') {
+        converted = String(
+          api.pinyin(source, {
+            toneType: 'symbol',
+            type: 'string',
+            nonZh: 'consecutive',
+          }) || ''
+        )
+          .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
+          .trim();
+      }
+    } catch (err) {
+      converted = '';
+    }
+    moodPinyinCache.set(source, converted);
+    return converted;
+  }
+
+  function moodPlayAudio(text) {
+    if (!text || !('speechSynthesis' in window)) return false;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'zh-CN';
+      utterance.rate = 0.85;
+      if (!voices.length) loadVoices();
+      const voice =
+        voices.find((v) => /^zh[-_]?(CN|Hans)/i.test(v.lang)) ||
+        voices.find((v) => /^zh/i.test(v.lang));
+      if (voice) utterance.voice = voice;
+      window.speechSynthesis.speak(utterance);
+      state.moodLastAudio = { text };
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function moodReplayAudio() {
+    if (state.page !== 'mood') return;
+    if (state.moodLastAudio && state.moodLastAudio.text) {
+      moodPlayAudio(state.moodLastAudio.text);
+      return;
+    }
+    const frame = currentMoodFrame();
+    if (frame) moodPlayAudio(frame.baseProposition);
+  }
+
+  function loadMoodPrefs() {
+    const prefs = storeGet(MOOD_PREFS_KEY, null);
+    if (!prefs || typeof prefs !== 'object') return;
+    if (['cloze', 'contrast', 'ladder'].includes(prefs.mode)) {
+      state.moodMode = prefs.mode;
+    }
+  }
+
+  function saveMoodPrefs() {
+    storeSet(MOOD_PREFS_KEY, { mode: state.moodMode });
+  }
+
+  function ensureMoodState() {
+    if (state.moodState) return state.moodState;
+    const api = window.MoodWords;
+    if (!api) return null;
+    state.moodState = api.normalizeState(storeGet(MOOD_STORAGE_KEY, null));
+    return state.moodState;
+  }
+
+  function persistMoodState() {
+    if (!state.moodState) return;
+    storeSet(MOOD_STORAGE_KEY, state.moodState);
+  }
+
+  function resetMoodQuestionState() {
+    state.moodAnswered = false;
+    state.moodSelection = null;
+    state.moodContrast = null;
+    state.moodLadder = null;
+    state.moodQuestionStartedAt = Date.now();
+  }
+
+  function ensureMoodSession() {
+    const api = window.MoodWords;
+    if (!api) return null;
+    const data = ensureMoodState();
+    if (!data) return null;
+    const dateKey = api.localDateKeyFromDate(new Date());
+    const nowIso = new Date().toISOString();
+    if (
+      !state.moodSession ||
+      state.moodSession.date !== dateKey ||
+      !state.moodSession.frameIds.length
+    ) {
+      let daily = data.daily;
+      if (
+        !daily ||
+        daily.date !== dateKey ||
+        !Array.isArray(daily.frameIds) ||
+        !daily.frameIds.length
+      ) {
+        daily = api.getDailySession(data, dateKey, nowIso);
+        api.markSessionIntroduced(data, daily, nowIso);
+        data.daily = daily;
+        persistMoodState();
+      }
+      state.moodSession = {
+        date: daily.date,
+        frameIds: daily.frameIds.slice(),
+        newPatternId: daily.newPatternId || null,
+      };
+      state.moodIndex = 0;
+      state.moodSessionScore = { correct: 0, total: 0 };
+      resetMoodQuestionState();
+    }
+    return state.moodSession;
+  }
+
+  function currentMoodFrame() {
+    const api = window.MoodWords;
+    if (!api) return null;
+    const session = state.moodSession || ensureMoodSession();
+    if (!session || state.moodIndex >= session.frameIds.length) return null;
+    const currentId = session.frameIds[state.moodIndex];
+    if (state.moodMode === 'ladder') {
+      const ladder = api.listLadderFrames();
+      const exact = ladder.find((frame) => frame.id === currentId);
+      if (exact) return exact;
+      const seed = session.date + ':' + state.moodIndex;
+      return ladder[moodHash(seed) % ladder.length] || null;
+    }
+    return api.getFrame(currentId);
+  }
+
+  function getMoodContrast(frame) {
+    const api = window.MoodWords;
+    if (!api || !frame) return null;
+    if (state.moodContrast && state.moodContrast.frameId === frame.id) {
+      return state.moodContrast;
+    }
+    const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    const candidates = frame.slots.filter(
+      (slot) => slot.patternId !== targetSlot.patternId
+    );
+    if (!candidates.length) return null;
+    const diffDim = candidates.filter(
+      (slot) => slot.dimension !== targetSlot.dimension
+    );
+    const pool = diffDim.length ? diffDim : candidates;
+    const seed = state.moodSession.date + ':' + state.moodIndex + ':' + frame.id;
+    const baseSlot = pool[moodHash(seed) % pool.length];
+    state.moodContrast = {
+      frameId: frame.id,
+      targetSlotId: targetSlot.id,
+      contrastSlotId: baseSlot.id,
+      correctShift: api.contrastShift(targetSlot, baseSlot),
+    };
+    return state.moodContrast;
+  }
+
+  function getMoodLadder(frame) {
+    const api = window.MoodWords;
+    if (!api || !frame) return null;
+    if (state.moodLadder && state.moodLadder.frameId === frame.id) {
+      return state.moodLadder;
+    }
+    const neutral =
+      frame.slots.find((s) => s.patternId === 'P11_completive_check') ||
+      frame.slots.find((s) => s.patternId === 'P01_question_flip');
+    const soft = frame.slots.find(
+      (s) => s.patternId === 'P02_soft_suggestion_guess'
+    );
+    const urgent = frame.slots.find(
+      (s) => s.patternId === 'P07_status_emotion_fusion'
+    );
+    if (!neutral || !soft || !urgent) return null;
+    const seed = state.moodSession.date + ':' + state.moodIndex + ':' + frame.id;
+    const optionIds = moodShuffle(frame.slots, seed).map((slot) => slot.id);
+    state.moodLadder = {
+      frameId: frame.id,
+      steps: [
+        { key: 'neutral', expectedSlotId: neutral.id },
+        { key: 'soft', expectedSlotId: soft.id },
+        { key: 'urgent', expectedSlotId: urgent.id },
+      ],
+      optionIds,
+      selections: [null, null, null],
+      checked: false,
+      allCorrect: false,
+    };
+    return state.moodLadder;
+  }
+
+  function moodStartExtraSession() {
+    const api = window.MoodWords;
+    if (!api) return;
+    const data = ensureMoodState();
+    if (!data) return;
+    const dateKey = api.localDateKeyFromDate(new Date());
+    const nowIso = new Date().toISOString();
+    const daily = api.getDailySession(data, dateKey, nowIso);
+    api.markSessionIntroduced(data, daily, nowIso);
+    data.daily = daily;
+    persistMoodState();
+    state.moodSession = {
+      date: daily.date,
+      frameIds: daily.frameIds.slice(),
+      newPatternId: daily.newPatternId || null,
+    };
+    state.moodIndex = 0;
+    state.moodSessionScore = { correct: 0, total: 0 };
+    resetMoodQuestionState();
+    renderMoodPage();
+  }
+
+  function moodAnswerCloze(slotId) {
+    if (state.moodAnswered) return;
+    const api = window.MoodWords;
+    const frame = currentMoodFrame();
+    if (!api || !frame) return;
+    const now = new Date();
+    const result = api.recordAttempt(
+      state.moodState,
+      frame.id,
+      slotId,
+      Math.max(0, Date.now() - state.moodQuestionStartedAt),
+      now.toISOString(),
+      api.localDateKeyFromDate(now)
+    );
+    if (!result) return;
+    state.moodSelection = slotId;
+    state.moodAnswered = true;
+    state.moodSessionScore.total += 1;
+    if (result.correct) state.moodSessionScore.correct += 1;
+    const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    state.moodLastAudio = { text: api.sentenceFor(frame, targetSlot) };
+    persistMoodState();
+    renderMoodPage();
+  }
+
+  function moodAnswerContrast(shift) {
+    if (state.moodAnswered) return;
+    const api = window.MoodWords;
+    const frame = currentMoodFrame();
+    const contrast = state.moodContrast || (frame && getMoodContrast(frame));
+    if (!api || !frame || !contrast) return;
+    const correct = shift === contrast.correctShift;
+    const selectedSlotId = correct
+      ? frame.targetSlotId
+      : contrast.contrastSlotId;
+    const now = new Date();
+    const result = api.recordAttempt(
+      state.moodState,
+      frame.id,
+      selectedSlotId,
+      Math.max(0, Date.now() - state.moodQuestionStartedAt),
+      now.toISOString(),
+      api.localDateKeyFromDate(now)
+    );
+    if (!result) return;
+    state.moodSelection = shift;
+    state.moodAnswered = true;
+    state.moodSessionScore.total += 1;
+    if (result.correct) state.moodSessionScore.correct += 1;
+    const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    state.moodLastAudio = { text: api.sentenceFor(frame, targetSlot) };
+    persistMoodState();
+    renderMoodPage();
+  }
+
+  function moodLadderSelect(stepIndex, slotId) {
+    const frame = currentMoodFrame();
+    const ladder = frame ? getMoodLadder(frame) : null;
+    if (!ladder || ladder.checked) return;
+    if (stepIndex < 0 || stepIndex >= ladder.steps.length) return;
+    ladder.selections[stepIndex] = slotId;
+    renderMoodPage();
+  }
+
+  function moodLadderCheck() {
+    const api = window.MoodWords;
+    const frame = currentMoodFrame();
+    const ladder = frame ? getMoodLadder(frame) : null;
+    if (!api || !frame || !ladder || ladder.checked) return;
+    if (ladder.selections.some((id) => !id)) return;
+    const allCorrect = ladder.steps.every(
+      (step, index) => ladder.selections[index] === step.expectedSlotId
+    );
+    ladder.checked = true;
+    ladder.allCorrect = allCorrect;
+    let selectedSlotId = frame.targetSlotId;
+    if (!allCorrect) {
+      const wrongIndex = ladder.steps.findIndex(
+        (step, index) => ladder.selections[index] !== step.expectedSlotId
+      );
+      const wrongSelection = ladder.selections[wrongIndex];
+      if (wrongSelection && wrongSelection !== frame.targetSlotId) {
+        selectedSlotId = wrongSelection;
+      } else {
+        selectedSlotId =
+          ladder.optionIds.find((id) => id !== frame.targetSlotId) ||
+          frame.targetSlotId;
+      }
+    }
+    const now = new Date();
+    api.recordAttempt(
+      state.moodState,
+      frame.id,
+      selectedSlotId,
+      Math.max(0, Date.now() - state.moodQuestionStartedAt),
+      now.toISOString(),
+      api.localDateKeyFromDate(now)
+    );
+    state.moodAnswered = true;
+    state.moodSessionScore.total += 1;
+    if (allCorrect) state.moodSessionScore.correct += 1;
+    const steps = ladder.steps;
+    state.moodLastAudio = {
+      text: api.sentenceFor(frame, api.getSlot(frame, steps[2].expectedSlotId)),
+    };
+    persistMoodState();
+    renderMoodPage();
+  }
+
+  function moodNextCard() {
+    const session = state.moodSession;
+    if (!session) return;
+    if (state.moodIndex < session.frameIds.length) {
+      state.moodIndex += 1;
+    }
+    resetMoodQuestionState();
+    renderMoodPage();
+  }
+
+  function renderMoodCard() {
+    if (!els.moodCard) return;
+    const api = window.MoodWords;
+    if (!api) return;
+    els.moodCard.replaceChildren();
+    const session = state.moodSession;
+    if (!session) return;
+    if (state.moodIndex >= session.frameIds.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'mood-complete';
+      const title = document.createElement('h3');
+      title.textContent = t('Session complete');
+      const text = document.createElement('p');
+      text.textContent = t('You scored {correct}/{total} in this session.', {
+        correct: state.moodSessionScore.correct,
+        total: state.moodSessionScore.total,
+      });
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-primary';
+      button.textContent = t('Start another session');
+      button.addEventListener('click', moodStartExtraSession);
+      wrap.append(title, text, button);
+      els.moodCard.append(wrap);
+      return;
+    }
+    const frame = currentMoodFrame();
+    if (!frame) return;
+
+    const context = document.createElement('p');
+    context.className = 'mood-context';
+    context.textContent = frame.contextPrompt;
+
+    if (state.moodMode === 'contrast') {
+      const contrast = getMoodContrast(frame);
+      if (!contrast) return;
+      const targetSlot = api.getSlot(frame, frame.targetSlotId);
+      const baseSlot = api.getSlot(frame, contrast.contrastSlotId);
+      els.moodCard.append(context);
+      const grid = document.createElement('div');
+      grid.className = 'mood-contrast-grid';
+      grid.append(
+        buildMoodUtteranceBox(frame, baseSlot, 'A'),
+        buildMoodUtteranceBox(frame, targetSlot, 'B')
+      );
+      els.moodCard.append(grid);
+      const question = document.createElement('p');
+      question.className = 'mood-question';
+      question.textContent = t(
+        'What changed when the ending changed from A to B?'
+      );
+      els.moodCard.append(question);
+      const allShifts = Object.keys(MOOD_SHIFT_KEYS);
+      const others = moodShuffle(
+        allShifts.filter((key) => key !== contrast.correctShift),
+        session.date + ':shift:' + state.moodIndex + ':' + frame.id
+      ).slice(0, 3);
+      const options = moodShuffle(
+        [contrast.correctShift, ...others],
+        session.date + ':shiftopt:' + state.moodIndex + ':' + frame.id
+      );
+      const list = document.createElement('div');
+      list.className = 'mood-shift-options';
+      options.forEach((shift, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mood-shift-option';
+        button.dataset.moodOption = shift;
+        const num = document.createElement('span');
+        num.className = 'mood-option-num';
+        num.textContent = String(index + 1);
+        const label = document.createElement('span');
+        label.textContent = t(MOOD_SHIFT_KEYS[shift]);
+        button.append(num, label);
+        if (state.moodAnswered) {
+          if (shift === contrast.correctShift) button.classList.add('is-correct');
+          if (shift === state.moodSelection) {
+            button.classList.add(
+              shift === contrast.correctShift ? 'is-selected' : 'is-wrong'
+            );
+          }
+          button.disabled = true;
+        } else {
+          button.addEventListener('click', () => moodAnswerContrast(shift));
+        }
+        list.append(button);
+      });
+      els.moodCard.append(list);
+      return;
+    }
+
+    if (state.moodMode === 'ladder') {
+      const ladder = getMoodLadder(frame);
+      if (!ladder) return;
+      els.moodCard.append(context);
+      const prompt = document.createElement('div');
+      prompt.className = 'mood-prompt';
+      const zh = document.createElement('span');
+      zh.className = 'mood-prompt-zh';
+      zh.textContent = frame.baseProposition;
+      const pinyin = document.createElement('span');
+      pinyin.className = 'mood-prompt-pinyin-inline';
+      pinyin.textContent = frame.basePinyin;
+      prompt.append(zh, pinyin);
+      const instruction = document.createElement('p');
+      instruction.className = 'mood-instruction';
+      instruction.textContent = t('Build three versions of the same sentence.');
+      els.moodCard.append(prompt, instruction);
+
+      ladder.steps.forEach((step, stepIndex) => {
+        const row = document.createElement('div');
+        row.className = 'mood-ladder-step';
+        const label = document.createElement('div');
+        label.className = 'mood-ladder-label';
+        label.textContent =
+          stepIndex + 1 + '. ' + t(MOOD_LADDER_STEP_KEYS[step.key]);
+        const optionsWrap = document.createElement('div');
+        optionsWrap.className = 'mood-ladder-options';
+        for (const slotId of ladder.optionIds) {
+          const slot = api.getSlot(frame, slotId);
+          if (!slot) continue;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'mood-ladder-option';
+          const zhSpan = document.createElement('span');
+          zhSpan.className = 'mood-ladder-option-zh';
+          zhSpan.textContent = slot.particle;
+          const pySpan = document.createElement('span');
+          pySpan.className = 'mood-ladder-option-pinyin';
+          pySpan.textContent = slot.pinyin;
+          button.append(zhSpan, pySpan);
+          const selected = ladder.selections[stepIndex] === slotId;
+          if (selected) button.classList.add('is-selected');
+          if (ladder.checked) {
+            button.disabled = true;
+            if (slotId === step.expectedSlotId) button.classList.add('is-correct');
+            else if (selected) button.classList.add('is-wrong');
+          } else {
+            button.addEventListener('click', () =>
+              moodLadderSelect(stepIndex, slotId)
+            );
+          }
+          optionsWrap.append(button);
+        }
+        row.append(label, optionsWrap);
+        els.moodCard.append(row);
+      });
+      if (!ladder.checked) {
+        const check = document.createElement('button');
+        check.type = 'button';
+        check.className = 'btn btn-primary mood-check-btn';
+        check.textContent = t('Check');
+        check.disabled = ladder.selections.some((id) => !id);
+        check.addEventListener('click', moodLadderCheck);
+        els.moodCard.append(check);
+      }
+      return;
+    }
+
+    // Mode A: reverse cloze
+    const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    els.moodCard.append(context);
+    const prompt = document.createElement('div');
+    prompt.className = 'mood-prompt';
+    const zh = document.createElement('span');
+    zh.className = 'mood-prompt-zh';
+    zh.textContent = frame.baseProposition;
+    const blank = document.createElement('span');
+    blank.className = 'mood-blank';
+    if (state.moodAnswered) {
+      const selectedSlot = api.getSlot(frame, state.moodSelection);
+      blank.textContent = selectedSlot ? selectedSlot.particle : '';
+      blank.classList.add(
+        state.moodSelection === frame.targetSlotId ? 'is-correct' : 'is-wrong'
+      );
+    } else {
+      blank.textContent = '___';
+      blank.classList.add('is-empty');
+    }
+    prompt.append(zh, blank);
+    const pinyin = document.createElement('div');
+    pinyin.className = 'mood-prompt-pinyin';
+    if (state.moodAnswered) {
+      const selectedSlot = api.getSlot(frame, state.moodSelection) || targetSlot;
+      pinyin.textContent = moodPinyin(api.utteranceFor(frame, selectedSlot));
+    } else {
+      pinyin.textContent = frame.basePinyin;
+    }
+    const gloss = document.createElement('div');
+    gloss.className = 'mood-gloss';
+    gloss.textContent = frame.baseGloss;
+    const instruction = document.createElement('p');
+    instruction.className = 'mood-instruction';
+    instruction.textContent = t('Choose the ending that matches the context.');
+    els.moodCard.append(prompt, pinyin, gloss, instruction);
+
+    const options = moodShuffle(
+      frame.slots,
+      session.date + ':cloze:' + state.moodIndex + ':' + frame.id
+    );
+    const list = document.createElement('div');
+    list.className = 'mood-options';
+    options.forEach((slot, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mood-option';
+      button.dataset.moodOption = slot.id;
+      const num = document.createElement('span');
+      num.className = 'mood-option-num';
+      num.textContent = String(index + 1);
+      const zhEl = document.createElement('span');
+      zhEl.className = 'mood-option-zh';
+      zhEl.textContent = slot.particle;
+      const pyEl = document.createElement('span');
+      pyEl.className = 'mood-option-pinyin';
+      pyEl.textContent = slot.pinyin;
+      button.append(num, zhEl, pyEl);
+      if (state.moodAnswered) {
+        if (slot.patternId === frame.targetPatternId) {
+          button.classList.add('is-correct');
+          const tag = document.createElement('span');
+          tag.className = 'mood-option-tag';
+          tag.textContent = t('Answer');
+          button.append(tag);
+        }
+        if (slot.id === state.moodSelection) {
+          button.classList.add(
+            slot.patternId === frame.targetPatternId ? 'is-selected' : 'is-wrong'
+          );
+        }
+        button.disabled = true;
+      } else {
+        button.addEventListener('click', () => moodAnswerCloze(slot.id));
+      }
+      list.append(button);
+    });
+    els.moodCard.append(list);
+  }
+
+  function buildMoodUtteranceBox(frame, slot, label) {
+    const api = window.MoodWords;
+    const box = document.createElement('div');
+    box.className = 'mood-utterance-box';
+    const labelEl = document.createElement('span');
+    labelEl.className = 'mood-utterance-label';
+    labelEl.textContent = label;
+    const zh = document.createElement('div');
+    zh.className = 'mood-utterance-zh';
+    zh.textContent = api.sentenceFor(frame, slot);
+    const pinyin = document.createElement('div');
+    pinyin.className = 'mood-utterance-pinyin';
+    pinyin.textContent = moodPinyin(api.utteranceFor(frame, slot));
+    const controls = document.createElement('div');
+    controls.className = 'mood-utterance-controls';
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'btn btn-small mood-audio-btn';
+    play.textContent = t('Play');
+    play.addEventListener('click', () =>
+      moodPlayAudio(api.sentenceFor(frame, slot))
+    );
+    controls.append(play);
+    box.append(labelEl, zh, pinyin, controls);
+    return box;
+  }
+
+  function buildMoodStanceBar(stanceValue) {
+    const wrap = document.createElement('div');
+    wrap.className = 'mood-stance';
+    const label = document.createElement('span');
+    label.className = 'mood-stance-label';
+    label.textContent = t('Stance');
+    const track = document.createElement('div');
+    track.className = 'mood-stance-track';
+    const marker = document.createElement('span');
+    marker.className = 'mood-stance-marker';
+    const pct = Math.max(0, Math.min(100, ((stanceValue + 1) / 2) * 100));
+    marker.style.left = pct + '%';
+    track.append(marker);
+    const value = document.createElement('span');
+    value.className = 'mood-stance-value';
+    value.textContent = (stanceValue > 0 ? '+' : '') + stanceValue.toFixed(1);
+    wrap.append(label, track, value);
+    return wrap;
+  }
+
+  function buildMoodPatternDetail(frame, slot, pattern) {
+    const api = window.MoodWords;
+    const detail = document.createElement('div');
+    detail.className = 'mood-detail';
+    const sentenceRow = document.createElement('div');
+    sentenceRow.className = 'mood-detail-sentence-row';
+    const zh = document.createElement('span');
+    zh.className = 'mood-detail-sentence';
+    zh.textContent = api.sentenceFor(frame, slot);
+    const pinyin = document.createElement('span');
+    pinyin.className = 'mood-detail-pinyin';
+    pinyin.textContent = moodPinyin(api.utteranceFor(frame, slot));
+    sentenceRow.append(zh, pinyin);
+
+    const controls = document.createElement('div');
+    controls.className = 'mood-detail-controls';
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'btn btn-small mood-audio-btn';
+    play.textContent = t('Play');
+    play.addEventListener('click', () =>
+      moodPlayAudio(api.sentenceFor(frame, slot))
+    );
+    controls.append(play);
+
+    const meta = document.createElement('div');
+    meta.className = 'mood-detail-meta';
+    const patternChip = document.createElement('span');
+    patternChip.className = 'mood-chip';
+    patternChip.textContent = slot.particle + ' · ' + pattern.label;
+    const dimChip = document.createElement('span');
+    dimChip.className = 'mood-chip is-dim';
+    dimChip.textContent = t(MOOD_DIMENSION_KEYS[pattern.dimension]);
+    meta.append(patternChip, dimChip);
+    if (slot.registerWarning) {
+      const warn = document.createElement('span');
+      warn.className = 'mood-chip is-warning';
+      warn.textContent = t('Register warning');
+      meta.append(warn);
+    }
+
+    detail.append(sentenceRow);
+    detail.append(meta);
+    if (pattern.summary) {
+      const summary = document.createElement('p');
+      summary.className = 'mood-detail-summary';
+      summary.textContent = pattern.summary;
+      detail.append(summary);
+    }
+    detail.append(buildMoodStanceBar(slot.stanceValue));
+    if (slot.registerWarning) {
+      const warning = document.createElement('p');
+      warning.className = 'mood-warning';
+      warning.textContent = t('Register warning') + ': ' + slot.registerWarning;
+      detail.append(warning);
+    }
+    detail.append(controls);
+    return detail;
+  }
+
+  function renderMoodFeedback() {
+    if (!els.moodFeedback) return;
+    els.moodFeedback.replaceChildren();
+    const api = window.MoodWords;
+    if (!api || !state.moodAnswered) return;
+    const frame = currentMoodFrame();
+    if (!frame) return;
+
+    const headline = document.createElement('p');
+    headline.className = 'mood-feedback-headline';
+
+    if (state.moodMode === 'contrast') {
+      const contrast = state.moodContrast || getMoodContrast(frame);
+      if (!contrast) return;
+      const correct = state.moodSelection === contrast.correctShift;
+      headline.classList.add(correct ? 'is-correct' : 'is-wrong');
+      headline.textContent = t(
+        correct
+          ? 'Correct! The main shift is: {shift}.'
+          : 'Not quite. The main shift is: {shift}.',
+        { shift: t(MOOD_SHIFT_KEYS[contrast.correctShift]) }
+      );
+      els.moodFeedback.append(headline);
+      const targetSlot = api.getSlot(frame, frame.targetSlotId);
+      const baseSlot = api.getSlot(frame, contrast.contrastSlotId);
+      const targetPattern = api.getPattern(targetSlot.patternId);
+      const basePattern = api.getPattern(baseSlot.patternId);
+      const compare = document.createElement('p');
+      compare.className = 'mood-compare';
+      compare.textContent =
+        'A: ' +
+        api.sentenceFor(frame, baseSlot) +
+        ' (' +
+        basePattern.label +
+        ') → B: ' +
+        api.sentenceFor(frame, targetSlot) +
+        ' (' +
+        targetPattern.label +
+        ')';
+      els.moodFeedback.append(compare);
+      els.moodFeedback.append(
+        buildMoodPatternDetail(frame, targetSlot, targetPattern)
+      );
+      if (
+        baseSlot.registerWarning &&
+        baseSlot.patternId !== targetSlot.patternId
+      ) {
+        const extraWarn = document.createElement('p');
+        extraWarn.className = 'mood-warning';
+        extraWarn.textContent =
+          'A · ' +
+          t('Register warning') +
+          ': ' +
+          baseSlot.registerWarning;
+        els.moodFeedback.append(extraWarn);
+      }
+      return;
+    }
+
+    if (state.moodMode === 'ladder') {
+      const ladder = state.moodLadder || getMoodLadder(frame);
+      if (!ladder || !ladder.checked) return;
+      headline.classList.add(ladder.allCorrect ? 'is-correct' : 'is-wrong');
+      headline.textContent = t(
+        ladder.allCorrect
+          ? 'All three match!'
+          : 'Not quite. Check the highlighted endings.'
+      );
+      els.moodFeedback.append(headline);
+      const list = document.createElement('div');
+      list.className = 'mood-ladder-feedback';
+      ladder.steps.forEach((step, index) => {
+        const slot = api.getSlot(frame, step.expectedSlotId);
+        const pattern = slot ? api.getPattern(slot.patternId) : null;
+        if (!slot || !pattern) return;
+        const row = document.createElement('div');
+        row.className = 'mood-ladder-feedback-row';
+        const label = document.createElement('span');
+        label.className = 'mood-ladder-feedback-label';
+        label.textContent =
+          index + 1 + '. ' + t(MOOD_LADDER_STEP_KEYS[step.key]);
+        const sentence = document.createElement('span');
+        sentence.className = 'mood-ladder-feedback-sentence';
+        sentence.textContent = api.sentenceFor(frame, slot);
+        const pinyin = document.createElement('span');
+        pinyin.className = 'mood-ladder-feedback-pinyin';
+        pinyin.textContent = moodPinyin(api.utteranceFor(frame, slot));
+        const patternLabel = document.createElement('span');
+        patternLabel.className = 'mood-ladder-feedback-pattern';
+        patternLabel.textContent = pattern.label;
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.className = 'btn btn-small mood-audio-btn';
+        play.textContent = t('Play');
+        play.addEventListener('click', () =>
+          moodPlayAudio(api.sentenceFor(frame, slot))
+        );
+        row.append(label, sentence, pinyin, patternLabel, play);
+        list.append(row);
+      });
+      els.moodFeedback.append(list);
+      return;
+    }
+
+    // Mode A feedback
+    const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    const selectedSlot = api.getSlot(frame, state.moodSelection);
+    const correct = state.moodSelection === frame.targetSlotId;
+    const targetPattern = api.getPattern(targetSlot.patternId);
+    headline.classList.add(correct ? 'is-correct' : 'is-wrong');
+    headline.textContent = correct ? t('Correct!') : t('Not quite.');
+    els.moodFeedback.append(headline);
+    if (!correct && selectedSlot) {
+      const selectedPattern = api.getPattern(selectedSlot.patternId);
+      const compare = document.createElement('p');
+      compare.className = 'mood-compare';
+      compare.textContent = t('Your choice: {particle} ({label})', {
+        particle: selectedSlot.particle,
+        label: selectedPattern ? selectedPattern.label : selectedSlot.patternId,
+      });
+      els.moodFeedback.append(compare);
+    }
+    els.moodFeedback.append(
+      buildMoodPatternDetail(frame, targetSlot, targetPattern)
+    );
+  }
+
+  function renderMoodStats() {
+    const api = window.MoodWords;
+    if (!api || !els.moodDimensionBars) return;
+    const stats = api.computeStats(state.moodState, new Date().toISOString());
+    if (els.moodStatsMeta) {
+      els.moodStatsMeta.textContent = stats.total
+        ? t('{correct}/{total} correct · {streak} streak', {
+            correct: stats.correct,
+            total: stats.total,
+            streak: stats.streak,
+          })
+        : t('No attempts yet.');
+    }
+    els.moodDimensionBars.replaceChildren();
+    for (const dim of api.dimensions) {
+      const info = stats.dimensions[dim];
+      const row = document.createElement('div');
+      row.className = 'mood-dim-row';
+      const label = document.createElement('span');
+      label.className = 'mood-dim-label';
+      label.textContent = t(MOOD_DIMENSION_KEYS[dim]);
+      const track = document.createElement('div');
+      track.className = 'mood-dim-track';
+      const fill = document.createElement('span');
+      fill.className = 'mood-dim-fill';
+      const pct = info.total ? Math.round(info.accuracy * 100) : 0;
+      fill.style.width = pct + '%';
+      if (info.total && info.accuracy >= 0.8) fill.classList.add('is-high');
+      else if (info.total && info.accuracy < 0.5) fill.classList.add('is-low');
+      track.append(fill);
+      const value = document.createElement('span');
+      value.className = 'mood-dim-value';
+      value.textContent = info.total
+        ? pct + '% (' + info.correct + '/' + info.total + ')'
+        : '—';
+      row.append(label, track, value);
+      els.moodDimensionBars.append(row);
+    }
+    if (els.moodConfusions) {
+      els.moodConfusions.replaceChildren();
+      if (stats.confusions.length) {
+        const heading = document.createElement('div');
+        heading.className = 'mood-subhead';
+        heading.textContent = t('Confusions');
+        els.moodConfusions.append(heading);
+        for (const pair of stats.confusions.slice(0, 5)) {
+          const from = api.getPattern(pair.fromPatternId);
+          const to = api.getPattern(pair.toPatternId);
+          if (!from || !to) continue;
+          const row = document.createElement('div');
+          row.className = 'mood-confusion-row';
+          row.textContent =
+            from.particle + ' ' + from.label + ' → ' + to.particle + ' ' + to.label + ' (' + pair.count + ')';
+          els.moodConfusions.append(row);
+        }
+      }
+    }
+  }
+
+  function renderMoodPatterns() {
+    const api = window.MoodWords;
+    if (!api || !els.moodPatterns) return;
+    const stats = api.computeStats(state.moodState, new Date().toISOString());
+    const introduced = stats.patterns.filter((p) => p.introduced).length;
+    if (els.moodPatternsMeta) {
+      els.moodPatternsMeta.textContent = t(
+        '{introduced} of {total} patterns introduced',
+        { introduced, total: stats.patterns.length }
+      );
+    }
+    els.moodPatterns.replaceChildren();
+    for (const pattern of stats.patterns) {
+      const row = document.createElement('div');
+      row.className = 'mood-pattern-row';
+      row.title = pattern.summary;
+      const particle = document.createElement('span');
+      particle.className = 'mood-pattern-particle';
+      particle.textContent = pattern.particle;
+      const body = document.createElement('div');
+      body.className = 'mood-pattern-body';
+      const title = document.createElement('span');
+      title.className = 'mood-pattern-title';
+      title.textContent = pattern.label;
+      const sub = document.createElement('span');
+      sub.className = 'mood-pattern-sub';
+      sub.textContent =
+        t(MOOD_DIMENSION_KEYS[pattern.dimension]) +
+        ' · ' +
+        t('Reps {reps} · lapses {lapses}', {
+          reps: pattern.reps,
+          lapses: pattern.lapses,
+        });
+      body.append(title, sub);
+      const status = document.createElement('span');
+      status.className = 'mood-status is-' + pattern.status;
+      status.textContent = t(MOOD_STATUS_KEYS[pattern.status] || 'Learning');
+      row.append(particle, body, status);
+      els.moodPatterns.append(row);
+    }
+  }
+
+  function renderMoodPage() {
+    if (!els.moodPage) return;
+    const api = window.MoodWords;
+    if (!api) return;
+    ensureMoodSession();
+    if (!state.moodSession) return;
+    if (els.moodModeTabs) {
+      for (const button of els.moodModeTabs.querySelectorAll('[data-mood-mode]')) {
+        const active = button.dataset.moodMode === state.moodMode;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+    }
+    const stats = api.computeStats(state.moodState, new Date().toISOString());
+    if (els.moodSessionMeta) {
+      if (state.moodIndex >= state.moodSession.frameIds.length) {
+        els.moodSessionMeta.textContent = t('Session complete');
+      } else {
+        els.moodSessionMeta.textContent =
+          t('Card {current}/{total}', {
+            current: state.moodIndex + 1,
+            total: state.moodSession.frameIds.length,
+          }) +
+          ' · ' +
+          t('{correct}/{total} correct · {streak} streak', {
+            correct: state.moodSessionScore.correct,
+            total: state.moodSessionScore.total,
+            streak: stats.streak,
+          });
+      }
+    }
+    renderMoodCard();
+    renderMoodFeedback();
+    renderMoodStats();
+    renderMoodPatterns();
+    const complete = state.moodIndex >= state.moodSession.frameIds.length;
+    for (const button of [els.moodNextBtn, els.moodSkipBtn, els.moodReplayBtn]) {
+      if (button) button.classList.toggle('hidden', complete);
+    }
+  }
+
+  function moodResetProgress() {
+    const api = window.MoodWords;
+    if (!api) return;
+    if (!window.confirm(t('Reset all mood word progress?'))) return;
+    state.moodState = api.createState();
+    state.moodState.daily = null;
+    state.moodSession = null;
+    state.moodIndex = 0;
+    state.moodSessionScore = { correct: 0, total: 0 };
+    state.moodLastAudio = null;
+    resetMoodQuestionState();
+    persistMoodState();
+    renderMoodPage();
   }
 
   function randomSceneDeviceId() {
@@ -4778,6 +5865,7 @@
       els.progressPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
+      els.moodPage.classList.add('hidden');
       els.scenesPage.classList.add('hidden');
       els.dictionaryPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
@@ -4791,6 +5879,7 @@
       els.progressPage.classList.add('hidden');
       els.dictionaryPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
+      els.moodPage.classList.add('hidden');
       els.scenesPage.classList.add('hidden');
       els.adverbsPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
@@ -4804,11 +5893,26 @@
       els.progressPage.classList.add('hidden');
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
+      els.moodPage.classList.add('hidden');
       els.scenesPage.classList.add('hidden');
       els.measurePage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Measure words');
       renderMeasurePage();
+      return;
+    }
+
+    if (state.page === 'mood') {
+      els.studyPage.classList.add('hidden');
+      els.progressPage.classList.add('hidden');
+      els.dictionaryPage.classList.add('hidden');
+      els.adverbsPage.classList.add('hidden');
+      els.measurePage.classList.add('hidden');
+      els.scenesPage.classList.add('hidden');
+      els.moodPage.classList.remove('hidden');
+      els.actionDock.classList.add('hidden');
+      document.title = t('写字 · Mood words');
+      renderMoodPage();
       return;
     }
 
@@ -4818,6 +5922,7 @@
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
+      els.moodPage.classList.add('hidden');
       els.scenesPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Scenes');
@@ -4830,6 +5935,7 @@
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
+      els.moodPage.classList.add('hidden');
       els.scenesPage.classList.add('hidden');
       els.progressPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
@@ -4846,6 +5952,7 @@
     els.dictionaryPage.classList.add('hidden');
     els.adverbsPage.classList.add('hidden');
     els.measurePage.classList.add('hidden');
+    els.moodPage.classList.add('hidden');
     els.scenesPage.classList.add('hidden');
     els.studyPage.classList.remove('hidden');
 
@@ -5545,6 +6652,7 @@
     els.dictionaryPage = $('dictionaryPage');
     els.dictionarySearch = $('dictionarySearch');
     els.dictionaryClearBtn = $('dictionaryClearBtn');
+    els.dictionaryHint = $('dictionaryHint');
     els.dictionaryResultsTitle = $('dictionaryResultsTitle');
     els.dictionaryResultsMeta = $('dictionaryResultsMeta');
     els.dictionaryResults = $('dictionaryResults');
@@ -5592,6 +6700,20 @@
     els.measureClassifierClearBtn = $('measureClassifierClearBtn');
     els.measureDirectory = $('measureDirectory');
     els.measureDirectoryMoreBtn = $('measureDirectoryMoreBtn');
+    els.moodPage = $('moodPage');
+    els.moodSessionMeta = $('moodSessionMeta');
+    els.moodModeTabs = $('moodModeTabs');
+    els.moodCard = $('moodCard');
+    els.moodFeedback = $('moodFeedback');
+    els.moodNextBtn = $('moodNextBtn');
+    els.moodSkipBtn = $('moodSkipBtn');
+    els.moodReplayBtn = $('moodReplayBtn');
+    els.moodStatsMeta = $('moodStatsMeta');
+    els.moodDimensionBars = $('moodDimensionBars');
+    els.moodConfusions = $('moodConfusions');
+    els.moodPatternsMeta = $('moodPatternsMeta');
+    els.moodPatterns = $('moodPatterns');
+    els.moodResetBtn = $('moodResetBtn');
     els.scenesPage = $('scenesPage');
     els.sceneStats = $('sceneStats');
     els.sceneSearch = $('sceneSearch');
@@ -5742,6 +6864,7 @@
       els.dictionarySearch.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
           event.preventDefault();
+          if (acceptDictionaryComposition()) return;
           const first = els.dictionaryResults
             ? els.dictionaryResults.querySelector('.dictionary-result')
             : null;
@@ -5861,6 +6984,95 @@
     if (els.measureSkipBtn) {
       els.measureSkipBtn.addEventListener('click', nextMeasureNoun);
     }
+    if (els.moodModeTabs) {
+      els.moodModeTabs.addEventListener('click', (event) => {
+        const button =
+          event.target && event.target.closest
+            ? event.target.closest('[data-mood-mode]')
+            : null;
+        if (!button) return;
+        const mode = button.dataset.moodMode;
+        if (!mode || mode === state.moodMode) return;
+        state.moodMode = mode;
+        saveMoodPrefs();
+        resetMoodQuestionState();
+        renderMoodPage();
+      });
+    }
+    if (els.moodNextBtn) {
+      els.moodNextBtn.addEventListener('click', moodNextCard);
+    }
+    if (els.moodSkipBtn) {
+      els.moodSkipBtn.addEventListener('click', moodNextCard);
+    }
+    if (els.moodReplayBtn) {
+      els.moodReplayBtn.addEventListener('click', moodReplayAudio);
+    }
+    if (els.moodResetBtn) {
+      els.moodResetBtn.addEventListener('click', moodResetProgress);
+    }
+    document.addEventListener('keydown', (event) => {
+      if (state.page !== 'mood') return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      const tag = target && target.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        (target && target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        moodReplayAudio();
+        return;
+      }
+      if (event.key === 'Enter') {
+        const complete =
+          state.moodSession &&
+          state.moodIndex >= state.moodSession.frameIds.length;
+        if (complete) {
+          event.preventDefault();
+          moodStartExtraSession();
+          return;
+        }
+        if (!state.moodAnswered && state.moodMode === 'ladder') {
+          const frame = currentMoodFrame();
+          const ladder = frame ? getMoodLadder(frame) : null;
+          if (
+            ladder &&
+            !ladder.checked &&
+            ladder.selections.every((id) => !!id)
+          ) {
+            event.preventDefault();
+            moodLadderCheck();
+          }
+          return;
+        }
+        if (state.moodAnswered) {
+          event.preventDefault();
+          moodNextCard();
+        }
+        return;
+      }
+      if (
+        /^[1-5]$/.test(event.key) &&
+        !state.moodAnswered &&
+        (state.moodMode === 'cloze' || state.moodMode === 'contrast')
+      ) {
+        const buttons = els.moodCard
+          ? Array.from(els.moodCard.querySelectorAll('[data-mood-option]'))
+          : [];
+        const button = buttons[Number(event.key) - 1];
+        if (button) {
+          event.preventDefault();
+          button.click();
+        }
+      }
+    });
     if (els.sceneSearch) {
       els.sceneSearch.addEventListener('input', () => {
         updateSceneSearchQuery(els.sceneSearch.value);
@@ -6109,6 +7321,7 @@
     cacheEls();
     updateLanguageButton();
     loadPrefs();
+    loadMoodPrefs();
     getSceneData();
     initPad();
     bindEvents();

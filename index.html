@@ -39,6 +39,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M4 12h7M4 17h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 5v14M19 8v8M22 10v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span class="nav-label" data-i18n="Measure words">Measure words</span>
         </button>
+        <button id="navMoodBtn" class="nav-link" data-page="mood" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v11H9l-5 4V6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 10.5h6M9 13.5h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="5.5" r="1.6" fill="currentColor"/></svg>
+          <span class="nav-label" data-i18n="Mood">Mood</span>
+        </button>
         <button id="navScenesBtn" class="nav-link" data-page="scenes" type="button">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 5v14M16.5 5v14M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span class="nav-label" data-i18n="Scenes">Scenes</span>
@@ -210,9 +214,9 @@
         <input
           id="dictionarySearch"
           type="search"
-          placeholder="Search Hanzi, pinyin, or English"
+          placeholder="Search Hanzi, pinyin, English, or components"
           aria-label="Search dictionary"
-          data-i18n-placeholder="Search Hanzi, pinyin, or English"
+          data-i18n-placeholder="Search Hanzi, pinyin, English, or components"
           data-i18n-aria-label="Search dictionary"
           autocomplete="off"
           autocapitalize="off"
@@ -223,7 +227,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <p class="dictionary-hint" data-i18n="Try a character like 霹, pinyin like pī or yu, or English like thunder.">Try a character like 霹, pinyin like pī or yu, or English like thunder.</p>
+      <p id="dictionaryHint" class="dictionary-hint" data-i18n="Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.">Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.</p>
     </section>
 
     <div class="dictionary-layout">
@@ -417,6 +421,51 @@
       <div id="measureDirectory" class="measure-directory" role="group" aria-label="Measure word directory"></div>
       <button id="measureDirectoryMoreBtn" class="btn measure-more hidden" type="button" data-i18n="Show more">Show more</button>
     </section>
+  </main>
+
+  <main id="moodPage" class="mood-page hidden" aria-label="Mood words" data-i18n-aria-label="Mood words">
+    <div class="mood-layout">
+      <section class="panel mood-quiz-panel" aria-label="Mood word practice" data-i18n-aria-label="Mood word practice">
+        <div class="dictionary-section-head">
+          <h2 data-i18n="Mood words">Mood words</h2>
+          <span id="moodSessionMeta" class="dictionary-results-meta"></span>
+        </div>
+        <div class="mood-toolbar">
+          <div id="moodModeTabs" class="mood-mode-tabs" role="tablist" aria-label="Exercise modes" data-i18n-aria-label="Exercise modes">
+            <button class="mood-mode-tab is-active" type="button" role="tab" aria-selected="true" data-mood-mode="cloze" data-i18n="Reverse cloze">Reverse cloze</button>
+            <button class="mood-mode-tab" type="button" role="tab" aria-selected="false" data-mood-mode="contrast" data-i18n="Contrast">Contrast</button>
+            <button class="mood-mode-tab" type="button" role="tab" aria-selected="false" data-mood-mode="ladder" data-i18n="Escalation ladder">Escalation ladder</button>
+          </div>
+        </div>
+        <div id="moodCard" class="mood-card" aria-live="polite"></div>
+        <div id="moodFeedback" class="mood-feedback" aria-live="polite"></div>
+        <div class="mood-actions">
+          <button id="moodNextBtn" class="btn btn-primary" type="button" data-i18n="Next card">Next card</button>
+          <button id="moodSkipBtn" class="btn" type="button" data-i18n="Skip">Skip</button>
+          <button id="moodReplayBtn" class="btn" type="button" data-i18n="Replay audio (R)">Replay audio (R)</button>
+        </div>
+      </section>
+
+      <aside class="mood-side">
+        <section class="panel mood-stats-panel" aria-label="Dimension accuracy" data-i18n-aria-label="Dimension accuracy">
+          <div class="dictionary-section-head">
+            <h2 data-i18n="Dimension accuracy">Dimension accuracy</h2>
+            <span id="moodStatsMeta" class="dictionary-results-meta"></span>
+          </div>
+          <div id="moodDimensionBars" class="mood-dimension-bars"></div>
+          <div id="moodConfusions" class="mood-confusions"></div>
+        </section>
+
+        <section class="panel mood-patterns-panel" aria-label="Pattern mastery" data-i18n-aria-label="Pattern mastery">
+          <div class="dictionary-section-head">
+            <h2 data-i18n="Pattern mastery">Pattern mastery</h2>
+            <span id="moodPatternsMeta" class="dictionary-results-meta"></span>
+          </div>
+          <div id="moodPatterns" class="mood-patterns"></div>
+          <button id="moodResetBtn" class="btn btn-small mood-reset-btn" type="button" data-i18n="Reset progress">Reset progress</button>
+        </section>
+      </aside>
+    </div>
   </main>
 
   <main id="scenesPage" class="scenes-page hidden" aria-label="Movie scenes" data-i18n-aria-label="Movie scenes">
@@ -710,6 +759,14 @@
         the answer.
       </p>
 
+      <h3 data-i18n="Mood words">Mood words</h3>
+      <p class="help-note" data-i18n-html="help.mood">
+        The <strong>Mood words</strong> page trains sentence-final particles
+        (语气词) through minimal-pair contrasts. Practice reverse cloze,
+        minimal-pair discrimination, and an escalation ladder while spaced
+        review tracks accuracy by pragmatic dimension.
+      </p>
+
       <h3 data-i18n="Movie scenes">Movie scenes</h3>
       <p class="help-note" data-i18n-html="help.scenes">
         The <strong>Scenes</strong> page is a personal Hanzi Movie Method
@@ -821,12 +878,15 @@
   <script src="js/hanzi-graph.js"></script>
   <script src="data/hanzi-decomposition.js"></script>
   <script src="js/hanzi-decomposition.js"></script>
+  <script src="js/component-input.js"></script>
   <script src="data/adverb-registry.js"></script>
   <script src="data/adverbs.js"></script>
   <script src="js/adverb-builder.js"></script>
   <script src="data/scene-hints.js"></script>
   <script src="data/measure-words.js"></script>
   <script src="js/measure-words.js"></script>
+  <script src="data/mood-frames.js"></script>
+  <script src="js/mood-words.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/sync.js"></script>
   <script src="app.js"></script>

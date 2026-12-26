@@ -5905,12 +5905,15 @@ kbd {
 }
 
 .measure-sentence-pinyin {
-  min-height: 1.5em;
   margin-top: 8px;
   color: var(--accent-dark);
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
+}
+
+.measure-sentence-pinyin:empty {
+  display: none;
 }
 
 .measure-noun-info {
@@ -5938,7 +5941,7 @@ kbd {
 
 .measure-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-top: 18px;
 }
@@ -6017,8 +6020,11 @@ kbd {
 }
 
 .measure-feedback {
-  min-height: 1.4em;
   margin-top: 14px;
+}
+
+.measure-feedback:empty {
+  display: none;
 }
 
 .measure-feedback-line {
@@ -6393,7 +6399,7 @@ kbd {
   }
 
   .measure-options {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 

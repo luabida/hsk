@@ -58,7 +58,7 @@ assert.strictEqual(dog.formal, '只');
 assert.ok(dog.answers.some((a) => a.zh === '条' && !a.formal));
 const bookQ = M.buildQuestion('书');
 assert.strictEqual(bookQ.formal, '本');
-assert.ok(bookQ.options.length >= 4 && bookQ.options.length <= 6);
+assert.strictEqual(bookQ.options.length, 8);
 assert.ok(bookQ.options.some((c) => c.zh === '本' && c.formal === undefined));
 for (let i = 1; i < bookQ.options.length; i++) {
   assert.ok(bookQ.options[i].rank > bookQ.options[i - 1].rank);

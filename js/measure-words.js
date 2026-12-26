@@ -185,7 +185,7 @@
       typeof nounOrZh === 'string' ? getNoun(nounOrZh) : nounOrZh;
     if (!noun) return null;
     const answerSet = new Set(noun.answers.map((a) => a.zh));
-    const desired = 6;
+    const desired = 8;
     const formalAnswer = noun.answers.find((a) => a.formal) || noun.answers[0];
     const alternatives = noun.answers.filter((a) => a.zh !== formalAnswer.zh);
     // Show the most formal choice plus one accepted colloquial alternative.

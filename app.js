@@ -3092,6 +3092,76 @@
     return components;
   }
 
+  function parsePinyinReading(raw) {
+    const source = String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/u:/g, 'ü')
+      .replace(/v/g, 'ü')
+      .normalize('NFD');
+    let base = '';
+    let tone = 0;
+    for (const part of source) {
+      if (part === '\u0304') {
+        tone = 1;
+      } else if (part === '\u0301') {
+        tone = 2;
+      } else if (part === '\u030c') {
+        tone = 3;
+      } else if (part === '\u0300') {
+        tone = 4;
+      } else if (part === '\u0308') {
+        if (base.endsWith('u')) base = base.slice(0, -1) + 'ü';
+      } else if (part >= '0' && part <= '9') {
+        tone = Number(part);
+      } else if (/[a-z]/.test(part)) {
+        base += part;
+      }
+    }
+    if (!base) return null;
+    if (/^(ng|n|m|hm|hng)$/.test(base)) {
+      return { initial: '', final: base, tone };
+    }
+    const initials = [
+      'zh',
+      'ch',
+      'sh',
+      'b',
+      'p',
+      'm',
+      'f',
+      'd',
+      't',
+      'n',
+      'l',
+      'g',
+      'k',
+      'h',
+      'j',
+      'q',
+      'x',
+      'r',
+      'z',
+      'c',
+      's',
+      'y',
+      'w',
+    ];
+    let initial = '';
+    let final = base;
+    for (const candidate of initials) {
+      if (base.startsWith(candidate)) {
+        initial = candidate;
+        final = base.slice(candidate.length);
+        break;
+      }
+    }
+    if (final && /^[jqx]$/.test(initial) && final.startsWith('u')) {
+      final = 'ü' + final.slice(1);
+    }
+    return { initial, final, tone };
+  }
+
   function sceneReadingInfo(char) {
     let cached = sceneReadingCache.get(char);
     if (!cached) {
@@ -3120,6 +3190,14 @@
           }
         }
       } catch (err) {}
+      if (!initial && !final && reading) {
+        const parsed = parsePinyinReading(reading);
+        if (parsed) {
+          initial = parsed.initial;
+          final = parsed.final;
+          tone = parsed.tone;
+        }
+      }
       const toneNumber = tone === 0 ? 5 : tone;
       cached = {
         reading,

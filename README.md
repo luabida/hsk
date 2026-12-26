@@ -104,6 +104,26 @@ AdverbBuilder.getVariant('attitude-arrive:yuanlai').zh;  // '原来他昨天来�
 
 The **Adverbs** page shows the reference sentence, highlighted adverb, pinyin via `pinyin-pro`, English meaning, clickable compatible adverbs, plus a searchable/filterable directory of all registered adverbs. `npm test` verifies that every variant changes only the adverb token and preserves the fixed sentence.
 
+## Measure words
+
+The **Measure words** page quizzes Chinese classifiers (`量词`). The bundled dataset in `data/measure-words.js` contains 223 measure words and 484 nouns, each with pinyin, English meaning, a sentence with a classifier blank, and accepted classifier alternatives. The ten most used measure words (`个 位 只 本 张 条 件 台 辆 家`) are always sorted first in the practice options and the full directory. When a noun accepts more than one classifier, alternatives are marked correct too, while the most formal option is highlighted and shown beside the answer.
+
+`js/measure-words.js` exposes `window.MeasureWords`:
+
+```js
+MeasureWords.topCount;        // 10
+MeasureWords.classifierCount; // 223
+MeasureWords.nounCount;       // 484
+
+MeasureWords.buildQuestion('书');
+// { noun: { zh: '书', ... }, formal: '本', options: [ ... ] }
+
+MeasureWords.checkAnswer(question, '册');
+// { correct: true, isFormal: false, formal: { zh: '本', pinyin: 'běn', ... }, ... }
+```
+
+The page also provides a searchable noun list for picking a specific noun and a searchable directory of every measure word; selecting a measure word shows nouns that use it with example phrases like `一本书`.
+
 ## Movie scenes
 
 The **Scenes** page is a Hanzi Movie Method workspace stored in localStorage under `hskwriter:movie-method`. It separates the reusable movie elements: character components become **props**, pinyin initials become **actors**, finals become **sets**, and tones select a **room** inside the set (with editable defaults: entrance, kitchen/hallway, bedroom/living room, bathroom/backyard, roof). Each character gets a **script** combining its actor, props, set, room, and meaning. The visual-pattern panel tracks reused props, actors, sets, and custom rooms, and the Homophone practice card quizzes the selected character against same-sound characters using the learner's own scene clues.

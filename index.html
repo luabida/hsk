@@ -35,6 +35,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span class="nav-label" data-i18n="Adverbs">Adverbs</span>
         </button>
+        <button id="navMeasureBtn" class="nav-link" data-page="measure" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M4 12h7M4 17h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 5v14M19 8v8M22 10v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="nav-label" data-i18n="Measure words">Measure words</span>
+        </button>
         <button id="navScenesBtn" class="nav-link" data-page="scenes" type="button">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 5v14M16.5 5v14M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span class="nav-label" data-i18n="Scenes">Scenes</span>
@@ -339,6 +343,82 @@
     </div>
   </main>
 
+  <main id="measurePage" class="measure-page hidden" aria-label="Measure words" data-i18n-aria-label="Measure words">
+    <div class="measure-layout">
+      <section class="panel measure-quiz-panel" aria-label="Measure word practice" data-i18n-aria-label="Measure word practice">
+        <div class="dictionary-section-head">
+          <h2 data-i18n="Guess the measure word">Guess the measure word</h2>
+          <span id="measureStats" class="dictionary-results-meta"></span>
+        </div>
+        <p class="measure-hint" data-i18n="Choose the correct measure word for the noun in the sentence.">Choose the correct measure word for the noun in the sentence.</p>
+        <div id="measureSentence" class="measure-sentence" aria-live="polite"></div>
+        <div id="measureSentencePinyin" class="measure-sentence-pinyin"></div>
+        <div id="measureNounInfo" class="measure-noun-info"></div>
+        <div id="measureOptions" class="measure-options" role="group" aria-label="Measure word options" data-i18n-aria-label="Measure word options"></div>
+        <div id="measureFeedback" class="measure-feedback" aria-live="polite"></div>
+        <div class="measure-actions">
+          <button id="measureNextBtn" class="btn btn-primary" type="button" data-i18n="Next noun">Next noun</button>
+          <button id="measureSkipBtn" class="btn" type="button" data-i18n="Skip">Skip</button>
+        </div>
+      </section>
+
+      <section class="panel measure-nouns-panel" aria-label="Practice a noun" data-i18n-aria-label="Practice a noun">
+        <div class="dictionary-section-head">
+          <h2 data-i18n="Practice a noun">Practice a noun</h2>
+          <span id="measureNounsMeta" class="dictionary-results-meta"></span>
+        </div>
+        <div class="dictionary-search measure-noun-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input
+            id="measureNounSearch"
+            type="search"
+            placeholder="Search nouns by Hanzi, pinyin, or English"
+            aria-label="Search nouns"
+            data-i18n-placeholder="Search nouns by Hanzi, pinyin, or English"
+            data-i18n-aria-label="Search nouns"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+          />
+          <button id="measureNounClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="measureNounList" class="measure-noun-list" role="listbox" aria-label="Noun list" data-i18n-aria-label="Noun list"></div>
+        <button id="measureNounsMoreBtn" class="btn measure-more hidden" type="button" data-i18n="Show more">Show more</button>
+      </section>
+    </div>
+
+    <section class="panel measure-directory-panel" aria-label="All measure words" data-i18n-aria-label="All measure words">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="All measure words">All measure words</h2>
+        <span id="measureDirectoryMeta" class="dictionary-results-meta"></span>
+      </div>
+      <p class="measure-hint" data-i18n="The ten most used measure words are always listed first.">The ten most used measure words are always listed first.</p>
+      <div class="dictionary-search measure-classifier-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input
+          id="measureClassifierSearch"
+          type="search"
+          placeholder="Search measure words by Hanzi, pinyin, or English"
+          aria-label="Search measure words"
+          data-i18n-placeholder="Search measure words by Hanzi, pinyin, or English"
+          data-i18n-aria-label="Search measure words"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+        <button id="measureClassifierClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="measureDirectory" class="measure-directory" role="group" aria-label="Measure word directory"></div>
+      <button id="measureDirectoryMoreBtn" class="btn measure-more hidden" type="button" data-i18n="Show more">Show more</button>
+    </section>
+  </main>
+
   <main id="scenesPage" class="scenes-page hidden" aria-label="Movie scenes" data-i18n-aria-label="Movie scenes">
     <section class="panel scenes-search-panel">
       <div class="dictionary-section-head">
@@ -622,6 +702,14 @@
         position in the sentence.
       </p>
 
+      <h3 data-i18n="Measure words">Measure words</h3>
+      <p class="help-note" data-i18n-html="help.measure">
+        The <strong>Measure words</strong> page quizzes the right classifier
+        (量词) for hundreds of nouns inside a sentence. Accepted alternatives
+        are also marked correct, and the most formal choice is shown beside
+        the answer.
+      </p>
+
       <h3 data-i18n="Movie scenes">Movie scenes</h3>
       <p class="help-note" data-i18n-html="help.scenes">
         The <strong>Scenes</strong> page is a personal Hanzi Movie Method
@@ -737,6 +825,8 @@
   <script src="data/adverbs.js"></script>
   <script src="js/adverb-builder.js"></script>
   <script src="data/scene-hints.js"></script>
+  <script src="data/measure-words.js"></script>
+  <script src="js/measure-words.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/sync.js"></script>
   <script src="app.js"></script>

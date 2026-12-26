@@ -20,6 +20,8 @@
       'The <strong>Dictionary</strong> page searches characters by Hanzi, pinyin (tone marks optional), or English meaning. Select a result to see its origin, decomposition breakdown tree, components, graphical strokes, a card of words containing that character or radical, and a card of words with the same pronunciation. Use the back and forward arrows in the Details header to revisit selected characters. Characters learned in the current deck’s progress are outlined in green.',
     'help.adverbs':
       'The <strong>Adverbs</strong> page offers reviewed sentence builders and a categorized, searchable directory of adverbs. Pick a builder, then choose another compatible adverb to change the sentence’s meaning while keeping every other word fixed; the directory filters to that builder’s category. The adverb may move to a different allowed position in the sentence.',
+    'help.measure':
+      'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
     'help.scenes':
       'The <strong>Scenes</strong> page is a personal Hanzi Movie Method workspace. Components become reusable <strong>props</strong>; pinyin initials map to <strong>actors</strong>; finals map to <strong>sets</strong>; tones map to <strong>rooms</strong> inside each set; and each character gets a <strong>movie script</strong>. The visual-pattern panel tracks reused cues, and homophone practice quizzes you using your own actor, set, room, props, and script.',
     'help.origin':
@@ -33,6 +35,7 @@
     Practice: 'Prática',
     Dictionary: 'Dicionário',
     Adverbs: 'Advérbios',
+    'Measure words': 'Classificadores',
     Scenes: 'Cenas',
     Progress: 'Progresso',
     'Choose deck': 'Escolher baralho',
@@ -364,6 +367,8 @@
       'A página <strong>Dicionário</strong> pesquisa caracteres por hanzi, pinyin (marcas de tom opcionais) ou significado em inglês. Selecione um resultado para ver a origem, a árvore de decomposição, os componentes, os traços gráficos, um cartão de palavras que contêm esse caractere ou radical e um cartão de palavras com a mesma pronúncia. Use as setas de voltar e avançar no cabeçalho de Detalhes para revisitar caracteres selecionados. Caracteres aprendidos no progresso do baralho atual ficam contornados em verde.',
     'help.adverbs':
       'A página <strong>Advérbios</strong> oferece estruturas de frases revisadas e um diretório pesquisável e categorizado de advérbios. Escolha uma estrutura e depois outro advérbio compatível para mudar o significado da frase mantendo todas as outras palavras fixas; o diretório é filtrado pela categoria dessa estrutura. O advérbio pode se mover para outra posição permitida na frase.',
+    'help.measure':
+      'A página <strong>Classificadores</strong> testa o classificador (量词) correto para centenas de substantivos dentro de uma frase. Alternativas aceitas também são marcadas como corretas, e a opção mais formal aparece ao lado da resposta.',
     'help.scenes':
       'A página <strong>Cenas</strong> é um espaço pessoal para o Método do Filme com Hanzi. Componentes viram <strong>objetos</strong> reutilizáveis; iniciais de pinyin viram <strong>atores</strong>; finais viram <strong>cenários</strong>; tons viram <strong>salas</strong> dentro de cada cenário; e cada caractere ganha um <strong>roteiro de filme</strong>. O painel de padrões visuais acompanha pistas reutilizadas, e a prática de homófonos testa você usando seu próprio ator, cenário, sala, objetos e roteiro.',
     'help.origin':
@@ -484,6 +489,53 @@
     '{month} {year}': '{month} de {year}',
     '{date} · {learned}': '{date} · {learned}',
 
+    'Guess the measure word': 'Adivinhe o classificador',
+    'Choose the correct measure word for the noun in the sentence.':
+      'Escolha o classificador correto para o substantivo na frase.',
+    'Measure word practice': 'Prática de classificadores',
+    'Measure word options': 'Opções de classificadores',
+    'Next noun': 'Próximo substantivo',
+    Skip: 'Pular',
+    'Practice a noun': 'Praticar um substantivo',
+    'Search nouns by Hanzi, pinyin, or English':
+      'Pesquise substantivos por hanzi, pinyin ou inglês',
+    'Search nouns': 'Pesquisar substantivos',
+    'Noun list': 'Lista de substantivos',
+    'All measure words': 'Todos os classificadores',
+    'The ten most used measure words are always listed first.':
+      'Os dez classificadores mais usados aparecem sempre primeiro.',
+    'Search measure words by Hanzi, pinyin, or English':
+      'Pesquise classificadores por hanzi, pinyin ou inglês',
+    'Search measure words': 'Pesquisar classificadores',
+    'Correct!': 'Correto!',
+    'Correct — accepted, but the most formal choice is:':
+      'Correto — aceito, mas a opção mais formal é:',
+    'Not quite. The most formal answer is:':
+      'Não foi dessa vez. A resposta mais formal é:',
+    'Also correct:': 'Também correto:',
+    'Most formal:': 'Mais formal:',
+    'Correct answers': 'Respostas corretas',
+    '{correct}/{total} correct · {streak} streak':
+      '{correct}/{total} corretas · sequência de {streak}',
+    '{shown} of {total} nouns': '{shown} de {total} substantivos',
+    '{shown} of {total} measure words':
+      '{shown} de {total} classificadores',
+    'Top 10': 'Top 10',
+    'Examples': 'Exemplos',
+    'Click a measure word to see nouns that use it.':
+      'Clique em um classificador para ver substantivos que o usam.',
+    'No nouns use this measure word yet.':
+      'Nenhum substantivo usa este classificador ainda.',
+    'Correct! {word} ({pinyin}) is the most formal choice.':
+      'Correto! {word} ({pinyin}) é a opção mais formal.',
+    'Correct! {word} ({pinyin}) is accepted, but the most formal choice is {formal} ({formalPinyin}).':
+      'Correto! {word} ({pinyin}) é aceito, mas a opção mais formal é {formal} ({formalPinyin}).',
+    'Not quite. The most formal choice is {formal} ({formalPinyin}).':
+      'Não foi dessa vez. A opção mais formal é {formal} ({formalPinyin}).',
+    'Also accepted: {words}.': 'Também aceito: {words}.',
+    'Click a measure word to see nouns that use it.':
+      'Clique em um classificador para ver substantivos que o usam.',
+    '写字 · Measure words': '写字 · Classificadores',
     '写字 · Dictionary': '写字 · Dicionário',
     '写字 · Adverbs': '写字 · Advérbios',
     '写字 · Scenes': '写字 · Cenas',

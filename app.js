@@ -23,6 +23,7 @@
   const DICTIONARY_RESULTS_LIMIT = 120;
   const DICTIONARY_DEFAULT_LIMIT = 60;
   const ADVERB_DIRECTORY_LIMIT = 120;
+  const MEASURE_LIST_LIMIT = 60;
 
   const state = {
     decks: [],
@@ -47,6 +48,16 @@
     adverbDirectoryQuery: '',
     adverbMobileTab: 'directory',
     adverbDirectoryVisible: 12,
+    measureNounZh: null,
+    measureQuestion: null,
+    measureChoice: null,
+    measureAnswered: false,
+    measureStats: { correct: 0, total: 0, streak: 0 },
+    measureNounQuery: '',
+    measureClassifierQuery: '',
+    measureNounsVisible: MEASURE_LIST_LIMIT,
+    measureDirectoryVisible: MEASURE_LIST_LIMIT,
+    measureSelectedClassifier: null,
     sceneCharacter: null,
     sceneSearchQuery: '',
     mode: 'study',
@@ -1270,6 +1281,7 @@
       page !== 'progress' &&
       page !== 'dictionary' &&
       page !== 'adverbs' &&
+      page !== 'measure' &&
       page !== 'scenes'
     ) {
       return;
@@ -2899,6 +2911,510 @@
     renderAdverbDirectory();
   }
 
+
+  const measurePinyinCache = new Map();
+
+  function measureSentencePinyin(text) {
+    const source = String(text || '');
+    if (!source) return '';
+    if (measurePinyinCache.has(source)) return measurePinyinCache.get(source);
+    let converted = '';
+    try {
+      const api = window.pinyinPro;
+      if (api && typeof api.pinyin === 'function') {
+        converted = String(
+          api.pinyin(source, {
+            toneType: 'symbol',
+            type: 'string',
+            nonZh: 'consecutive',
+          }) || ''
+        )
+          .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
+          .trim();
+      }
+    } catch (err) {
+      converted = '';
+    }
+    measurePinyinCache.set(source, converted);
+    return converted;
+  }
+
+  function isMeasureNarrowLayout() {
+    return !!(
+      window.matchMedia && window.matchMedia('(max-width: 900px)').matches
+    );
+  }
+
+  function getMeasureQuestion() {
+    const api = window.MeasureWords;
+    if (!api) return null;
+    if (
+      !state.measureQuestion ||
+      state.measureQuestion.noun.zh !== state.measureNounZh
+    ) {
+      let noun = state.measureNounZh ? api.getNoun(state.measureNounZh) : null;
+      if (!noun) noun = api.randomNoun(null);
+      state.measureNounZh = noun.zh;
+      state.measureQuestion = api.buildQuestion(noun);
+      state.measureChoice = null;
+      state.measureAnswered = false;
+    }
+    return state.measureQuestion;
+  }
+
+  function startMeasureNoun(zh, options) {
+    const api = window.MeasureWords;
+    const noun = api && api.getNoun(zh);
+    if (!noun) return;
+    state.measureNounZh = noun.zh;
+    state.measureQuestion = api.buildQuestion(noun);
+    state.measureChoice = null;
+    state.measureAnswered = false;
+    if (options && options.scroll && isMeasureNarrowLayout()) {
+      window.scrollTo({ top: 0, left: 0 });
+    }
+    renderMeasureQuiz();
+    renderMeasureNouns();
+  }
+
+  function nextMeasureNoun() {
+    const api = window.MeasureWords;
+    if (!api) return;
+    const noun = api.randomNoun(state.measureNounZh);
+    startMeasureNoun(noun.zh);
+  }
+
+  function answerMeasure(zh) {
+    if (state.measureAnswered) return;
+    const question = getMeasureQuestion();
+    const api = window.MeasureWords;
+    if (!question || !api) return;
+    const result = api.checkAnswer(question, zh);
+    state.measureChoice = zh;
+    state.measureAnswered = true;
+    state.measureStats.total += 1;
+    if (result.correct) {
+      state.measureStats.correct += 1;
+      state.measureStats.streak += 1;
+    } else {
+      state.measureStats.streak = 0;
+    }
+    renderMeasureQuiz();
+  }
+
+  function renderMeasureQuiz() {
+    if (!els.measureSentence) return;
+    const api = window.MeasureWords;
+    const question = getMeasureQuestion();
+    if (!api || !question) return;
+    const answered = state.measureAnswered;
+    const chosenZh = state.measureChoice;
+    const result = answered ? api.checkAnswer(question, chosenZh) : null;
+
+    if (els.measureStats) {
+      els.measureStats.textContent = t(
+        '{correct}/{total} correct · {streak} streak',
+        {
+          correct: state.measureStats.correct,
+          total: state.measureStats.total,
+          streak: state.measureStats.streak,
+        }
+      );
+    }
+
+    els.measureSentence.replaceChildren();
+    const parts = String(question.sentence || '').split('{blank}');
+    const before = parts[0] || '';
+    const after = parts.slice(1).join('');
+    els.measureSentence.append(document.createTextNode(before));
+    const blank = document.createElement('span');
+    blank.className = 'measure-blank';
+    if (answered) {
+      blank.textContent = chosenZh;
+      blank.classList.add(result.correct ? 'is-correct' : 'is-wrong');
+    } else {
+      blank.textContent = '＿＿';
+      blank.classList.add('is-empty');
+    }
+    els.measureSentence.append(blank, document.createTextNode(after));
+
+    if (els.measureSentencePinyin) {
+      els.measureSentencePinyin.textContent = answered
+        ? measureSentencePinyin(
+            String(question.sentence || '').replace('{blank}', chosenZh)
+          )
+        : '';
+    }
+
+    if (els.measureNounInfo) {
+      els.measureNounInfo.replaceChildren();
+      const zhEl = document.createElement('span');
+      zhEl.className = 'measure-noun-zh';
+      zhEl.textContent = question.noun.zh;
+      const pinyinEl = document.createElement('span');
+      pinyinEl.className = 'measure-noun-pinyin';
+      pinyinEl.textContent = question.noun.pinyin;
+      const enEl = document.createElement('span');
+      enEl.className = 'measure-noun-en';
+      enEl.textContent = question.noun.en;
+      els.measureNounInfo.append(zhEl, pinyinEl, enEl);
+    }
+
+    if (els.measureOptions) {
+      els.measureOptions.replaceChildren();
+      for (const option of question.options) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'measure-option';
+        button.dataset.classifier = option.zh;
+        button.title = option.en;
+        if (option.top) button.classList.add('is-top');
+        const zhEl = document.createElement('span');
+        zhEl.className = 'measure-option-zh';
+        zhEl.textContent = option.zh;
+        const pinyinEl = document.createElement('span');
+        pinyinEl.className = 'measure-option-pinyin';
+        pinyinEl.textContent = option.pinyin;
+        button.append(zhEl, pinyinEl);
+        if (answered) {
+          const valid = question.answers.some((a) => a.zh === option.zh);
+          if (valid) button.classList.add('is-correct');
+          if (option.zh === question.formal) button.classList.add('is-formal');
+          if (option.zh === chosenZh) {
+            button.classList.add(valid ? 'is-selected' : 'is-wrong');
+          }
+          if (option.zh === question.formal) {
+            const tag = document.createElement('span');
+            tag.className = 'measure-option-tag';
+            tag.textContent = t('Most formal');
+            button.append(tag);
+          } else if (valid) {
+            const tag = document.createElement('span');
+            tag.className = 'measure-option-tag is-accepted';
+            tag.textContent = t('Also correct');
+            button.append(tag);
+          }
+          button.disabled = true;
+          button.setAttribute('aria-disabled', 'true');
+        }
+        button.addEventListener('click', () => answerMeasure(option.zh));
+        els.measureOptions.append(button);
+      }
+    }
+
+    if (els.measureFeedback) {
+      els.measureFeedback.replaceChildren();
+      if (answered && result) {
+        const formal = api.getClassifier(question.formal);
+        const line = document.createElement('p');
+        line.className =
+          'measure-feedback-line ' +
+          (result.correct ? 'is-correct' : 'is-wrong');
+        if (result.correct && result.isFormal) {
+          line.textContent = t(
+            'Correct! {word} ({pinyin}) is the most formal choice.',
+            { word: formal.zh, pinyin: formal.pinyin }
+          );
+        } else if (result.correct) {
+          line.textContent = t(
+            'Correct! {word} ({pinyin}) is accepted, but the most formal choice is {formal} ({formalPinyin}).',
+            {
+              word: result.chosen.zh,
+              pinyin: result.chosen.pinyin,
+              formal: formal.zh,
+              formalPinyin: formal.pinyin,
+            }
+          );
+        } else {
+          line.textContent = t(
+            'Not quite. The most formal choice is {formal} ({formalPinyin}).',
+            { formal: formal.zh, formalPinyin: formal.pinyin }
+          );
+        }
+        els.measureFeedback.append(line);
+        if (result.accepted.length) {
+          const accepted = document.createElement('p');
+          accepted.className = 'measure-feedback-accepted';
+          const words = result.accepted
+            .map((a) =>
+              a.classifier
+                ? a.classifier.zh + ' (' + a.classifier.pinyin + ')'
+                : a.zh
+            )
+            .join('、');
+          accepted.textContent = t('Also accepted: {words}.', { words });
+          els.measureFeedback.append(accepted);
+        }
+      }
+    }
+  }
+
+  function renderMeasureNouns() {
+    if (!els.measureNounList) return;
+    const api = window.MeasureWords;
+    if (!api) return;
+    if (
+      els.measureNounSearch &&
+      els.measureNounSearch.value !== state.measureNounQuery
+    ) {
+      els.measureNounSearch.value = state.measureNounQuery;
+    }
+    if (els.measureNounClearBtn) {
+      els.measureNounClearBtn.classList.toggle('hidden', !state.measureNounQuery);
+    }
+    const matched = api.listNouns(state.measureNounQuery);
+    const visible = matched.slice(0, state.measureNounsVisible);
+    els.measureNounList.replaceChildren();
+    if (!visible.length) {
+      const empty = document.createElement('p');
+      empty.className = 'measure-empty';
+      empty.textContent = t('No matches');
+      els.measureNounList.append(empty);
+    } else {
+      for (const noun of visible) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'measure-noun-item';
+        button.dataset.noun = noun.zh;
+        button.setAttribute('role', 'option');
+        const active = noun.zh === state.measureNounZh;
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active) button.classList.add('is-active');
+        const zhEl = document.createElement('span');
+        zhEl.className = 'measure-noun-item-zh';
+        zhEl.textContent = noun.zh;
+        const body = document.createElement('span');
+        body.className = 'measure-noun-item-body';
+        const top = document.createElement('span');
+        top.className = 'measure-noun-item-top';
+        const pinyinEl = document.createElement('span');
+        pinyinEl.className = 'measure-noun-item-pinyin';
+        pinyinEl.textContent = noun.pinyin;
+        const enEl = document.createElement('span');
+        enEl.className = 'measure-noun-item-en';
+        enEl.textContent = noun.en;
+        top.append(pinyinEl, enEl);
+        body.append(top);
+        const answerEl = document.createElement('span');
+        answerEl.className = 'measure-noun-item-answer';
+        answerEl.textContent = noun.formal;
+        button.append(zhEl, body, answerEl);
+        button.addEventListener('click', () =>
+          startMeasureNoun(noun.zh, { scroll: true })
+        );
+        els.measureNounList.append(button);
+      }
+    }
+    if (els.measureNounsMeta) {
+      els.measureNounsMeta.textContent = matched.length
+        ? t('{shown} of {total} nouns', {
+            shown: visible.length,
+            total: matched.length,
+          })
+        : t('No matches');
+    }
+    if (els.measureNounsMoreBtn) {
+      els.measureNounsMoreBtn.classList.toggle(
+        'hidden',
+        visible.length >= matched.length
+      );
+    }
+  }
+
+  function renderMeasureDirectory() {
+    if (!els.measureDirectory) return;
+    const api = window.MeasureWords;
+    if (!api) return;
+    if (
+      els.measureClassifierSearch &&
+      els.measureClassifierSearch.value !== state.measureClassifierQuery
+    ) {
+      els.measureClassifierSearch.value = state.measureClassifierQuery;
+    }
+    if (els.measureClassifierClearBtn) {
+      els.measureClassifierClearBtn.classList.toggle(
+        'hidden',
+        !state.measureClassifierQuery
+      );
+    }
+    const matched = api.listClassifiers(state.measureClassifierQuery);
+    const visible = matched.slice(0, state.measureDirectoryVisible);
+    els.measureDirectory.replaceChildren();
+
+    const selected = state.measureSelectedClassifier
+      ? api.getClassifier(state.measureSelectedClassifier)
+      : null;
+    if (selected) {
+      const detail = document.createElement('div');
+      detail.className = 'measure-directory-detail';
+      const head = document.createElement('div');
+      head.className = 'measure-directory-detail-head';
+      const zhEl = document.createElement('span');
+      zhEl.className = 'measure-detail-zh';
+      zhEl.textContent = selected.zh;
+      const pinyinEl = document.createElement('span');
+      pinyinEl.className = 'measure-detail-pinyin';
+      pinyinEl.textContent = selected.pinyin;
+      const enEl = document.createElement('span');
+      enEl.className = 'measure-detail-en';
+      enEl.textContent = selected.en;
+      head.append(zhEl, pinyinEl, enEl);
+      if (selected.top) {
+        const badge = document.createElement('span');
+        badge.className = 'measure-top-badge';
+        badge.textContent = t('Top 10');
+        head.append(badge);
+      }
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'measure-detail-close';
+      closeBtn.setAttribute('aria-label', t('Close'));
+      closeBtn.title = t('Close');
+      closeBtn.textContent = '×';
+      closeBtn.addEventListener('click', () => {
+        state.measureSelectedClassifier = null;
+        renderMeasureDirectory();
+      });
+      head.append(closeBtn);
+      detail.append(head);
+
+      const examplesLabel = document.createElement('span');
+      examplesLabel.className = 'measure-detail-label';
+      examplesLabel.textContent = t('Examples');
+      detail.append(examplesLabel);
+
+      const nouns = api.getNounsForClassifier(selected.zh);
+      if (!nouns.length) {
+        const empty = document.createElement('p');
+        empty.className = 'measure-empty';
+        empty.textContent = t('No nouns use this measure word yet.');
+        detail.append(empty);
+      } else {
+        const examples = document.createElement('div');
+        examples.className = 'measure-detail-examples';
+        for (const noun of nouns.slice(0, 24)) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'measure-example';
+          button.dataset.noun = noun.zh;
+          const exampleZh = document.createElement('span');
+          exampleZh.className = 'measure-example-zh';
+          exampleZh.textContent = '一' + selected.zh + noun.zh;
+          const exampleEn = document.createElement('span');
+          exampleEn.className = 'measure-example-en';
+          exampleEn.textContent = noun.en;
+          button.append(exampleZh, exampleEn);
+          button.addEventListener('click', () =>
+            startMeasureNoun(noun.zh, { scroll: true })
+          );
+          examples.append(button);
+        }
+        detail.append(examples);
+      }
+      els.measureDirectory.append(detail);
+    }
+
+    if (!visible.length) {
+      const empty = document.createElement('p');
+      empty.className = 'measure-empty';
+      empty.textContent = t('No matches');
+      els.measureDirectory.append(empty);
+    } else {
+      for (const classifier of visible) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'measure-directory-item';
+        button.dataset.classifier = classifier.zh;
+        if (classifier.top) button.classList.add('is-top');
+        if (
+          state.measureSelectedClassifier &&
+          classifier.zh === state.measureSelectedClassifier
+        ) {
+          button.classList.add('is-selected');
+        }
+        const zhEl = document.createElement('span');
+        zhEl.className = 'measure-item-zh';
+        zhEl.textContent = classifier.zh;
+        const pinyinEl = document.createElement('span');
+        pinyinEl.className = 'measure-item-pinyin';
+        pinyinEl.textContent = classifier.pinyin;
+        const enEl = document.createElement('span');
+        enEl.className = 'measure-item-en';
+        enEl.textContent = classifier.en;
+        button.append(zhEl, pinyinEl, enEl);
+        if (classifier.top) {
+          const badge = document.createElement('span');
+          badge.className = 'measure-top-badge';
+          badge.textContent = t('Top 10');
+          button.append(badge);
+        }
+        button.addEventListener('click', () => {
+          state.measureSelectedClassifier =
+            state.measureSelectedClassifier === classifier.zh
+              ? null
+              : classifier.zh;
+          renderMeasureDirectory();
+        });
+        els.measureDirectory.append(button);
+      }
+    }
+
+    if (els.measureDirectoryMeta) {
+      els.measureDirectoryMeta.textContent = matched.length
+        ? t('{shown} of {total} measure words', {
+            shown: visible.length,
+            total: matched.length,
+          })
+        : t('No matches');
+    }
+    if (els.measureDirectoryMoreBtn) {
+      els.measureDirectoryMoreBtn.classList.toggle(
+        'hidden',
+        visible.length >= matched.length
+      );
+    }
+  }
+
+  function renderMeasurePage() {
+    if (!els.measurePage) return;
+    getMeasureQuestion();
+    renderMeasureQuiz();
+    renderMeasureNouns();
+    renderMeasureDirectory();
+  }
+
+  function updateMeasureNounQuery(value) {
+    state.measureNounQuery = String(value || '');
+    state.measureNounsVisible = MEASURE_LIST_LIMIT;
+    renderMeasureNouns();
+  }
+
+  function clearMeasureNounSearch() {
+    state.measureNounQuery = '';
+    state.measureNounsVisible = MEASURE_LIST_LIMIT;
+    if (els.measureNounSearch) {
+      els.measureNounSearch.value = '';
+      els.measureNounSearch.focus();
+    }
+    renderMeasureNouns();
+  }
+
+  function updateMeasureClassifierQuery(value) {
+    state.measureClassifierQuery = String(value || '');
+    state.measureDirectoryVisible = MEASURE_LIST_LIMIT;
+    renderMeasureDirectory();
+  }
+
+  function clearMeasureClassifierSearch() {
+    state.measureClassifierQuery = '';
+    state.measureDirectoryVisible = MEASURE_LIST_LIMIT;
+    if (els.measureClassifierSearch) {
+      els.measureClassifierSearch.value = '';
+      els.measureClassifierSearch.focus();
+    }
+    renderMeasureDirectory();
+  }
+
   function randomSceneDeviceId() {
     try {
       const bytes = new Uint8Array(8);
@@ -4261,6 +4777,7 @@
       els.studyPage.classList.add('hidden');
       els.progressPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
+      els.measurePage.classList.add('hidden');
       els.scenesPage.classList.add('hidden');
       els.dictionaryPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
@@ -4273,6 +4790,7 @@
       els.studyPage.classList.add('hidden');
       els.progressPage.classList.add('hidden');
       els.dictionaryPage.classList.add('hidden');
+      els.measurePage.classList.add('hidden');
       els.scenesPage.classList.add('hidden');
       els.adverbsPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
@@ -4281,11 +4799,25 @@
       return;
     }
 
+    if (state.page === 'measure') {
+      els.studyPage.classList.add('hidden');
+      els.progressPage.classList.add('hidden');
+      els.dictionaryPage.classList.add('hidden');
+      els.adverbsPage.classList.add('hidden');
+      els.scenesPage.classList.add('hidden');
+      els.measurePage.classList.remove('hidden');
+      els.actionDock.classList.add('hidden');
+      document.title = t('写字 · Measure words');
+      renderMeasurePage();
+      return;
+    }
+
     if (state.page === 'scenes') {
       els.studyPage.classList.add('hidden');
       els.progressPage.classList.add('hidden');
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
+      els.measurePage.classList.add('hidden');
       els.scenesPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Scenes');
@@ -4297,6 +4829,7 @@
       els.studyPage.classList.add('hidden');
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
+      els.measurePage.classList.add('hidden');
       els.scenesPage.classList.add('hidden');
       els.progressPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
@@ -4312,6 +4845,7 @@
     els.progressPage.classList.add('hidden');
     els.dictionaryPage.classList.add('hidden');
     els.adverbsPage.classList.add('hidden');
+    els.measurePage.classList.add('hidden');
     els.scenesPage.classList.add('hidden');
     els.studyPage.classList.remove('hidden');
 
@@ -5039,6 +5573,25 @@
     els.adverbsCategoryFilters = $('adverbsCategoryFilters');
     els.adverbsDirectory = $('adverbsDirectory');
     els.adverbsDirectoryMoreBtn = $('adverbsDirectoryMoreBtn');
+    els.measurePage = $('measurePage');
+    els.measureStats = $('measureStats');
+    els.measureSentence = $('measureSentence');
+    els.measureSentencePinyin = $('measureSentencePinyin');
+    els.measureNounInfo = $('measureNounInfo');
+    els.measureOptions = $('measureOptions');
+    els.measureFeedback = $('measureFeedback');
+    els.measureNextBtn = $('measureNextBtn');
+    els.measureSkipBtn = $('measureSkipBtn');
+    els.measureNounsMeta = $('measureNounsMeta');
+    els.measureNounSearch = $('measureNounSearch');
+    els.measureNounClearBtn = $('measureNounClearBtn');
+    els.measureNounList = $('measureNounList');
+    els.measureNounsMoreBtn = $('measureNounsMoreBtn');
+    els.measureDirectoryMeta = $('measureDirectoryMeta');
+    els.measureClassifierSearch = $('measureClassifierSearch');
+    els.measureClassifierClearBtn = $('measureClassifierClearBtn');
+    els.measureDirectory = $('measureDirectory');
+    els.measureDirectoryMoreBtn = $('measureDirectoryMoreBtn');
     els.scenesPage = $('scenesPage');
     els.sceneStats = $('sceneStats');
     els.sceneSearch = $('sceneSearch');
@@ -5250,6 +5803,63 @@
           Math.max(12, Number(state.adverbDirectoryVisible) || 12) + 12;
         renderAdverbDirectory();
       });
+    }
+    if (els.measureNounSearch) {
+      els.measureNounSearch.addEventListener('input', () => {
+        updateMeasureNounQuery(els.measureNounSearch.value);
+      });
+      els.measureNounSearch.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && state.measureNounQuery) {
+          event.preventDefault();
+          clearMeasureNounSearch();
+        }
+      });
+    }
+    if (els.measureNounClearBtn) {
+      els.measureNounClearBtn.addEventListener('click', clearMeasureNounSearch);
+    }
+    if (els.measureNounsMoreBtn) {
+      els.measureNounsMoreBtn.addEventListener('click', () => {
+        state.measureNounsVisible =
+          Math.max(
+            MEASURE_LIST_LIMIT,
+            Number(state.measureNounsVisible) || MEASURE_LIST_LIMIT
+          ) + MEASURE_LIST_LIMIT;
+        renderMeasureNouns();
+      });
+    }
+    if (els.measureClassifierSearch) {
+      els.measureClassifierSearch.addEventListener('input', () => {
+        updateMeasureClassifierQuery(els.measureClassifierSearch.value);
+      });
+      els.measureClassifierSearch.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && state.measureClassifierQuery) {
+          event.preventDefault();
+          clearMeasureClassifierSearch();
+        }
+      });
+    }
+    if (els.measureClassifierClearBtn) {
+      els.measureClassifierClearBtn.addEventListener(
+        'click',
+        clearMeasureClassifierSearch
+      );
+    }
+    if (els.measureDirectoryMoreBtn) {
+      els.measureDirectoryMoreBtn.addEventListener('click', () => {
+        state.measureDirectoryVisible =
+          Math.max(
+            MEASURE_LIST_LIMIT,
+            Number(state.measureDirectoryVisible) || MEASURE_LIST_LIMIT
+          ) + MEASURE_LIST_LIMIT;
+        renderMeasureDirectory();
+      });
+    }
+    if (els.measureNextBtn) {
+      els.measureNextBtn.addEventListener('click', nextMeasureNoun);
+    }
+    if (els.measureSkipBtn) {
+      els.measureSkipBtn.addEventListener('click', nextMeasureNoun);
     }
     if (els.sceneSearch) {
       els.sceneSearch.addEventListener('input', () => {

@@ -228,6 +228,9 @@
     'Find a character for a scene': 'Encontrar um caractere para uma cena',
     'Character search results': 'Resultados da busca de caracteres',
     'Scene builder': 'Construtor de cena',
+    'Scene images': 'Imagens da cena',
+    'Add images to the actor, set, room, or props to see them here.':
+      'Adicione imagens ao ator, cenário, sala ou objetos para vê-las aqui.',
     'Actor, set & room': 'Ator, cenário e sala',
     'Actor for initial': 'Ator para inicial',
     'A person you know (e.g. Paul McCartney)':
@@ -504,6 +507,7 @@
       'active day': ['dia ativo', 'dias ativos'],
       'learned word': ['palavra aprendida', 'palavras aprendidas'],
       character: ['caractere', 'caracteres'],
+      image: ['imagem', 'imagens'],
       'media item': ['arquivo de mídia', 'arquivos de mídia'],
       match: ['resultado', 'resultados'],
     },

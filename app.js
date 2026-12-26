@@ -3551,6 +3551,73 @@
     }
   }
 
+  let sceneImageCount = 0;
+  function renderSceneImages(char) {
+    const container = els.sceneImages;
+    if (!container) return;
+    const token = ++sceneImageCount;
+    container.replaceChildren();
+    if (els.sceneImagesMeta) els.sceneImagesMeta.textContent = '';
+    if (!char) return;
+    const info = sceneReadingInfo(char);
+    const cues = [
+      {
+        key: 'a:' + info.initialKey,
+        label: t('Actor') + ' · ' + (info.initial || '∅'),
+      },
+      {
+        key: 'f:' + info.finalKey,
+        label: t('Set') + ' · ' + (info.final || '—'),
+      },
+      {
+        key: 'r:' + info.toneKey,
+        label: t('Room') + ' · ' + info.toneLabel,
+      },
+      ...sceneComponentsFor(char).map((component) => ({
+        key: 'p:' + component.char,
+        label: t('Prop') + ' ' + component.char,
+      })),
+    ];
+    Promise.all(
+      cues.map((cue) =>
+        loadSceneImageUrl(cue.key).then((url) => ({ cue, url }))
+      )
+    ).then((entries) => {
+      if (token !== sceneImageCount || !container.isConnected) return;
+      container.replaceChildren();
+      const visible = entries.filter((entry) => entry.url);
+      if (els.sceneImagesMeta) {
+        els.sceneImagesMeta.textContent = visible.length
+          ? plural(visible.length, 'image')
+          : '';
+      }
+      if (!visible.length) {
+        const empty = document.createElement('p');
+        empty.className = 'scene-images-empty';
+        empty.textContent = t(
+          'Add images to the actor, set, room, or props to see them here.'
+        );
+        container.append(empty);
+        return;
+      }
+      const grid = document.createElement('div');
+      grid.className = 'scene-images-grid';
+      for (const entry of visible) {
+        const figure = document.createElement('figure');
+        figure.className = 'scene-image-tile';
+        const image = document.createElement('img');
+        image.src = entry.url;
+        image.alt = entry.cue.label;
+        image.loading = 'lazy';
+        const caption = document.createElement('figcaption');
+        caption.textContent = entry.cue.label;
+        figure.append(image, caption);
+        grid.append(figure);
+      }
+      container.append(grid);
+    });
+  }
+
   function renderScenePattern() {
     const container = els.scenePattern;
     if (!container) return;
@@ -3572,7 +3639,6 @@
         title: glyph,
         tag: t('Prop'),
         visual,
-        imageKey: 'p:' + glyph,
         meta:
           plural(charCount, 'character') +
           ' · ' +
@@ -3589,7 +3655,6 @@
         title: initial === '∅' ? t('No initial') : initial,
         tag: t('Initial actor'),
         visual,
-        imageKey: 'a:' + initial,
         meta:
           initial === '∅'
             ? t('Used for characters with no initial')
@@ -3608,7 +3673,6 @@
         title: final === '∅' ? t('No final') : final,
         tag: t('Final set'),
         visual,
-        imageKey: 'f:' + final,
         meta:
           final === '∅'
             ? t('Used for characters with no final')
@@ -3630,7 +3694,6 @@
             : t('Tone {number}', { number: tone }),
         tag: t('Custom room'),
         visual,
-        imageKey: 'r:' + tone,
         meta: t('Default: {room}', {
           room: sceneRoomDefaultLabel(tone),
         }),
@@ -3667,25 +3730,14 @@
       tag.className = 'scene-pattern-tag';
       tag.textContent = entry.tag;
       head.append(kind, title, tag);
-      const imageWrap = document.createElement('div');
-      imageWrap.className = 'scene-pattern-image hidden';
-      const image = document.createElement('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      imageWrap.append(image);
       const visual = document.createElement('div');
       visual.className = 'scene-pattern-visual';
       visual.textContent = entry.visual;
       const meta = document.createElement('div');
       meta.className = 'scene-pattern-meta';
       meta.textContent = entry.meta;
-      card.append(head, imageWrap, visual, meta);
+      card.append(head, visual, meta);
       container.append(card);
-      loadSceneImageUrl(entry.imageKey).then((url) => {
-        if (!imageWrap.isConnected || !url) return;
-        image.src = url;
-        imageWrap.classList.remove('hidden');
-      });
     }
   }
 
@@ -3929,6 +3981,7 @@
     renderSceneSearchResults();
     if (!state.sceneCharacter) return;
     renderSceneBuilder(state.sceneCharacter);
+    renderSceneImages(state.sceneCharacter);
     renderSceneHomophones(state.sceneCharacter);
     renderScenePattern();
     renderScenePractice(state.sceneCharacter);
@@ -4929,6 +4982,8 @@
     els.sceneScriptMeta = $('sceneScriptMeta');
     els.sceneComponentsMeta = $('sceneComponentsMeta');
     els.sceneComponents = $('sceneComponents');
+    els.sceneImagesMeta = $('sceneImagesMeta');
+    els.sceneImages = $('sceneImages');
     els.sceneSaveStatus = $('sceneSaveStatus');
     els.sceneHomophonesMeta = $('sceneHomophonesMeta');
     els.sceneHomophones = $('sceneHomophones');

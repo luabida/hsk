@@ -216,11 +216,44 @@
     return roleByKey;
   }
 
+  function phraseSpans(tokens, source) {
+    const spans = [];
+    const list = tokens || [];
+    const hasPhrase = (words) => {
+      for (let i = 0; i <= list.length - words.length; i++) {
+        let ok = true;
+        for (let j = 0; j < words.length; j++) {
+          if (list[i + j].text !== words[j]) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) return true;
+      }
+      return false;
+    };
+    if (hasPhrase(['天', '黑'])) {
+      const patterns = [
+        /\b(?:got|gets|getting|get|became|becomes|becoming|turned|turns|turning|went|goes|going|go)\s+(?:dark|down)\b/gi,
+        /\bsun\s+(?:set|sets|setting)\b/gi,
+        /\bnight\s+(?:fell|falls|falling)\b/gi,
+      ];
+      for (const re of patterns) {
+        let m;
+        while ((m = re.exec(source))) {
+          spans.push({ start: m.index, end: m.index + m[0].length, role: 'adjective' });
+        }
+      }
+    }
+    return spans;
+  }
+
   function annotate(tokens, text) {
     const source = String(text || '');
     if (!source) return [];
     if (!tokens || !tokens.length) return [{ text: source, role: null }];
     const roleByKey = buildRoleMap(tokens);
+    const spans = phraseSpans(tokens, source);
     const segments = [];
     const re = /[A-Za-z]+(?:'[A-Za-z]+)?/g;
     let cursor = 0;
@@ -230,9 +263,15 @@
         segments.push({ text: source.slice(cursor, match.index), role: null });
       }
       const word = match[0];
+      const phrase = spans.find(
+        (span) => match.index >= span.start && match.index < span.end
+      );
       const key = normalizeWord(word);
       const entry = key ? roleByKey.get(key) : null;
-      segments.push({ text: word, role: entry ? entry.role : null });
+      segments.push({
+        text: word,
+        role: phrase ? phrase.role : entry ? entry.role : null,
+      });
       cursor = match.index + word.length;
     }
     if (cursor < source.length) {

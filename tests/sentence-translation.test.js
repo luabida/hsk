@@ -36,6 +36,8 @@ assert.deepStrictEqual(
 assert.deepStrictEqual(
   annotated('这时候天黑了。', 'The sun went down at this time.'),
   {
+    went: 'adjective',
+    down: 'adjective',
     at: 'time word',
     this: 'time word',
     time: 'time word',

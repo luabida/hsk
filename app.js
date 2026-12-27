@@ -1268,7 +1268,6 @@
     state.selectedChar = null;
     if (els.originPanel) els.originPanel.classList.add('hidden');
     if (els.originList) els.originList.replaceChildren();
-    hidePracticeTokens();
     for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
     }
@@ -1935,6 +1934,31 @@
     }
   }
 
+  function createPracticeTokenCard(token) {
+    const card = document.createElement('div');
+    const slug = String(token.role || 'unknown').replace(/\s+/g, '-');
+    card.className = 'sentence-token role-' + slug;
+    if (!token.known) card.classList.add('is-unknown');
+    card.setAttribute('role', 'listitem');
+    const head = document.createElement('div');
+    head.className = 'sentence-token-head';
+    const text = document.createElement('span');
+    text.className = 'sentence-token-text';
+    text.textContent = token.text;
+    const pinyin = document.createElement('span');
+    pinyin.className = 'sentence-token-pinyin';
+    pinyin.textContent = sentenceTokenPinyin(token);
+    head.append(text, pinyin);
+    const role = document.createElement('span');
+    role.className = 'sentence-token-role';
+    role.textContent = sentenceRoleLabel(token.role);
+    card.append(head, role);
+    card.title = [token.text, sentenceRoleLabel(token.role)]
+      .filter(Boolean)
+      .join(' · ');
+    return card;
+  }
+
   function renderPracticeTokens() {
     const containers = practiceTokenContainers();
     if (!containers.length) return;
@@ -1952,7 +1976,7 @@
     if (!result.tokens.length) return;
     const fragment = document.createDocumentFragment();
     for (const token of result.tokens) {
-      fragment.append(createSentenceTokenCard(token));
+      fragment.append(createPracticeTokenCard(token));
     }
     target.replaceChildren(fragment);
     target.classList.remove('hidden');
@@ -1979,7 +2003,6 @@
             showCharDetails(component)
           )
         );
-        renderPracticeTokens();
         els.originPanel.classList.remove('hidden');
         return;
       }
@@ -1993,7 +2016,6 @@
       empty.textContent = t('No meaning or origin found for this character.');
       els.originList.append(empty);
     }
-    renderPracticeTokens();
     els.originPanel.classList.remove('hidden');
   }
 
@@ -5826,6 +5848,7 @@
       guideVisible ? 'true' : 'false'
     );
     pad.setGuide(card.simplified || '', guideVisible);
+    renderPracticeTokens();
   }
 
   /* ---------- navigation & progress ---------- */

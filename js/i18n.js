@@ -24,8 +24,6 @@
       'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
     'help.mood':
       'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
-    'help.scenes':
-      'The <strong>Scenes</strong> page is a personal Hanzi Movie Method workspace. Components become reusable <strong>props</strong>; pinyin initials map to <strong>actors</strong>; finals map to <strong>sets</strong>; tones map to <strong>rooms</strong> inside each set; and each character gets a <strong>movie script</strong>. The visual-pattern panel tracks reused cues, and homophone practice quizzes you using your own actor, set, room, props, and script.',
     'help.origin':
       'Click a character in the example sentence to see its reading, meaning, historical formation, breakdown tree, primitive components, and graphical strokes in the Origin card. Meanings are adapted from <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a> and origin notes from the <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese Chinese Character Wiki</a>, both under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.',
   };
@@ -40,7 +38,6 @@
     'Measure words': 'Classificadores',
     Mood: 'Tom',
     'Mood words': 'Palavras de tom',
-    Scenes: 'Cenas',
     Progress: 'Progresso',
     'Choose deck': 'Escolher baralho',
     'Import .apkg': 'Importar .apkg',
@@ -235,93 +232,6 @@
     'Weather frequency': 'Frequência do clima',
     'Ability and habit': 'Habilidade e hábito',
 
-    'Movie scenes': 'Cenas de filme',
-    'Movie method': 'Método do filme',
-    'Find a character by Hanzi, pinyin, or meaning':
-      'Encontre um caractere por hanzi, pinyin ou significado',
-    'Find a character for a scene': 'Encontrar um caractere para uma cena',
-    'Character search results': 'Resultados da busca de caracteres',
-    'Scene builder': 'Construtor de cena',
-    'Scene images': 'Imagens da cena',
-    'Add images to the actor, set, room, or props to see them here.':
-      'Adicione imagens ao ator, cenário, sala ou objetos para vê-las aqui.',
-    'Actor, set & room': 'Ator, cenário e sala',
-    'Actor for initial': 'Ator para inicial',
-    'A person you know (e.g. Paul McCartney)':
-      'Uma pessoa que você conhece (ex.: Paul McCartney)',
-    'Set for final': 'Cenário para final',
-    'A place you know well (e.g. your kitchen)':
-      'Um lugar que você conhece bem (ex.: sua cozinha)',
-    'Room for': 'Sala para',
-    Entrance: 'Entrada',
-    Props: 'Objetos',
-    'Movie script': 'Roteiro do filme',
-    'What happens in this character’s scene?':
-      'O que acontece na cena deste caractere?',
-    'Your actor uses the props in this room of the set to show the character’s meaning.':
-      'Seu ator usa os objetos nesta sala do cenário para mostrar o significado do caractere.',
-    'Stored locally. Props, actors, sets, and rooms are reused wherever they recur.':
-      'Salvo localmente. Objetos, atores, cenários e salas são reutilizados onde quer que se repitam.',
-    Homophones: 'Homófonos',
-    'Same sound': 'Mesmo som',
-    'Visual pattern library': 'Biblioteca de padrões visuais',
-    'Your visuals': 'Seus visuais',
-    'Homophone practice': 'Prática de homófonos',
-    'Kitchen / hallway': 'Cozinha / corredor',
-    'Bedroom / living room': 'Quarto / sala de estar',
-    'Bathroom / backyard': 'Banheiro / quintal',
-    Roof: 'Telhado',
-    'Neutral tone': 'Tom neutro',
-    'Tone {number}': 'Tom {number}',
-    'Tone {tone}': 'Tom {tone}',
-    'No matching characters.': 'Nenhum caractere correspondente.',
-    'initial {initial} · final {final} · {tone}':
-      'inicial {initial} · final {final} · {tone}',
-    '{reading} · initial {initial} · final {final} · {tone}':
-      '{reading} · inicial {initial} · final {final} · {tone}',
-    Room: 'Sala',
-    'Prop for {char}': 'Objeto para {char}',
-    'Prop for component {char}': 'Objeto do componente {char}',
-    'No homophones found for this reading.':
-      'Nenhum homófono encontrado para esta leitura.',
-    scene: 'cena',
-    Prop: 'Objeto',
-    Actor: 'Ator',
-    Set: 'Cenário',
-    'Initial actor': 'Ator da inicial',
-    'Final set': 'Cenário do final',
-    'Custom room': 'Sala personalizada',
-    'No initial': 'Sem inicial',
-    'No final': 'Sem final',
-    'Used for characters with no initial':
-      'Usado para caracteres sem inicial',
-    'Used for every character with initial {initial}':
-      'Usado para inicial {initial}',
-    'Used for characters with no final': 'Usado para caracteres sem final',
-    'Used for every character with final {final}':
-      'Usado para final {final}',
-    'Default: {room}': 'Padrão: {room}',
-    'Define props, actors, sets, or rooms. Reused cues will collect here as a pattern.':
-      'Defina objetos, atores, cenários ou salas para formar um padrão visual.',
-    'This reading has no homophone group to practise against.':
-      'Esta leitura não tem um grupo de homófonos para praticar.',
-    'Add image for {label}': 'Adicionar imagem para {label}',
-    'Change image for {label}': 'Trocar imagem para {label}',
-    'Remove image for {label}': 'Remover imagem de {label}',
-    'Could not save this image.': 'Não foi possível salvar esta imagem.',
-    'Add a script or prop visual for {char} to practise it against its homophones.':
-      'Adicione um roteiro ou visual de objeto para {char} e pratique-o com seus homófonos.',
-    'Actor ({initial}): {actor}': 'Ator ({initial}): {actor}',
-    'Set ({final}): {set}': 'Cenário ({final}): {set}',
-    'Room: {room}': 'Sala: {room}',
-    'Script: ': 'Roteiro: ',
-    'Prop: {prop}': 'Objeto: {prop}',
-    'Which character belongs to this scene?':
-      'Qual caractere pertence a esta cena?',
-    'Correct — {char}': 'Correto — {char}',
-    'Not quite — it is {char}': 'Quase — é {char}',
-    'Try again': 'Tentar novamente',
-
     'Daily progress': 'Progresso diário',
     'Today 0 / 0': 'Hoje 0 / 0',
     'Daily words': 'Palavras diárias',
@@ -382,8 +292,6 @@
       'A página <strong>Classificadores</strong> testa o classificador (量词) correto para centenas de substantivos dentro de uma frase. Alternativas aceitas também são marcadas como corretas, e a opção mais formal aparece ao lado da resposta.',
     'help.mood':
       'A página <strong>Palavras de tom</strong> treina partículas finais de frase (语气词) por meio de contrastes mínimos. Pratique cloze reverso, discriminação de pares mínimos e uma escada de intensidade enquanto a revisão espaçada acompanha a precisão por dimensão pragmática.',
-    'help.scenes':
-      'A página <strong>Cenas</strong> é um espaço pessoal para o Método do Filme com Hanzi. Componentes viram <strong>objetos</strong> reutilizáveis; iniciais de pinyin viram <strong>atores</strong>; finais viram <strong>cenários</strong>; tons viram <strong>salas</strong> dentro de cada cenário; e cada caractere ganha um <strong>roteiro de filme</strong>. O painel de padrões visuais acompanha pistas reutilizadas, e a prática de homófonos testa você usando seu próprio ator, cenário, sala, objetos e roteiro.',
     'help.origin':
       'Clique em um caractere na frase de exemplo para ver a leitura, o significado, a formação histórica, a árvore de decomposição, os componentes primitivos e os traços gráficos no cartão Origem. Os significados são adaptados do <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a> e as notas de origem do <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese Chinese Character Wiki</a>, ambos sob <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.',
     'Your decks': 'Seus baralhos',
@@ -422,8 +330,8 @@
     'Switch to Portuguese (Brazil)': 'Mudar para português (Brasil)',
     'Switch to English': 'Mudar para inglês',
     'Sync progress': 'Sincronizar progresso',
-    'Keep your progress and movie scenes in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress and scenes. Each device still imports its own copy of the deck.':
-      'Mantenha seu progresso e suas cenas de filme sincronizados entre dispositivos com um código de sincronização. Não há contas nem senhas: qualquer pessoa com o código pode acessar o mesmo progresso e as mesmas cenas. Cada dispositivo ainda importa sua própria cópia do baralho.',
+    'Keep your progress and exercise results in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress and exercises. Each device still imports its own copy of the deck.':
+      'Mantenha seu progresso e seus resultados dos exercícios sincronizados entre dispositivos com um código de sincronização. Não há contas nem senhas: qualquer pessoa com o código pode acessar o mesmo progresso e os mesmos exercícios. Cada dispositivo ainda importa sua própria cópia do baralho.',
     'Sync is off': 'Sincronização desativada',
     'Start syncing': 'Começar a sincronizar',
     'Create a new sync code on this device, or enter a code from another device. Your current local progress will be merged into that sync workspace.':
@@ -621,7 +529,6 @@
     '写字 · Mood words': '写字 · Palavras de tom',
     '写字 · Dictionary': '写字 · Dicionário',
     '写字 · Adverbs': '写字 · Advérbios',
-    '写字 · Scenes': '写字 · Cenas',
     '写字 · Progress': '写字 · Progresso',
     '写字 · Progress · {deck}': '写字 · Progresso · {deck}',
     '写字 · {deck}': '写字 · {deck}',
@@ -633,8 +540,6 @@
       card: ['cartão', 'cartões'],
       builder: ['construtor', 'construtores'],
       adverb: ['advérbio', 'advérbios'],
-      scene: ['cena', 'cenas'],
-      'saved scene': ['cena salva', 'cenas salvas'],
       'visual cue': ['pista visual', 'pistas visuais'],
       prop: ['objeto', 'objetos'],
       homophone: ['homófono', 'homófonos'],

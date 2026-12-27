@@ -270,6 +270,7 @@
       introduced: false,
       introducedOn: null,
       confusedWith: {},
+      updatedAt: 0,
     };
   }
 
@@ -277,9 +278,11 @@
     ensureBuilt();
     const state = {
       version: 1,
+      generation: 0,
       patterns: {},
       attempts: [],
       daily: null,
+      updatedAt: 0,
     };
     for (const pattern of built.patterns) {
       state.patterns[pattern.id] = newPatternState(pattern);
@@ -320,6 +323,7 @@
           typeof incoming.introducedOn === 'string'
             ? incoming.introducedOn
             : null;
+        target.updatedAt = Math.max(0, Math.floor(Number(incoming.updatedAt) || 0));
         if (incoming.confusedWith && typeof incoming.confusedWith === 'object') {
           for (const [key, value] of Object.entries(incoming.confusedWith)) {
             const count = Math.floor(Number(value) || 0);
@@ -330,6 +334,8 @@
         }
       }
     }
+    state.generation = Math.max(0, Math.floor(Number(raw.generation) || 0));
+    state.updatedAt = Math.max(0, Math.floor(Number(raw.updatedAt) || 0));
     if (Array.isArray(raw.attempts)) {
       state.attempts = raw.attempts
         .filter((row) => row && typeof row === 'object')
@@ -558,6 +564,9 @@
       ps.introduced = true;
       ps.introducedOn = session.date;
       ps.nextDueIso = nowIso || new Date().toISOString();
+      const stamp = Math.max(0, Math.floor(Date.parse(nowIso || '') || Date.now()));
+      ps.updatedAt = Math.max(Number(ps.updatedAt) || 0, stamp);
+      state.updatedAt = Math.max(Number(state.updatedAt) || 0, stamp);
       changed = true;
     }
     return changed;
@@ -610,6 +619,9 @@
           (Number(ps.confusedWith[selectedPatternId]) || 0) + 1;
       }
     }
+    const stamp = Math.max(0, Math.floor(now.getTime()));
+    ps.updatedAt = Math.max(Number(ps.updatedAt) || 0, stamp);
+    state.updatedAt = Math.max(Number(state.updatedAt) || 0, stamp);
     const attempt = {
       frameId: frame.id,
       targetPatternId: targetSlot.patternId,

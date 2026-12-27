@@ -191,91 +191,208 @@ const assert = require('assert');
     '2026-01-01': ['a'],
   });
 
-  const sceneFirst = core.mergeWorkspaces(
+  // Exercise progress (measure words and mood words) uses the same shared workspace.
+  const exerciseFirst = core.mergeWorkspaces(
     core.normalizeStoredWorkspace({}),
     core.normalizeIncomingWorkspace({
-      scenes: {
-        fields: {
-          'p:雨': { c: 1, d: 'device-a', at: 100, v: 'Umbrella' },
-          'a:b': { c: 1, d: 'device-a', at: 100, v: 'Brad Pitt' },
-          's:好': { c: 1, d: 'device-a', at: 100, v: 'A woman and child.' },
-          'bad-key': { c: 1, d: 'device-a', at: 100, v: 'ignored' },
+      exercises: {
+        measure: { correct: 3, total: 5, streak: 1, bestStreak: 2, updatedAt: 100 },
+        mood: {
+          patterns: {
+            P01_question_flip: {
+              ease: 2.5,
+              intervalDays: 1,
+              reps: 1,
+              lapses: 0,
+              nextDueIso: '2026-01-01T00:00:00.000Z',
+              introduced: true,
+              introducedOn: '2025-12-31',
+              confusedWith: {},
+              updatedAt: 100,
+            },
+          },
+          attempts: [
+            {
+              frameId: 'mp-p01-tea',
+              targetPatternId: 'P01_question_flip',
+              dimension: 'force',
+              selectedSlotId: 'slot-mp-p01-tea-p01',
+              selectedPatternId: null,
+              correct: true,
+              responseMs: 1200,
+              at: '2025-12-31T10:00:00.000Z',
+            },
+          ],
+          updatedAt: 100,
         },
       },
     })
   );
-  assert.deepStrictEqual(Object.keys(sceneFirst.scenes.fields).sort(), [
-    'a:b',
-    'p:雨',
-    's:好',
-  ]);
-  assert.strictEqual(sceneFirst.scenes.fields['p:雨'].v, 'Umbrella');
+  assert.strictEqual(exerciseFirst.exercises.measure.total, 5);
+  assert.strictEqual(exerciseFirst.exercises.mood.patterns.P01_question_flip.reps, 1);
+  assert.strictEqual(exerciseFirst.exercises.mood.attempts.length, 1);
 
-  const sceneSecond = core.mergeWorkspaces(
-    sceneFirst,
+  const exerciseSecond = core.mergeWorkspaces(
+    exerciseFirst,
     core.normalizeIncomingWorkspace({
-      scenes: {
-        fields: {
-          'p:雨': { c: 2, d: 'device-b', at: 200, v: 'Guarda-chuva' },
-          'r:3': { c: 2, d: 'device-b', at: 200, v: 'Quarto' },
+      exercises: {
+        measure: { correct: 4, total: 6, streak: 2, bestStreak: 3, updatedAt: 200 },
+        mood: {
+          patterns: {
+            P01_question_flip: {
+              ease: 2.7,
+              intervalDays: 3,
+              reps: 2,
+              lapses: 0,
+              nextDueIso: '2026-01-03T00:00:00.000Z',
+              introduced: true,
+              introducedOn: '2025-12-31',
+              confusedWith: { P06_obvious_reminder: 2 },
+              updatedAt: 200,
+            },
+            P02_soft_suggestion_guess: {
+              ease: 2.5,
+              intervalDays: 0,
+              reps: 0,
+              lapses: 1,
+              nextDueIso: '2026-01-02T00:00:00.000Z',
+              introduced: true,
+              introducedOn: '2026-01-01',
+              confusedWith: {},
+              updatedAt: 150,
+            },
+          },
+          attempts: [
+            {
+              frameId: 'mp-p01-tea',
+              targetPatternId: 'P01_question_flip',
+              dimension: 'force',
+              selectedSlotId: 'slot-mp-p01-tea-p01',
+              selectedPatternId: null,
+              correct: true,
+              responseMs: 1200,
+              at: '2025-12-31T10:00:00.000Z',
+            },
+            {
+              frameId: 'mp-p01-come',
+              targetPatternId: 'P01_question_flip',
+              dimension: 'force',
+              selectedSlotId: 'slot-mp-p01-come-p06',
+              selectedPatternId: 'P06_obvious_reminder',
+              correct: false,
+              responseMs: 900,
+              at: '2026-01-01T10:00:00.000Z',
+            },
+          ],
+          updatedAt: 200,
         },
       },
     })
   );
-  assert.strictEqual(sceneSecond.scenes.fields['p:雨'].v, 'Guarda-chuva');
-  assert.strictEqual(sceneSecond.scenes.fields['a:b'].v, 'Brad Pitt');
-  assert.strictEqual(sceneSecond.scenes.fields['r:3'].v, 'Quarto');
-
-  const sceneStale = core.mergeWorkspaces(
-    sceneSecond,
-    core.normalizeIncomingWorkspace({
-      scenes: {
-        fields: {
-          'p:雨': { c: 1, d: 'device-z', at: 999, v: 'Old umbrella' },
-          's:好': { c: 3, d: 'device-a', at: 300 },
-        },
-      },
-    })
-  );
-  assert.strictEqual(sceneStale.scenes.fields['p:雨'].v, 'Guarda-chuva');
-  assert.strictEqual(sceneStale.scenes.fields['s:好'].v, undefined);
-  assert.strictEqual(sceneStale.scenes.fields['a:b'].v, 'Brad Pitt');
-
-  const tieA = core.mergeWorkspaces(
-    core.normalizeStoredWorkspace({}),
-    core.normalizeIncomingWorkspace({
-      scenes: {
-        fields: { 'p:口': { c: 5, d: 'device-a', at: 1, v: 'Megaphone' } },
-      },
-    })
-  );
-  const tieB = core.mergeWorkspaces(
-    core.normalizeStoredWorkspace({}),
-    core.normalizeIncomingWorkspace({
-      scenes: {
-        fields: { 'p:口': { c: 5, d: 'device-b', at: 1, v: 'Microfone' } },
-      },
-    })
-  );
-  assert.deepStrictEqual(
-    core.toPublicWorkspace(core.mergeWorkspaces(tieA, tieB)).scenes,
-    core.toPublicWorkspace(core.mergeWorkspaces(tieB, tieA)).scenes
+  assert.strictEqual(exerciseSecond.exercises.measure.total, 6);
+  assert.strictEqual(exerciseSecond.exercises.measure.bestStreak, 3);
+  assert.strictEqual(exerciseSecond.exercises.mood.patterns.P01_question_flip.reps, 2);
+  assert.strictEqual(
+    exerciseSecond.exercises.mood.patterns.P01_question_flip.confusedWith
+      .P06_obvious_reminder,
+    2
   );
   assert.strictEqual(
-    core.toPublicWorkspace(core.mergeWorkspaces(tieA, tieB)).scenes.fields[
-      'p:口'
-    ].v,
-    'Microfone'
+    exerciseSecond.exercises.mood.patterns.P02_soft_suggestion_guess.lapses,
+    1
+  );
+  assert.strictEqual(exerciseSecond.exercises.mood.attempts.length, 2);
+
+  const exerciseOlder = core.mergeWorkspaces(
+    exerciseSecond,
+    core.normalizeIncomingWorkspace({
+      exercises: {
+        measure: { correct: 1, total: 2, streak: 0, bestStreak: 1, updatedAt: 50 },
+        mood: {
+          patterns: {
+            P01_question_flip: {
+              ease: 2,
+              intervalDays: 1,
+              reps: 1,
+              lapses: 4,
+              nextDueIso: '2025-12-01T00:00:00.000Z',
+              introduced: true,
+              introducedOn: '2025-12-31',
+              confusedWith: { P02_soft_suggestion_guess: 5 },
+              updatedAt: 50,
+            },
+          },
+          attempts: [],
+          updatedAt: 50,
+        },
+      },
+    })
+  );
+  assert.strictEqual(exerciseOlder.exercises.measure.total, 6);
+  assert.strictEqual(exerciseOlder.exercises.mood.patterns.P01_question_flip.reps, 2);
+  assert.ok(
+    exerciseOlder.exercises.mood.patterns.P01_question_flip.confusedWith
+      .P02_soft_suggestion_guess === 5
+  );
+  assert.strictEqual(exerciseOlder.exercises.mood.attempts.length, 2);
+
+  const forwards = core.toPublicWorkspace(
+    core.mergeWorkspaces(exerciseSecond, core.normalizeIncomingWorkspace({ exercises: exerciseOlder.exercises }))
+  ).exercises;
+  const backwards = core.toPublicWorkspace(
+    core.mergeWorkspaces(core.normalizeStoredWorkspace({ exercises: exerciseOlder.exercises }), exerciseSecond)
+  ).exercises;
+  assert.strictEqual(core.stableStringify(forwards), core.stableStringify(backwards));
+
+  const moodReset = core.mergeWorkspaces(
+    exerciseSecond,
+    core.normalizeIncomingWorkspace({
+      exercises: {
+        mood: { generation: 1, patterns: {}, attempts: [], updatedAt: 300 },
+      },
+    })
+  );
+  assert.strictEqual(moodReset.exercises.mood.generation, 1);
+  assert.strictEqual(Object.keys(moodReset.exercises.mood.patterns).length, 0);
+  assert.strictEqual(moodReset.exercises.mood.attempts.length, 0);
+  const staleAfterMoodReset = core.mergeWorkspaces(
+    moodReset,
+    core.normalizeIncomingWorkspace({
+      exercises: {
+        mood: {
+          generation: 0,
+          patterns: {
+            P01_question_flip: { reps: 9, updatedAt: 9999 },
+          },
+          attempts: exerciseSecond.exercises.mood.attempts,
+          updatedAt: 9999,
+        },
+      },
+    })
+  );
+  assert.strictEqual(staleAfterMoodReset.exercises.mood.generation, 1);
+  assert.strictEqual(
+    Object.keys(staleAfterMoodReset.exercises.mood.patterns).length,
+    0
   );
 
-  assert.strictEqual(
-    core.normalizeScenes({
-      fields: {
-        'p:雨': { c: 1, d: 'device-a', at: 1, v: 'x'.repeat(5001) },
+  const cleanedExercises = core.normalizeExercises({
+    measure: { correct: 999, total: 2, streak: -1, bestStreak: 5, updatedAt: 'bad' },
+    mood: {
+      patterns: {
+        'not-a-pattern': { reps: 4 },
+        P03_open_thread: { reps: -2, ease: 99, nextDueIso: 'x' },
       },
-    }).fields['p:雨'].v.length,
-    5000
-  );
+      attempts: [{ frameId: '', targetPatternId: 'P03_open_thread' }],
+    },
+  });
+  assert.strictEqual(cleanedExercises.measure.correct, 2);
+  assert.strictEqual(cleanedExercises.measure.streak, 0);
+  assert.strictEqual(cleanedExercises.measure.updatedAt, 0);
+  assert.strictEqual(Object.keys(cleanedExercises.mood.patterns).length, 1);
+  assert.strictEqual(cleanedExercises.mood.patterns.P03_open_thread.reps, 0);
+  assert.strictEqual(cleanedExercises.mood.patterns.P03_open_thread.ease, 3);
+  assert.strictEqual(cleanedExercises.mood.attempts.length, 0);
 
   console.log('sync core checks passed.');
 })().catch((err) => {

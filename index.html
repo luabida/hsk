@@ -31,10 +31,6 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6c-2-1.5-4.5-2.1-8-2.1v14c3.5 0 6 .6 8 2.1 2-1.5 4.5-2.1 8-2.1v-14c-3.5 0-6 .6-8 2.1ZM12 6v14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="nav-label" data-i18n="Dictionary">Dictionary</span>
         </button>
-        <button id="navAdverbsBtn" class="nav-link" data-page="adverbs" type="button">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          <span class="nav-label" data-i18n="Adverbs">Adverbs</span>
-        </button>
         <button id="navMeasureBtn" class="nav-link" data-page="measure" type="button">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M4 12h7M4 17h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 5v14M19 8v8M22 10v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span class="nav-label" data-i18n="Measure words">Measure words</span>
@@ -43,9 +39,9 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v11H9l-5 4V6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 10.5h6M9 13.5h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="5.5" r="1.6" fill="currentColor"/></svg>
           <span class="nav-label" data-i18n="Mood">Mood</span>
         </button>
-        <button id="navScenesBtn" class="nav-link" data-page="scenes" type="button">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 5v14M16.5 5v14M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          <span class="nav-label" data-i18n="Scenes">Scenes</span>
+        <button id="navAdverbsBtn" class="nav-link" data-page="adverbs" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="nav-label" data-i18n="Adverbs">Adverbs</span>
         </button>
         <button id="navProgressBtn" class="nav-link" data-page="progress" type="button">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19v-6M12 19V5M19 19V9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
@@ -468,122 +464,6 @@
     </div>
   </main>
 
-  <main id="scenesPage" class="scenes-page hidden" aria-label="Movie scenes" data-i18n-aria-label="Movie scenes">
-    <section class="panel scenes-search-panel">
-      <div class="dictionary-section-head">
-        <h2 data-i18n="Movie method">Movie method</h2>
-        <span id="sceneStats" class="dictionary-results-meta"></span>
-      </div>
-      <div class="dictionary-search scenes-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        <input
-          id="sceneSearch"
-          type="search"
-          placeholder="Find a character by Hanzi, pinyin, or meaning"
-          aria-label="Find a character for a scene"
-          data-i18n-placeholder="Find a character by Hanzi, pinyin, or meaning"
-          data-i18n-aria-label="Find a character for a scene"
-          autocomplete="off"
-          autocapitalize="off"
-          autocorrect="off"
-          spellcheck="false"
-        />
-        <button id="sceneSearchClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        </button>
-      </div>
-      <div id="sceneSearchResults" class="scene-search-results hidden" role="listbox" aria-label="Character search results" data-i18n-aria-label="Character search results"></div>
-    </section>
-
-    <div class="scenes-layout">
-      <section class="panel scene-builder-panel" aria-label="Scene builder" data-i18n-aria-label="Scene builder">
-        <div class="dictionary-detail-head">
-          <h2 data-i18n="Scene builder">Scene builder</h2>
-          <span id="sceneBuilderMeta" class="dictionary-results-meta"></span>
-        </div>
-        <div id="sceneBuilderChar" class="scene-builder-char"></div>
-
-        <div class="dictionary-section-head scene-subhead">
-          <h2 data-i18n="Actor, set &amp; room">Actor, set &amp; room</h2>
-          <span id="sceneReadingMeta" class="dictionary-results-meta"></span>
-        </div>
-        <div class="scene-cue-grid">
-          <div class="scene-field">
-            <label for="sceneActorCue"><span data-i18n="Actor for initial">Actor for initial</span> <b id="sceneInitialLabel"></b></label>
-            <div class="scene-input-row">
-              <input id="sceneActorCue" type="text" autocomplete="off" />
-              <div id="sceneActorImageControl" class="scene-image-control"></div>
-            </div>
-          </div>
-          <div class="scene-field">
-            <label for="sceneSetCue"><span data-i18n="Set for final">Set for final</span> <b id="sceneFinalLabel"></b></label>
-            <div class="scene-input-row">
-              <input id="sceneSetCue" type="text" autocomplete="off" />
-              <div id="sceneSetImageControl" class="scene-image-control"></div>
-            </div>
-          </div>
-          <div class="scene-field">
-            <label for="sceneRoomCue"><span data-i18n="Room for">Room for</span> <b id="sceneToneLabel"></b></label>
-            <div class="scene-input-row">
-              <input id="sceneRoomCue" type="text" autocomplete="off" />
-              <div id="sceneRoomImageControl" class="scene-image-control"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="dictionary-section-head scene-subhead">
-          <h2 data-i18n="Props">Props</h2>
-          <span id="sceneComponentsMeta" class="dictionary-results-meta"></span>
-        </div>
-        <div id="sceneComponents" class="scene-components"></div>
-
-        <div class="dictionary-section-head scene-subhead">
-          <h2 data-i18n="Movie script">Movie script</h2>
-          <span id="sceneScriptMeta" class="dictionary-results-meta"></span>
-        </div>
-        <label class="scene-field">
-          <span data-i18n="What happens in this character’s scene?">What happens in this character’s scene?</span>
-          <textarea id="sceneStory" rows="4"></textarea>
-        </label>
-        <p id="sceneSaveStatus" class="scene-status" data-i18n="Stored locally. Props, actors, sets, and rooms are reused wherever they recur.">Stored locally. Props, actors, sets, and rooms are reused wherever they recur.</p>
-      </section>
-
-      <div class="scenes-side">
-        <section class="panel scene-images-panel" aria-label="Scene images" data-i18n-aria-label="Scene images">
-          <div class="dictionary-detail-head">
-            <h2 data-i18n="Scene images">Scene images</h2>
-            <span id="sceneImagesMeta" class="dictionary-results-meta"></span>
-          </div>
-          <div id="sceneImages" class="scene-images"></div>
-        </section>
-
-        <section class="panel scene-homophones-panel" aria-label="Homophones" data-i18n-aria-label="Homophones">
-          <div class="dictionary-detail-head">
-            <h2 data-i18n="Same sound">Same sound</h2>
-            <span id="sceneHomophonesMeta" class="dictionary-results-meta"></span>
-          </div>
-          <div id="sceneHomophones" class="scene-homophones" role="listbox" aria-label="Homophones" data-i18n-aria-label="Homophones"></div>
-        </section>
-
-        <section class="panel scene-pattern-panel" aria-label="Visual pattern library" data-i18n-aria-label="Visual pattern library">
-          <div class="dictionary-detail-head">
-            <h2 data-i18n="Your visuals">Your visuals</h2>
-            <span id="scenePatternMeta" class="dictionary-results-meta"></span>
-          </div>
-          <div id="scenePattern" class="scene-pattern"></div>
-        </section>
-
-        <section class="panel scene-practice-panel" aria-label="Homophone practice" data-i18n-aria-label="Homophone practice">
-          <div class="dictionary-detail-head">
-            <h2 data-i18n="Homophone practice">Homophone practice</h2>
-            <span id="scenePracticeMeta" class="dictionary-results-meta"></span>
-          </div>
-          <div id="scenePractice" class="scene-practice"></div>
-        </section>
-      </div>
-    </div>
-  </main>
-
   <main id="progressPage" class="progress-page hidden" aria-label="Progress" data-i18n-aria-label="Progress">
     <section class="panel progress-summary-panel">
       <div class="progress-panel-head">
@@ -683,7 +563,6 @@
   </div>
 
   <input id="fileInput" type="file" accept=".apkg,.zip" hidden />
-  <input id="sceneImageInput" type="file" accept="image/*" hidden />
 
   <dialog id="helpDialog" class="help-dialog">
     <div class="dialog-head">
@@ -767,17 +646,6 @@
         review tracks accuracy by pragmatic dimension.
       </p>
 
-      <h3 data-i18n="Movie scenes">Movie scenes</h3>
-      <p class="help-note" data-i18n-html="help.scenes">
-        The <strong>Scenes</strong> page is a personal Hanzi Movie Method
-        workspace. Components become reusable <strong>props</strong>; pinyin
-        initials map to <strong>actors</strong>; finals map to
-        <strong>sets</strong>; tones map to <strong>rooms</strong> inside each
-        set; and each character gets a <strong>movie script</strong>. The
-        visual-pattern panel tracks reused cues, and homophone practice quizzes
-        you using your own actor, set, room, props, and script.
-      </p>
-
       <h3 data-i18n="Character details">Character details</h3>
       <p class="help-note" data-i18n-html="help.origin">
         Click a character in the example sentence to see its reading, meaning,
@@ -800,11 +668,11 @@
       <button id="syncCloseBtn" class="btn btn-icon" type="button" aria-label="Close" data-i18n-aria-label="Close">×</button>
     </div>
     <div class="dialog-body sync-dialog-body">
-      <p class="help-note" data-i18n="Keep your progress and movie scenes in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress and scenes. Each device still imports its own copy of the deck.">
-        Keep your progress and movie scenes in sync across devices with a
+      <p class="help-note" data-i18n="Keep your progress and exercise results in sync across devices with a sync code. There are no accounts or passwords: anyone who has the code can access the same progress and exercises. Each device still imports its own copy of the deck.">
+        Keep your progress and exercise results in sync across devices with a
         sync code. There are no accounts or passwords: anyone who has the code
-        can access the same progress and scenes. Each device still imports its
-        own copy of the deck.
+        can access the same progress and exercises. Each device still imports
+        its own copy of the deck.
       </p>
       <div id="syncStatus" class="sync-status" data-state="off" role="status" aria-live="polite">
         <span class="sync-status-dot" aria-hidden="true"></span>
@@ -882,7 +750,6 @@
   <script src="data/adverb-registry.js"></script>
   <script src="data/adverbs.js"></script>
   <script src="js/adverb-builder.js"></script>
-  <script src="data/scene-hints.js"></script>
   <script src="data/measure-words.js"></script>
   <script src="js/measure-words.js"></script>
   <script src="data/mood-frames.js"></script>

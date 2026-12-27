@@ -11,22 +11,13 @@
   let dictionarySearchCache = new Map();
   let dictionarySearchTimer = null;
   let learnedCharCache = null;
-  let sceneData = null;
-  let scenePractice = { char: null, selected: null, options: [] };
-  let pendingSceneImageKey = null;
-  const SCENE_IMAGE_MAX_SIZE = 1024;
-  const sceneComponentsCache = new Map();
-  const sceneReadingCache = new Map();
-  const sceneImageUrlCache = new Map();
-  const sceneImagePromiseCache = new Map();
-  const sceneImageVersions = new Map();
-  let sceneCompletionMetaCache = null;
 
   const DICTIONARY_RESULTS_LIMIT = 120;
   const DICTIONARY_DEFAULT_LIMIT = 60;
   const ADVERB_DIRECTORY_LIMIT = 120;
   const MEASURE_LIST_LIMIT = 60;
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
+  const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
   const MOOD_PREFS_KEY = 'hskwriter:mood-words:prefs';
 
   const state = {
@@ -56,7 +47,7 @@
     measureQuestion: null,
     measureChoice: null,
     measureAnswered: false,
-    measureStats: { correct: 0, total: 0, streak: 0 },
+    measureStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     measureNounQuery: '',
     measureClassifierQuery: '',
     measureNounsVisible: MEASURE_LIST_LIMIT,
@@ -73,8 +64,6 @@
     moodSessionScore: { correct: 0, total: 0 },
     moodLastAudio: null,
     moodQuestionStartedAt: 0,
-    sceneCharacter: null,
-    sceneSearchQuery: '',
     mode: 'study',
     guideVisible: true,
     listenGuideVisible: false,
@@ -94,31 +83,6 @@
     '"Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif';
 
   const HAN_RE = /\p{Script=Han}/u;
-  let simplifiedSceneCharSet = null;
-
-  function isSimplifiedSceneChar(char) {
-    const text = String(char || '');
-    if (!HAN_RE.test(text)) return false;
-    if (!simplifiedSceneCharSet) {
-      const set = new Set();
-      const data = window.HANZI_GRAPH_DATA;
-      const seenRanks = new Set();
-      if (data && Array.isArray(data.characters)) {
-        for (const row of data.characters) {
-          const glyph = String(row && row[0] != null ? row[0] : '');
-          if (!glyph) continue;
-          const rank = row[1];
-          if (rank != null) {
-            if (seenRanks.has(rank)) continue;
-            seenRanks.add(rank);
-          }
-          set.add(glyph);
-        }
-      }
-      simplifiedSceneCharSet = set;
-    }
-    return simplifiedSceneCharSet.has(text);
-  }
 
   const ORIGIN_TYPE_LABELS = {
     meaning: 'meaning',
@@ -127,14 +91,6 @@
     simplified: 'shortened',
     deleted: 'removed',
     unknown: 'unclear',
-  };
-
-  const SCENE_ROOM_DEFAULTS = {
-    '1': 'Entrance',
-    '2': 'Kitchen / hallway',
-    '3': 'Bedroom / living room',
-    '4': 'Bathroom / backyard',
-    '5': 'Roof',
   };
 
   const MONTH_NAMES = [
@@ -255,268 +211,6 @@
   function plural(n, word) {
     if (window.I18N) return window.I18N.plural(n, word);
     return n + ' ' + word + (n === 1 ? '' : 's');
-  }
-
-  function sceneRoomDefaultLabel(toneKey) {
-    return t(SCENE_ROOM_DEFAULTS[toneKey] || 'Room');
-  }
-
-  function sceneHintValue(entry) {
-    if (!entry) return '';
-    if (typeof entry === 'string') return entry;
-    const isPt = !!(window.I18N && window.I18N.lang === 'pt-BR');
-    return isPt ? entry.pt || entry.en || '' : entry.en || '';
-  }
-
-  function sceneActorHint(initialKey) {
-    const hints = window.SCENE_HINTS;
-    if (!hints || !hints.actors) return '';
-    const alias = hints.actorAliases && hints.actorAliases[initialKey];
-    const actor =
-      hints.actors[initialKey] ||
-      (alias ? hints.actors[alias] : '') ||
-      hints.actors['∅'];
-    return actor || '';
-  }
-
-  function sceneSetHint(finalKey) {
-    const hints = window.SCENE_HINTS;
-    if (!hints || !hints.sets) return '';
-    const aliases = hints.setFinalAliases || {};
-    const base = aliases[finalKey] || finalKey || '∅';
-    const entry = hints.sets[base] || hints.sets['∅'];
-    return sceneHintValue(entry);
-  }
-
-  function scenePropHint(componentChar) {
-    const hints = window.SCENE_HINTS;
-    const entry = hints && hints.props ? hints.props[componentChar] : null;
-    const example = sceneHintValue(entry);
-    if (example) return example;
-    return t('Prop for {char}', { char: componentChar });
-  }
-
-  function makeSceneImageIcon() {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    const rect = document.createElementNS(ns, 'rect');
-    rect.setAttribute('x', '3.5');
-    rect.setAttribute('y', '5');
-    rect.setAttribute('width', '17');
-    rect.setAttribute('height', '14');
-    rect.setAttribute('rx', '2');
-    rect.setAttribute('fill', 'none');
-    rect.setAttribute('stroke', 'currentColor');
-    rect.setAttribute('stroke-width', '1.7');
-    const circle = document.createElementNS(ns, 'circle');
-    circle.setAttribute('cx', '9');
-    circle.setAttribute('cy', '10');
-    circle.setAttribute('r', '1.4');
-    circle.setAttribute('fill', 'currentColor');
-    const path = document.createElementNS(ns, 'path');
-    path.setAttribute(
-      'd',
-      'm4 17 5-4 4 3 3-2 4 3'
-    );
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', 'currentColor');
-    path.setAttribute('stroke-width', '1.7');
-    path.setAttribute('stroke-linecap', 'round');
-    path.setAttribute('stroke-linejoin', 'round');
-    svg.append(rect, circle, path);
-    return svg;
-  }
-
-  function invalidateSceneImage(key) {
-    sceneImageVersions.set(key, (sceneImageVersions.get(key) || 0) + 1);
-    const url = sceneImageUrlCache.get(key);
-    if (url) {
-      try {
-        URL.revokeObjectURL(url);
-      } catch (err) {}
-    }
-    sceneImageUrlCache.delete(key);
-    sceneImagePromiseCache.delete(key);
-  }
-
-  async function loadSceneImageUrl(key) {
-    if (sceneImageUrlCache.has(key)) return sceneImageUrlCache.get(key);
-    if (sceneImagePromiseCache.has(key)) return sceneImagePromiseCache.get(key);
-    const version = sceneImageVersions.get(key) || 0;
-    const promise = (async () => {
-      try {
-        if (!window.DeckDB || typeof DeckDB.getSceneImage !== 'function') {
-          return null;
-        }
-        const blob = await DeckDB.getSceneImage(key);
-        if ((sceneImageVersions.get(key) || 0) !== version) return null;
-        if (!blob) {
-          sceneImageUrlCache.set(key, null);
-          return null;
-        }
-        const url = URL.createObjectURL(blob);
-        sceneImageUrlCache.set(key, url);
-        return url;
-      } catch (err) {
-        return null;
-      } finally {
-        if (sceneImagePromiseCache.get(key) === promise) {
-          sceneImagePromiseCache.delete(key);
-        }
-      }
-    })();
-    sceneImagePromiseCache.set(key, promise);
-    return promise;
-  }
-
-  function setSceneImageControl(container, key, label) {
-    if (!container) return;
-    container.dataset.imageKey = key;
-    container.replaceChildren();
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'scene-image-btn';
-    const image = document.createElement('img');
-    image.className = 'scene-image-thumb hidden';
-    image.alt = '';
-    image.loading = 'lazy';
-    const icon = document.createElement('span');
-    icon.className = 'scene-image-icon';
-    icon.append(makeSceneImageIcon());
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'scene-image-remove hidden';
-    remove.textContent = '×';
-    const setLabels = (hasImage) => {
-      const labelText = hasImage
-        ? t('Change image for {label}', { label })
-        : t('Add image for {label}', { label });
-      button.title = labelText;
-      button.setAttribute('aria-label', labelText);
-      remove.title = t('Remove image for {label}', { label });
-      remove.setAttribute('aria-label', remove.title);
-    };
-    setLabels(false);
-    button.append(icon, image);
-    button.addEventListener('click', () => openSceneImagePicker(key));
-    remove.addEventListener('click', () => removeSceneImage(key));
-    container.append(button, remove);
-    loadSceneImageUrl(key).then((url) => {
-      if (!container.isConnected || container.dataset.imageKey !== key) return;
-      if (url) {
-        image.src = url;
-        image.classList.remove('hidden');
-        icon.classList.add('hidden');
-        button.classList.add('has-image');
-        remove.classList.remove('hidden');
-        setLabels(true);
-      } else {
-        image.removeAttribute('src');
-        image.classList.add('hidden');
-        icon.classList.remove('hidden');
-        button.classList.remove('has-image');
-        remove.classList.add('hidden');
-        setLabels(false);
-      }
-    });
-  }
-
-  function openSceneImagePicker(key) {
-    pendingSceneImageKey = key;
-    if (!els.sceneImageInput) return;
-    els.sceneImageInput.value = '';
-    els.sceneImageInput.click();
-  }
-
-  function loadSceneImageElement(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const image = new Image();
-      image.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(image);
-      };
-      image.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('image_load_failed'));
-      };
-      image.src = url;
-    });
-  }
-
-  async function prepareSceneImage(file) {
-    if (!file || !/^image\//i.test(file.type || '')) {
-      throw new Error('invalid_image');
-    }
-    let source;
-    let width;
-    let height;
-    try {
-      if (typeof window.createImageBitmap === 'function') {
-        source = await window.createImageBitmap(file);
-        width = source.width;
-        height = source.height;
-      } else {
-        source = await loadSceneImageElement(file);
-        width = source.naturalWidth;
-        height = source.naturalHeight;
-      }
-    } catch (err) {
-      source = await loadSceneImageElement(file);
-      width = source.naturalWidth;
-      height = source.naturalHeight;
-    }
-    if (!width || !height) throw new Error('invalid_image');
-    const scale = Math.min(1, SCENE_IMAGE_MAX_SIZE / Math.max(width, height));
-    if (scale === 1 && file.size <= 450 * 1024) {
-      if (source && typeof source.close === 'function') source.close();
-      return file;
-    }
-    const targetWidth = Math.max(1, Math.round(width * scale));
-    const targetHeight = Math.max(1, Math.round(height * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-    const context = canvas.getContext('2d');
-    if (!context) {
-      if (source && typeof source.close === 'function') source.close();
-      return file;
-    }
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, targetWidth, targetHeight);
-    context.drawImage(source, 0, 0, targetWidth, targetHeight);
-    if (source && typeof source.close === 'function') source.close();
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.84)
-    );
-    return blob || file;
-  }
-
-  async function handleSceneImageFile(file) {
-    const key = pendingSceneImageKey;
-    pendingSceneImageKey = null;
-    if (!key || !file) return;
-    try {
-      const blob = await prepareSceneImage(file);
-      await DeckDB.saveSceneImage(key, blob);
-      invalidateSceneImage(key);
-      renderScenesPage();
-    } catch (err) {
-      showToast(t('Could not save this image.'), { error: true });
-    }
-  }
-
-  async function removeSceneImage(key) {
-    try {
-      await DeckDB.deleteSceneImage(key);
-      invalidateSceneImage(key);
-      renderScenesPage();
-    } catch (err) {
-      showToast(t('Could not save this image.'), { error: true });
-    }
   }
 
   function showToast(message, options) {
@@ -1297,8 +991,7 @@
       page !== 'dictionary' &&
       page !== 'adverbs' &&
       page !== 'measure' &&
-      page !== 'mood' &&
-      page !== 'scenes'
+      page !== 'mood'
     ) {
       return;
     }
@@ -3037,6 +2730,33 @@
   }
 
 
+  function normalizeMeasureStats(raw) {
+    const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const total = Math.max(0, Math.floor(Number(source.total) || 0));
+    const correct = Math.min(total, Math.max(0, Math.floor(Number(source.correct) || 0)));
+    const streak = Math.max(0, Math.floor(Number(source.streak) || 0));
+    return {
+      correct,
+      total,
+      streak,
+      bestStreak: Math.max(
+        streak,
+        Math.max(0, Math.floor(Number(source.bestStreak) || 0))
+      ),
+      updatedAt: Math.max(0, Math.floor(Number(source.updatedAt) || 0)),
+    };
+  }
+
+  function loadMeasureStats() {
+    state.measureStats = normalizeMeasureStats(storeGet(MEASURE_STORAGE_KEY, null));
+  }
+
+  function saveMeasureStats() {
+    state.measureStats.updatedAt = Date.now();
+    storeSet(MEASURE_STORAGE_KEY, state.measureStats);
+    if (window.ProgressSync) window.ProgressSync.schedule();
+  }
+
   const measurePinyinCache = new Map();
 
   function measureSentencePinyin(text) {
@@ -3121,9 +2841,13 @@
     if (result.correct) {
       state.measureStats.correct += 1;
       state.measureStats.streak += 1;
+      if (state.measureStats.streak > (state.measureStats.bestStreak || 0)) {
+        state.measureStats.bestStreak = state.measureStats.streak;
+      }
     } else {
       state.measureStats.streak = 0;
     }
+    saveMeasureStats();
     renderMeasureQuiz();
   }
 
@@ -3669,6 +3393,7 @@
   function persistMoodState() {
     if (!state.moodState) return;
     storeSet(MOOD_STORAGE_KEY, state.moodState);
+    if (window.ProgressSync) window.ProgressSync.schedule();
   }
 
   function resetMoodQuestionState() {
@@ -4553,7 +4278,12 @@
     const api = window.MoodWords;
     if (!api) return;
     if (!window.confirm(t('Reset all mood word progress?'))) return;
+    const previousGeneration =
+      state.moodState && Number.isFinite(Number(state.moodState.generation))
+        ? Math.max(0, Math.floor(Number(state.moodState.generation)))
+        : 0;
     state.moodState = api.createState();
+    state.moodState.generation = previousGeneration + 1;
     state.moodState.daily = null;
     state.moodSession = null;
     state.moodIndex = 0;
@@ -4562,1170 +4292,6 @@
     resetMoodQuestionState();
     persistMoodState();
     renderMoodPage();
-  }
-
-  function randomSceneDeviceId() {
-    try {
-      const bytes = new Uint8Array(8);
-      window.crypto.getRandomValues(bytes);
-      return (
-        'd-' +
-        Array.from(bytes)
-          .map((byte) => byte.toString(16).padStart(2, '0'))
-          .join('')
-      );
-    } catch (err) {
-      return (
-        'd-' +
-        Date.now().toString(36) +
-        Math.random().toString(36).slice(2, 10)
-      );
-    }
-  }
-
-  function normalizeSceneSyncRecord(raw) {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-    const c = Number(raw.c);
-    const d = String(raw.d || '');
-    if (!Number.isInteger(c) || c < 0 || !/^[A-Za-z0-9._-]{1,64}$/.test(d)) {
-      return null;
-    }
-    if (raw.v != null && typeof raw.v !== 'string') return null;
-    const atNumber = Number(raw.at);
-    const record = {
-      c,
-      d,
-      at:
-        Number.isFinite(atNumber) && atNumber >= 0
-          ? Math.floor(atNumber)
-          : 0,
-    };
-    if (typeof raw.v === 'string' && raw.v.trim()) {
-      record.v = raw.v.slice(0, 5000);
-    }
-    return record;
-  }
-
-  function markSceneSyncField(data, key, value, at) {
-    const sync = data.sync;
-    sync.counter = Math.max(0, Number(sync.counter) || 0) + 1;
-    const clockAt = at || Date.now();
-    const record = { c: sync.counter, d: sync.deviceId, at: clockAt };
-    const text = String(value == null ? '' : value);
-    if (text.trim()) record.v = text.slice(0, 5000);
-    sync.fields[key] = record;
-    return record;
-  }
-
-  function stringMap(value) {
-    const source =
-      value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-    const out = {};
-    for (const [key, item] of Object.entries(source)) {
-      if (typeof item === 'string' && item.trim()) out[key] = item;
-      else if (typeof item === 'number' && Number.isFinite(item)) {
-        out[key] = String(item);
-      }
-    }
-    return out;
-  }
-
-  function getSceneData() {
-    if (sceneData) return sceneData;
-    const raw = storeGet('hskwriter:movie-method', {});
-    const safe = raw && typeof raw === 'object' ? raw : {};
-    const objectOrEmpty = (value) =>
-      value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-    const legacyProps = objectOrEmpty(safe.props || safe.components);
-    const props = {};
-    for (const [component, info] of Object.entries(legacyProps)) {
-      const visual =
-        typeof info === 'string'
-          ? info
-          : info && typeof info === 'object'
-            ? String(info.visual || '')
-            : '';
-      if (visual.trim()) props[component] = visual;
-    }
-    const legacyScenes = objectOrEmpty(safe.scenes);
-    const scenes = {};
-    for (const [char, scene] of Object.entries(legacyScenes)) {
-      if (!scene || typeof scene !== 'object') continue;
-      const script = String(
-        scene.script || scene.story || scene.setting || ''
-      ).trim();
-      if (script) {
-        scenes[char] = {
-          script,
-          updatedAt: Number(scene.updatedAt) || Date.now(),
-        };
-      }
-    }
-    const actors = stringMap(safe.actors);
-    const sets = stringMap(safe.sets);
-    const rooms = stringMap(safe.rooms);
-
-    const rawSync = objectOrEmpty(safe.sync);
-    let migrated = safe.version !== 3 || !safe.sync;
-    let deviceId =
-      typeof rawSync.deviceId === 'string' &&
-      /^[A-Za-z0-9._-]{1,64}$/.test(rawSync.deviceId)
-        ? rawSync.deviceId
-        : randomSceneDeviceId();
-    if (deviceId !== rawSync.deviceId) migrated = true;
-    let counter = Number(rawSync.counter);
-    if (!Number.isInteger(counter) || counter < 0) {
-      counter = 0;
-      migrated = true;
-    }
-    const fields = {};
-    const rawFields = objectOrEmpty(rawSync.fields);
-    for (const [key, record] of Object.entries(rawFields)) {
-      const normalized = normalizeSceneSyncRecord(record);
-      if (normalized) fields[key] = normalized;
-    }
-    function addLegacyField(key, value, at) {
-      if (fields[key] || !String(value || '').trim()) return;
-      fields[key] = {
-        c: 0,
-        d: deviceId,
-        at: Number.isFinite(Number(at)) ? Math.floor(Number(at)) : 0,
-        v: String(value).slice(0, 5000),
-      };
-      migrated = true;
-    }
-    for (const [char, scene] of Object.entries(scenes)) {
-      addLegacyField('s:' + char, scene.script, scene.updatedAt);
-    }
-    for (const [component, visual] of Object.entries(props)) {
-      addLegacyField('p:' + component, visual, 0);
-    }
-    for (const [initial, actor] of Object.entries(actors)) {
-      addLegacyField('a:' + initial, actor, 0);
-    }
-    for (const [final, set] of Object.entries(sets)) {
-      addLegacyField('f:' + final, set, 0);
-    }
-    for (const [tone, room] of Object.entries(rooms)) {
-      addLegacyField('r:' + tone, room, 0);
-    }
-    for (const record of Object.values(fields)) {
-      if (record.c > counter) {
-        counter = record.c;
-        migrated = true;
-      }
-    }
-
-    sceneData = {
-      version: 3,
-      scenes,
-      props,
-      actors,
-      sets,
-      rooms,
-      sync: { deviceId, counter, fields },
-    };
-    if (migrated) storeSet('hskwriter:movie-method', sceneData);
-    return sceneData;
-  }
-
-  function saveSceneData() {
-    if (!sceneData) return;
-    storeSet('hskwriter:movie-method', sceneData);
-    if (window.ProgressSync) window.ProgressSync.schedule();
-  }
-
-  function sceneComponentsFor(char) {
-    if (sceneComponentsCache.has(char)) {
-      return sceneComponentsCache.get(char);
-    }
-    const breakdown = getPrimitiveBreakdown(char);
-    let components;
-    if (breakdown.length) {
-      components = breakdown;
-    } else {
-      const details = getCharDetails(char);
-      components = [
-        {
-          char,
-          pinyin: details.pinyin,
-          definition: details.definition,
-        },
-      ];
-    }
-    sceneComponentsCache.set(char, components);
-    return components;
-  }
-
-  function parsePinyinReading(raw) {
-    const source = String(raw || '')
-      .trim()
-      .toLowerCase()
-      .replace(/u:/g, 'ü')
-      .replace(/v/g, 'ü')
-      .normalize('NFD');
-    let base = '';
-    let tone = 0;
-    for (const part of source) {
-      if (part === '\u0304') {
-        tone = 1;
-      } else if (part === '\u0301') {
-        tone = 2;
-      } else if (part === '\u030c') {
-        tone = 3;
-      } else if (part === '\u0300') {
-        tone = 4;
-      } else if (part === '\u0308') {
-        if (base.endsWith('u')) base = base.slice(0, -1) + 'ü';
-      } else if (part >= '0' && part <= '9') {
-        tone = Number(part);
-      } else if (/[a-z]/.test(part)) {
-        base += part;
-      }
-    }
-    if (!base) return null;
-    if (/^(ng|n|m|hm|hng)$/.test(base)) {
-      return { initial: '', final: base, tone };
-    }
-    const initials = [
-      'zh',
-      'ch',
-      'sh',
-      'b',
-      'p',
-      'm',
-      'f',
-      'd',
-      't',
-      'n',
-      'l',
-      'g',
-      'k',
-      'h',
-      'j',
-      'q',
-      'x',
-      'r',
-      'z',
-      'c',
-      's',
-      'y',
-      'w',
-    ];
-    let initial = '';
-    let final = base;
-    for (const candidate of initials) {
-      if (base.startsWith(candidate)) {
-        initial = candidate;
-        final = base.slice(candidate.length);
-        break;
-      }
-    }
-    if (final && /^[jqx]$/.test(initial) && final.startsWith('u')) {
-      final = 'ü' + final.slice(1);
-    }
-    return { initial, final, tone };
-  }
-
-  function sceneReadingInfo(char) {
-    let cached = sceneReadingCache.get(char);
-    if (!cached) {
-      const index = getDictionaryIndex();
-      const entry = index.byChar.get(char);
-      const reading =
-        entry && entry.pinyinReadingsText
-          ? entry.pinyinReadingsText.split(' ')[0]
-          : entry && entry.pinyin
-            ? String(entry.pinyin).split(';')[0].trim()
-            : '';
-      let initial = '';
-      let final = '';
-      let tone = 0;
-      try {
-        const api = window.pinyinPro;
-        if (api && typeof api.pinyin === 'function') {
-          const values = api.pinyin(char, { type: 'all', toneType: 'none' });
-          const info = Array.isArray(values) ? values[0] : null;
-          if (info) {
-            initial = String(info.initial || '');
-            final = String(info.final || '');
-            tone = Number(info.num) || 0;
-          }
-        }
-      } catch (err) {}
-      if (!initial && !final && reading) {
-        const parsed = parsePinyinReading(reading);
-        if (parsed) {
-          initial = parsed.initial;
-          final = parsed.final;
-          tone = parsed.tone;
-        }
-      }
-      const toneNumber = tone === 0 ? 5 : tone;
-      cached = {
-        reading,
-        initial,
-        initialKey: initial || '∅',
-        final,
-        finalKey: final || '∅',
-        tone: toneNumber,
-        toneKey: String(toneNumber),
-      };
-      sceneReadingCache.set(char, cached);
-    }
-    return {
-      ...cached,
-      toneLabel:
-        cached.tone === 5
-          ? t('Neutral tone')
-          : t('Tone {number}', { number: cached.tone }),
-    };
-  }
-
-  function sceneRoomName(info) {
-    const data = getSceneData();
-    return (
-      data.rooms[info.toneKey] ||
-      sceneRoomDefaultLabel(info.toneKey) ||
-      info.toneLabel
-    );
-  }
-
-  function sceneHasContent(char) {
-    const data = getSceneData();
-    const scene = data.scenes[char];
-    if (scene && String(scene.script || '').trim()) return true;
-    return sceneComponentsFor(char).some((component) =>
-      String(data.props[component.char] || '').trim()
-    );
-  }
-
-  function sceneIsComplete(char) {
-    const data = getSceneData();
-    const info = sceneReadingInfo(char);
-    if (!String(data.actors[info.initialKey] || '').trim()) return false;
-    if (!String(data.sets[info.finalKey] || '').trim()) return false;
-    if (!String(sceneRoomName(info) || '').trim()) return false;
-    const components = sceneComponentsFor(char);
-    if (!components.length) return false;
-    return components.every((component) =>
-      String(data.props[component.char] || '').trim()
-    );
-  }
-
-  function getSceneCompletionMeta() {
-    if (sceneCompletionMetaCache) return sceneCompletionMetaCache;
-    const index = getDictionaryIndex();
-    const meta = [];
-    for (const entry of index.entries) {
-      if (!isSimplifiedSceneChar(entry.char)) continue;
-      const info = sceneReadingInfo(entry.char);
-      const components = sceneComponentsFor(entry.char);
-      if (!components.length) continue;
-      meta.push({
-        char: entry.char,
-        initialKey: info.initialKey,
-        finalKey: info.finalKey,
-        toneKey: info.toneKey,
-        componentChars: components.map((component) => component.char),
-      });
-    }
-    sceneCompletionMetaCache = meta;
-    return meta;
-  }
-
-  function updateSceneStats() {
-    if (!els.sceneStats) return;
-    const data = getSceneData();
-    let scenes = 0;
-    const hasActors = Object.keys(data.actors).length > 0;
-    const hasSets = Object.keys(data.sets).length > 0;
-    const hasProps = Object.keys(data.props).length > 0;
-    if (hasActors && hasSets && hasProps) {
-      for (const item of getSceneCompletionMeta()) {
-        if (!String(data.actors[item.initialKey] || '').trim()) continue;
-        if (!String(data.sets[item.finalKey] || '').trim()) continue;
-        if (
-          !String(
-            data.rooms[item.toneKey] ||
-              sceneRoomDefaultLabel(item.toneKey) ||
-              ''
-          ).trim()
-        ) {
-          continue;
-        }
-        if (
-          !item.componentChars.every((component) =>
-            String(data.props[component] || '').trim()
-          )
-        ) {
-          continue;
-        }
-        scenes++;
-      }
-    }
-    const cues =
-      Object.keys(data.props).length +
-      Object.keys(data.actors).length +
-      Object.keys(data.sets).length +
-      Object.keys(data.rooms).length;
-    els.sceneStats.textContent =
-      plural(scenes, 'scene') + ' · ' + plural(cues, 'visual cue');
-  }
-
-  function renderSceneSearchResults() {
-    const container = els.sceneSearchResults;
-    if (!container) return;
-    const raw = String(state.sceneSearchQuery || '').trim();
-    if (els.sceneSearchClearBtn) {
-      els.sceneSearchClearBtn.classList.toggle('hidden', !raw);
-    }
-    container.replaceChildren();
-    if (!raw) {
-      container.classList.add('hidden');
-      return;
-    }
-    container.classList.remove('hidden');
-    const matches = searchDictionary(raw).entries
-      .filter((entry) => isSimplifiedSceneChar(entry.char))
-      .slice(0, 12);
-    if (!matches.length) {
-      const empty = document.createElement('p');
-      empty.className = 'dictionary-empty';
-      empty.textContent = t('No matching characters.');
-      container.append(empty);
-      return;
-    }
-    for (const entry of matches) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'scene-search-result';
-      button.dataset.hanzi = entry.char;
-      button.setAttribute('role', 'option');
-      const glyph = document.createElement('b');
-      glyph.textContent = entry.char;
-      const body = document.createElement('span');
-      body.className = 'scene-search-result-body';
-      const pinyin = document.createElement('span');
-      pinyin.className = 'scene-search-result-pinyin';
-      pinyin.textContent = entry.pinyin || '—';
-      const meaning = document.createElement('span');
-      meaning.className = 'scene-search-result-meaning';
-      meaning.textContent = entry.definition || t('No definition');
-      body.append(pinyin, meaning);
-      button.append(glyph, body);
-      button.title = [entry.char, entry.pinyin, entry.definition]
-        .filter(Boolean)
-        .join(' · ');
-      button.addEventListener('click', () => selectSceneCharacter(entry.char));
-      container.append(button);
-    }
-  }
-
-  function updateSceneSearchQuery(value) {
-    state.sceneSearchQuery = String(value || '');
-    renderSceneSearchResults();
-  }
-
-  function clearSceneSearch() {
-    state.sceneSearchQuery = '';
-    if (els.sceneSearch) {
-      els.sceneSearch.value = '';
-      els.sceneSearch.focus();
-    }
-    renderSceneSearchResults();
-  }
-
-  function selectSceneCharacter(char) {
-    if (!char || !isSimplifiedSceneChar(char)) return;
-    state.sceneCharacter = char;
-    state.sceneSearchQuery = '';
-    if (els.sceneSearch) els.sceneSearch.value = '';
-    scenePractice = { char: null, selected: null, options: [] };
-    renderScenesPage();
-  }
-
-  function updateSceneField(field, value) {
-    const char = state.sceneCharacter;
-    if (!char) return;
-    const data = getSceneData();
-    const existing = data.scenes[char] || { script: '' };
-    const text = String(value || '');
-    const clockAt = Date.now();
-    markSceneSyncField(data, 's:' + char, text, clockAt);
-    existing[field] = text;
-    existing.updatedAt = clockAt;
-    if (!String(existing.script || '').trim()) {
-      delete data.scenes[char];
-    } else {
-      data.scenes[char] = existing;
-    }
-    saveSceneData();
-    scenePractice.selected = null;
-    updateSceneStats();
-    renderSceneHomophones(char);
-    renderScenePattern();
-    renderScenePractice(char);
-  }
-
-  function updateSceneProp(component, value) {
-    const data = getSceneData();
-    const text = String(value || '');
-    markSceneSyncField(data, 'p:' + component, text);
-    if (text.trim()) data.props[component] = text;
-    else delete data.props[component];
-    saveSceneData();
-    scenePractice.selected = null;
-    updateSceneStats();
-    renderScenePattern();
-    renderScenePractice(state.sceneCharacter);
-    renderSceneHomophones(state.sceneCharacter);
-  }
-
-  function updateScenePart(kind, key, value) {
-    const data = getSceneData();
-    const bucket =
-      kind === 'actor' ? data.actors : kind === 'set' ? data.sets : data.rooms;
-    const prefix = kind === 'actor' ? 'a' : kind === 'set' ? 'f' : 'r';
-    const text = String(value || '');
-    const isDefaultRoom =
-      kind === 'room' &&
-      (SCENE_ROOM_DEFAULTS[key] || '') === text;
-    const storedText = !text.trim() || isDefaultRoom ? '' : text;
-    markSceneSyncField(data, prefix + ':' + key, storedText);
-    if (storedText) bucket[key] = text;
-    else delete bucket[key];
-    saveSceneData();
-    scenePractice.selected = null;
-    updateSceneStats();
-    renderScenePattern();
-    renderScenePractice(state.sceneCharacter);
-    renderSceneHomophones(state.sceneCharacter);
-  }
-
-  function renderSceneBuilder(char) {
-    if (!els.sceneBuilderChar) return;
-    const details = getCharDetails(char);
-    const info = sceneReadingInfo(char);
-    const data = getSceneData();
-    const scene = data.scenes[char] || { script: '' };
-
-    if (els.sceneBuilderMeta) {
-      els.sceneBuilderMeta.textContent = t(
-        '{reading} · initial {initial} · final {final} · {tone}',
-        {
-          reading: info.reading || '—',
-          initial: info.initialKey,
-          final: info.finalKey,
-          tone: info.toneLabel,
-        }
-      );
-    }
-
-    els.sceneBuilderChar.replaceChildren();
-    const glyph = document.createElement('span');
-    glyph.className = 'scene-builder-glyph';
-    glyph.textContent = char;
-    const summary = document.createElement('div');
-    summary.className = 'scene-builder-summary';
-    const pinyin = document.createElement('span');
-    pinyin.className = 'scene-builder-pinyin';
-    pinyin.textContent = details.pinyin || info.reading || '';
-    const meaning = document.createElement('span');
-    meaning.className = 'scene-builder-meaning';
-    meaning.textContent = details.definition || t('No definition');
-    summary.append(pinyin, meaning);
-    els.sceneBuilderChar.append(glyph, summary);
-
-    if (els.sceneStory) els.sceneStory.value = scene.script || '';
-    if (els.sceneReadingMeta) {
-      els.sceneReadingMeta.textContent = t(
-        'initial {initial} · final {final} · {tone}',
-        {
-          initial: info.initialKey,
-          final: info.finalKey,
-          tone: info.toneLabel,
-        }
-      );
-    }
-    if (els.sceneInitialLabel) {
-      els.sceneInitialLabel.textContent = info.initial || '∅';
-    }
-    if (els.sceneFinalLabel) {
-      els.sceneFinalLabel.textContent = info.final || '—';
-    }
-    if (els.sceneToneLabel) els.sceneToneLabel.textContent = info.toneLabel;
-    if (els.sceneActorCue) {
-      els.sceneActorCue.value = data.actors[info.initialKey] || '';
-      els.sceneActorCue.placeholder = sceneActorHint(info.initialKey);
-    }
-    if (els.sceneActorImageControl) {
-      setSceneImageControl(
-        els.sceneActorImageControl,
-        'a:' + info.initialKey,
-        t('Actor')
-      );
-    }
-    if (els.sceneSetCue) {
-      els.sceneSetCue.value = data.sets[info.finalKey] || '';
-      els.sceneSetCue.placeholder = sceneSetHint(info.finalKey);
-    }
-    if (els.sceneSetImageControl) {
-      setSceneImageControl(
-        els.sceneSetImageControl,
-        'f:' + info.finalKey,
-        t('Set')
-      );
-    }
-    if (els.sceneRoomCue) {
-      els.sceneRoomCue.value = data.rooms[info.toneKey] || '';
-      els.sceneRoomCue.placeholder = sceneRoomDefaultLabel(info.toneKey);
-    }
-    if (els.sceneRoomImageControl) {
-      setSceneImageControl(
-        els.sceneRoomImageControl,
-        'r:' + info.toneKey,
-        t('Room')
-      );
-    }
-    if (els.sceneScriptMeta) {
-      els.sceneScriptMeta.textContent = char + ' · ' + (info.reading || '—');
-    }
-
-    const components = sceneComponentsFor(char);
-    if (els.sceneComponentsMeta) {
-      els.sceneComponentsMeta.textContent = plural(components.length, 'prop');
-    }
-    const container = els.sceneComponents;
-    if (!container) return;
-    container.replaceChildren();
-    for (const component of components) {
-      const visualValue = String(data.props[component.char] || '');
-      const row = document.createElement('div');
-      row.className = 'scene-component-row';
-
-      const glyphBox = document.createElement('span');
-      glyphBox.className = 'scene-component-glyph';
-      glyphBox.textContent = component.char;
-      const infoBox = document.createElement('span');
-      infoBox.className = 'scene-component-info';
-      const reading = document.createElement('b');
-      reading.textContent = component.pinyin || component.char;
-      const meaning = document.createElement('span');
-      meaning.textContent =
-        compactComponentMeaning(component.definition) || t('N/A');
-      infoBox.append(reading, meaning);
-
-      const visual = document.createElement('input');
-      visual.type = 'text';
-      visual.className = 'scene-component-visual';
-      visual.value = visualValue;
-      visual.placeholder = scenePropHint(component.char);
-      visual.setAttribute(
-        'aria-label',
-        t('Prop for component {char}', { char: component.char })
-      );
-      visual.addEventListener('input', () => {
-        updateSceneProp(component.char, visual.value);
-      });
-      const controls = document.createElement('div');
-      controls.className = 'scene-component-controls';
-      const imageControl = document.createElement('div');
-      imageControl.className = 'scene-image-control';
-      controls.append(visual, imageControl);
-      row.append(glyphBox, infoBox, controls);
-      container.append(row);
-      setSceneImageControl(
-        imageControl,
-        'p:' + component.char,
-        t('Prop') + ' ' + component.char
-      );
-    }
-  }
-
-  function renderSceneHomophones(char) {
-    const container = els.sceneHomophones;
-    if (!container) return;
-    const info = sceneReadingInfo(char);
-    const index = getDictionaryIndex();
-    const homophones = info.reading
-      ? (index.homophones.get(info.reading) || []).filter((entry) =>
-          isSimplifiedSceneChar(entry.char)
-        )
-      : [];
-    if (els.sceneHomophonesMeta) {
-      els.sceneHomophonesMeta.textContent = info.reading
-        ? info.reading + ' · ' + plural(homophones.length, 'homophone')
-        : '';
-    }
-    container.replaceChildren();
-    if (!homophones.length) {
-      const empty = document.createElement('p');
-      empty.className = 'dictionary-empty';
-      empty.textContent = t('No homophones found for this reading.');
-      container.append(empty);
-      return;
-    }
-    for (const entry of homophones) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'scene-homophone';
-      button.dataset.hanzi = entry.char;
-      button.setAttribute('role', 'option');
-      const active = entry.char === char;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-selected', active ? 'true' : 'false');
-      const glyph = document.createElement('b');
-      glyph.textContent = entry.char;
-      button.append(glyph);
-      if (sceneIsComplete(entry.char)) {
-        button.classList.add('has-scene');
-        const marked = document.createElement('span');
-        marked.textContent = t('scene');
-        button.append(marked);
-      }
-      button.title = [entry.char, entry.pinyin, entry.definition]
-        .filter(Boolean)
-        .join(' · ');
-      button.addEventListener('click', () => selectSceneCharacter(entry.char));
-      container.append(button);
-    }
-  }
-
-  let sceneImageCount = 0;
-  function renderSceneImages(char) {
-    const container = els.sceneImages;
-    if (!container) return;
-    const token = ++sceneImageCount;
-    container.replaceChildren();
-    if (els.sceneImagesMeta) els.sceneImagesMeta.textContent = '';
-    if (!char) return;
-    const info = sceneReadingInfo(char);
-    const cues = [
-      {
-        key: 'a:' + info.initialKey,
-        label: t('Actor') + ' · ' + (info.initial || '∅'),
-      },
-      {
-        key: 'f:' + info.finalKey,
-        label: t('Set') + ' · ' + (info.final || '—'),
-      },
-      {
-        key: 'r:' + info.toneKey,
-        label: t('Room') + ' · ' + info.toneLabel,
-      },
-      ...sceneComponentsFor(char).map((component) => ({
-        key: 'p:' + component.char,
-        label: t('Prop') + ' ' + component.char,
-      })),
-    ];
-    Promise.all(
-      cues.map((cue) =>
-        loadSceneImageUrl(cue.key).then((url) => ({ cue, url }))
-      )
-    ).then((entries) => {
-      if (token !== sceneImageCount || !container.isConnected) return;
-      container.replaceChildren();
-      const visible = entries.filter((entry) => entry.url);
-      if (els.sceneImagesMeta) {
-        els.sceneImagesMeta.textContent = visible.length
-          ? plural(visible.length, 'image')
-          : '';
-      }
-      if (!visible.length) {
-        const empty = document.createElement('p');
-        empty.className = 'scene-images-empty';
-        empty.textContent = t(
-          'Add images to the actor, set, room, or props to see them here.'
-        );
-        container.append(empty);
-        return;
-      }
-      const grid = document.createElement('div');
-      grid.className = 'scene-images-grid';
-      for (const entry of visible) {
-        const figure = document.createElement('figure');
-        figure.className = 'scene-image-tile';
-        const image = document.createElement('img');
-        image.src = entry.url;
-        image.alt = entry.cue.label;
-        image.loading = 'lazy';
-        const caption = document.createElement('figcaption');
-        caption.textContent = entry.cue.label;
-        figure.append(image, caption);
-        grid.append(figure);
-      }
-      container.append(grid);
-    });
-  }
-
-  function renderScenePattern() {
-    const container = els.scenePattern;
-    if (!container) return;
-    const data = getSceneData();
-    const entries = [];
-    const graph = window.HanziGraph;
-    const scenes = Object.keys(data.scenes);
-
-    for (const [glyph, value] of Object.entries(data.props)) {
-      const visual = String(value || '').trim();
-      if (!visual) continue;
-      const sceneCount = scenes.filter((char) =>
-        sceneComponentsFor(char).some((component) => component.char === glyph)
-      ).length;
-      const charCount =
-        graph && graph.has(glyph) ? graph.componentCount(glyph) : 0;
-      entries.push({
-        kind: 'Prop',
-        title: glyph,
-        tag: t('Prop'),
-        visual,
-        meta:
-          plural(charCount, 'character') +
-          ' · ' +
-          plural(sceneCount, 'saved scene'),
-        isGlyph: true,
-      });
-    }
-
-    for (const [initial, value] of Object.entries(data.actors)) {
-      const visual = String(value || '').trim();
-      if (!visual) continue;
-      entries.push({
-        kind: 'Actor',
-        title: initial === '∅' ? t('No initial') : initial,
-        tag: t('Initial actor'),
-        visual,
-        meta:
-          initial === '∅'
-            ? t('Used for characters with no initial')
-            : t('Used for every character with initial {initial}', {
-                initial,
-              }),
-        isGlyph: false,
-      });
-    }
-
-    for (const [final, value] of Object.entries(data.sets)) {
-      const visual = String(value || '').trim();
-      if (!visual) continue;
-      entries.push({
-        kind: 'Set',
-        title: final === '∅' ? t('No final') : final,
-        tag: t('Final set'),
-        visual,
-        meta:
-          final === '∅'
-            ? t('Used for characters with no final')
-            : t('Used for every character with final {final}', {
-                final,
-              }),
-        isGlyph: false,
-      });
-    }
-
-    for (const [tone, value] of Object.entries(data.rooms)) {
-      const visual = String(value || '').trim();
-      if (!visual) continue;
-      entries.push({
-        kind: 'Room',
-        title:
-          tone === '5'
-            ? t('Neutral tone')
-            : t('Tone {number}', { number: tone }),
-        tag: t('Custom room'),
-        visual,
-        meta: t('Default: {room}', {
-          room: sceneRoomDefaultLabel(tone),
-        }),
-        isGlyph: false,
-      });
-    }
-
-    if (els.scenePatternMeta) {
-      els.scenePatternMeta.textContent = plural(entries.length, 'visual cue');
-    }
-    container.replaceChildren();
-    if (!entries.length) {
-      const empty = document.createElement('p');
-      empty.className = 'dictionary-empty';
-      empty.textContent = t(
-        'Define props, actors, sets, or rooms. Reused cues will collect here as a pattern.'
-      );
-      container.append(empty);
-      return;
-    }
-
-    for (const entry of entries) {
-      const card = document.createElement('div');
-      card.className = 'scene-pattern-card';
-      const head = document.createElement('div');
-      head.className = 'scene-pattern-head';
-      const kind = document.createElement('span');
-      kind.className = 'scene-pattern-kind is-' + entry.kind.toLowerCase();
-      kind.textContent = t(entry.kind);
-      const title = document.createElement('b');
-      title.textContent = entry.title;
-      if (entry.isGlyph) title.classList.add('is-glyph');
-      const tag = document.createElement('span');
-      tag.className = 'scene-pattern-tag';
-      tag.textContent = entry.tag;
-      head.append(kind, title, tag);
-      const visual = document.createElement('div');
-      visual.className = 'scene-pattern-visual';
-      visual.textContent = entry.visual;
-      const meta = document.createElement('div');
-      meta.className = 'scene-pattern-meta';
-      meta.textContent = entry.meta;
-      card.append(head, visual, meta);
-      container.append(card);
-    }
-  }
-
-  function renderScenePractice(char) {
-    const container = els.scenePractice;
-    if (!container) return;
-    const info = sceneReadingInfo(char);
-    const index = getDictionaryIndex();
-    const homophones = info.reading
-      ? (index.homophones.get(info.reading) || []).filter((entry) =>
-          isSimplifiedSceneChar(entry.char)
-        )
-      : [];
-    if (els.scenePracticeMeta) {
-      els.scenePracticeMeta.textContent = info.reading
-        ? plural(homophones.length, 'choice')
-        : '';
-    }
-    container.replaceChildren();
-
-    if (homophones.length < 2) {
-      const empty = document.createElement('p');
-      empty.className = 'dictionary-empty';
-      empty.textContent = t(
-        'This reading has no homophone group to practise against.'
-      );
-      container.append(empty);
-      return;
-    }
-    if (!sceneHasContent(char)) {
-      const empty = document.createElement('p');
-      empty.className = 'dictionary-empty';
-      empty.textContent = t(
-        'Add a script or prop visual for {char} to practise it against its homophones.',
-        { char }
-      );
-      container.append(empty);
-      return;
-    }
-
-    if (scenePractice.char !== char) {
-      scenePractice = { char, selected: null, options: [] };
-    }
-    if (!scenePractice.options.length) {
-      const options = [char].concat(
-        homophones
-          .filter((entry) => entry.char !== char)
-          .slice(0, 5)
-          .map((entry) => entry.char)
-      );
-      for (let i = options.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const temp = options[i];
-        options[i] = options[j];
-        options[j] = temp;
-      }
-      scenePractice.options = options;
-    }
-
-    const data = getSceneData();
-    const scene = data.scenes[char] || { script: '' };
-    const clues = document.createElement('div');
-    clues.className = 'scene-practice-clues';
-    const reading = document.createElement('div');
-    reading.className = 'scene-practice-reading';
-    reading.textContent =
-      info.reading +
-      ' · ' +
-      info.initialKey +
-      ' + ' +
-      info.finalKey +
-      ' · ' +
-      info.toneLabel;
-    clues.append(reading);
-
-    const cueItems = [];
-    const actor = String(data.actors[info.initialKey] || '').trim();
-    if (actor) {
-      cueItems.push(
-        t('Actor ({initial}): {actor}', {
-          initial: info.initial || '∅',
-          actor,
-        })
-      );
-    }
-    const set = String(data.sets[info.finalKey] || '').trim();
-    if (set) {
-      cueItems.push(
-        t('Set ({final}): {set}', {
-          final: info.final || '—',
-          set,
-        })
-      );
-    }
-    cueItems.push(t('Room: {room}', { room: sceneRoomName(info) }));
-    if (cueItems.length) {
-      const cues = document.createElement('div');
-      cues.className = 'scene-practice-cues';
-      for (const text of cueItems) {
-        const chip = document.createElement('span');
-        chip.textContent = text;
-        cues.append(chip);
-      }
-      clues.append(cues);
-    }
-
-    if (String(scene.script || '').trim()) {
-      const line = document.createElement('p');
-      line.className = 'scene-practice-line';
-      const label = document.createElement('b');
-      label.textContent = t('Script: ');
-      line.append(label, document.createTextNode(scene.script.trim()));
-      clues.append(line);
-    }
-
-    const visualClues = [];
-    for (const component of sceneComponentsFor(char)) {
-      const prop = String(data.props[component.char] || '').trim();
-      if (!prop) continue;
-      visualClues.push(prop);
-    }
-    if (visualClues.length) {
-      const list = document.createElement('div');
-      list.className = 'scene-practice-cues is-visuals';
-      for (const visual of visualClues) {
-        const chip = document.createElement('span');
-        chip.textContent = t('Prop: {prop}', { prop: visual });
-        list.append(chip);
-      }
-      clues.append(list);
-    }
-
-    const imageClues = [
-      ['a:' + info.initialKey, t('Actor')],
-      ['f:' + info.finalKey, t('Set')],
-      ['r:' + info.toneKey, t('Room')],
-      ...sceneComponentsFor(char).map((component) => [
-        'p:' + component.char,
-        t('Prop') + ' ' + component.char,
-      ]),
-    ];
-    const images = document.createElement('div');
-    images.className = 'scene-practice-images hidden';
-    clues.append(images);
-    for (const [imageKey, label] of imageClues) {
-      loadSceneImageUrl(imageKey).then((url) => {
-        if (!url || !images.isConnected) return;
-        const wrap = document.createElement('span');
-        wrap.className = 'scene-practice-image';
-        wrap.title = label;
-        const img = document.createElement('img');
-        img.src = url;
-        img.alt = label;
-        img.loading = 'lazy';
-        wrap.append(img);
-        images.append(wrap);
-        images.classList.remove('hidden');
-      });
-    }
-
-    const options = document.createElement('div');
-    options.className = 'scene-practice-options';
-    for (const optionChar of scenePractice.options) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'scene-practice-option';
-      button.textContent = optionChar;
-      button.dataset.hanzi = optionChar;
-      if (scenePractice.selected) {
-        button.disabled = true;
-        if (optionChar === char) button.classList.add('is-correct');
-        else if (optionChar === scenePractice.selected) {
-          button.classList.add('is-wrong');
-        }
-      }
-      button.addEventListener('click', () => {
-        if (scenePractice.selected) return;
-        scenePractice.selected = optionChar;
-        renderScenePractice(state.sceneCharacter);
-      });
-      options.append(button);
-    }
-
-    const prompt = document.createElement('p');
-    prompt.className = 'scene-practice-prompt';
-    prompt.textContent = t('Which character belongs to this scene?');
-    container.append(prompt, clues, options);
-
-    if (scenePractice.selected) {
-      const correct = scenePractice.selected === char;
-      const feedback = document.createElement('div');
-      feedback.className =
-        'scene-practice-feedback ' + (correct ? 'is-correct' : 'is-wrong');
-      const title = document.createElement('b');
-      title.textContent = correct
-        ? t('Correct — {char}', { char })
-        : t('Not quite — it is {char}', { char });
-      const details = getCharDetails(char);
-      const line = document.createElement('span');
-      line.textContent = details.definition
-        ? details.pinyin
-          ? details.pinyin + ' · ' + details.definition
-          : details.definition
-        : '';
-      feedback.append(title);
-      if (line.textContent) feedback.append(line);
-      const retry = document.createElement('button');
-      retry.type = 'button';
-      retry.className = 'scene-practice-retry';
-      retry.textContent = t('Try again');
-      retry.addEventListener('click', () => {
-        scenePractice.selected = null;
-        renderScenePractice(state.sceneCharacter);
-      });
-      feedback.append(retry);
-      container.append(feedback);
-    }
-  }
-
-  function renderScenesPage() {
-    if (!els.scenesPage) return;
-    const index = getDictionaryIndex();
-    if (
-      !state.sceneCharacter ||
-      !index.byChar.has(state.sceneCharacter) ||
-      !isSimplifiedSceneChar(state.sceneCharacter)
-    ) {
-      const first =
-        index.entries.find((entry) => isSimplifiedSceneChar(entry.char)) ||
-        index.entries[0];
-      state.sceneCharacter = first ? first.char : null;
-      scenePractice = { char: null, selected: null, options: [] };
-    }
-    if (
-      els.sceneSearch &&
-      els.sceneSearch.value !== state.sceneSearchQuery
-    ) {
-      els.sceneSearch.value = state.sceneSearchQuery;
-    }
-    updateSceneStats();
-    renderSceneSearchResults();
-    if (!state.sceneCharacter) return;
-    renderSceneBuilder(state.sceneCharacter);
-    renderSceneImages(state.sceneCharacter);
-    renderSceneHomophones(state.sceneCharacter);
-    renderScenePattern();
-    renderScenePractice(state.sceneCharacter);
   }
 
   function historyCount(date) {
@@ -5926,7 +4492,6 @@
       els.adverbsPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
       els.moodPage.classList.add('hidden');
-      els.scenesPage.classList.add('hidden');
       els.dictionaryPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Dictionary');
@@ -5940,7 +4505,6 @@
       els.dictionaryPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
       els.moodPage.classList.add('hidden');
-      els.scenesPage.classList.add('hidden');
       els.adverbsPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Adverbs');
@@ -5954,7 +4518,6 @@
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
       els.moodPage.classList.add('hidden');
-      els.scenesPage.classList.add('hidden');
       els.measurePage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Measure words');
@@ -5968,25 +4531,10 @@
       els.dictionaryPage.classList.add('hidden');
       els.adverbsPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
-      els.scenesPage.classList.add('hidden');
       els.moodPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Mood words');
       renderMoodPage();
-      return;
-    }
-
-    if (state.page === 'scenes') {
-      els.studyPage.classList.add('hidden');
-      els.progressPage.classList.add('hidden');
-      els.dictionaryPage.classList.add('hidden');
-      els.adverbsPage.classList.add('hidden');
-      els.measurePage.classList.add('hidden');
-      els.moodPage.classList.add('hidden');
-      els.scenesPage.classList.remove('hidden');
-      els.actionDock.classList.add('hidden');
-      document.title = t('写字 · Scenes');
-      renderScenesPage();
       return;
     }
 
@@ -5996,7 +4544,6 @@
       els.adverbsPage.classList.add('hidden');
       els.measurePage.classList.add('hidden');
       els.moodPage.classList.add('hidden');
-      els.scenesPage.classList.add('hidden');
       els.progressPage.classList.remove('hidden');
       els.actionDock.classList.add('hidden');
       els.typingPanel.classList.add('hidden');
@@ -6013,7 +4560,6 @@
     els.adverbsPage.classList.add('hidden');
     els.measurePage.classList.add('hidden');
     els.moodPage.classList.add('hidden');
-    els.scenesPage.classList.add('hidden');
     els.studyPage.classList.remove('hidden');
 
     if (!state.currentDeck || !state.cards.length) {
@@ -6421,11 +4967,16 @@
     renderCard();
   }
 
-  function reloadScenesFromSync(detail) {
-    if (!detail || !detail.scenesChanged) return;
-    sceneData = null;
-    scenePractice = { char: null, selected: null, options: [] };
-    if (state.page === 'scenes') renderScenesPage();
+  function reloadExercisesFromSync(detail) {
+    if (!detail) return;
+    if (detail.measureChanged) {
+      loadMeasureStats();
+      if (state.page === 'measure') renderMeasureQuiz();
+    }
+    if (detail.moodChanged) {
+      state.moodState = null;
+      if (state.page === 'mood') renderMoodPage();
+    }
   }
 
   async function repairImportedDeckNames(decks) {
@@ -6774,36 +5325,6 @@
     els.moodPatternsMeta = $('moodPatternsMeta');
     els.moodPatterns = $('moodPatterns');
     els.moodResetBtn = $('moodResetBtn');
-    els.scenesPage = $('scenesPage');
-    els.sceneStats = $('sceneStats');
-    els.sceneSearch = $('sceneSearch');
-    els.sceneSearchClearBtn = $('sceneSearchClearBtn');
-    els.sceneSearchResults = $('sceneSearchResults');
-    els.sceneBuilderMeta = $('sceneBuilderMeta');
-    els.sceneBuilderChar = $('sceneBuilderChar');
-    els.sceneStory = $('sceneStory');
-    els.sceneReadingMeta = $('sceneReadingMeta');
-    els.sceneInitialLabel = $('sceneInitialLabel');
-    els.sceneActorCue = $('sceneActorCue');
-    els.sceneActorImageControl = $('sceneActorImageControl');
-    els.sceneFinalLabel = $('sceneFinalLabel');
-    els.sceneSetCue = $('sceneSetCue');
-    els.sceneSetImageControl = $('sceneSetImageControl');
-    els.sceneToneLabel = $('sceneToneLabel');
-    els.sceneRoomCue = $('sceneRoomCue');
-    els.sceneRoomImageControl = $('sceneRoomImageControl');
-    els.sceneScriptMeta = $('sceneScriptMeta');
-    els.sceneComponentsMeta = $('sceneComponentsMeta');
-    els.sceneComponents = $('sceneComponents');
-    els.sceneImagesMeta = $('sceneImagesMeta');
-    els.sceneImages = $('sceneImages');
-    els.sceneSaveStatus = $('sceneSaveStatus');
-    els.sceneHomophonesMeta = $('sceneHomophonesMeta');
-    els.sceneHomophones = $('sceneHomophones');
-    els.scenePatternMeta = $('scenePatternMeta');
-    els.scenePattern = $('scenePattern');
-    els.scenePracticeMeta = $('scenePracticeMeta');
-    els.scenePractice = $('scenePractice');
     els.progressPage = $('progressPage');
     els.navButtons = Array.from(document.querySelectorAll('.nav-link'));
     els.busy = $('busy');
@@ -6872,7 +5393,6 @@
     els.pad = $('pad');
     els.dropOverlay = $('dropOverlay');
     els.fileInput = $('fileInput');
-    els.sceneImageInput = $('sceneImageInput');
     els.helpDialog = $('helpDialog');
     els.helpCloseBtn = $('helpCloseBtn');
     els.helpDeckList = $('helpDeckList');
@@ -6892,15 +5412,6 @@
       const file = els.fileInput.files && els.fileInput.files[0];
       if (file) importFile(file);
     });
-    if (els.sceneImageInput) {
-      els.sceneImageInput.addEventListener('change', () => {
-        const file =
-          els.sceneImageInput.files && els.sceneImageInput.files[0];
-        if (file) handleSceneImageFile(file);
-        else pendingSceneImageKey = null;
-      });
-    }
-
     els.deckSelect.addEventListener('change', () => {
       loadDeck(els.deckSelect.value);
     });
@@ -7134,54 +5645,6 @@
         }
       }
     });
-    if (els.sceneSearch) {
-      els.sceneSearch.addEventListener('input', () => {
-        updateSceneSearchQuery(els.sceneSearch.value);
-      });
-      els.sceneSearch.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          const first = els.sceneSearchResults
-            ? els.sceneSearchResults.querySelector('.scene-search-result')
-            : null;
-          if (first && first.dataset.hanzi) {
-            selectSceneCharacter(first.dataset.hanzi);
-          }
-        } else if (event.key === 'Escape' && state.sceneSearchQuery) {
-          event.preventDefault();
-          clearSceneSearch();
-        }
-      });
-    }
-    if (els.sceneSearchClearBtn) {
-      els.sceneSearchClearBtn.addEventListener('click', clearSceneSearch);
-    }
-    if (els.sceneStory) {
-      els.sceneStory.addEventListener('input', () => {
-        updateSceneField('script', els.sceneStory.value);
-      });
-    }
-    if (els.sceneActorCue) {
-      els.sceneActorCue.addEventListener('input', () => {
-        if (!state.sceneCharacter) return;
-        const info = sceneReadingInfo(state.sceneCharacter);
-        updateScenePart('actor', info.initialKey, els.sceneActorCue.value);
-      });
-    }
-    if (els.sceneSetCue) {
-      els.sceneSetCue.addEventListener('input', () => {
-        if (!state.sceneCharacter) return;
-        const info = sceneReadingInfo(state.sceneCharacter);
-        updateScenePart('set', info.finalKey, els.sceneSetCue.value);
-      });
-    }
-    if (els.sceneRoomCue) {
-      els.sceneRoomCue.addEventListener('input', () => {
-        if (!state.sceneCharacter) return;
-        const info = sceneReadingInfo(state.sceneCharacter);
-        updateScenePart('room', info.toneKey, els.sceneRoomCue.value);
-      });
-    }
     els.monthPrevBtn.addEventListener('click', () => changeProgressMonth(-1));
     els.monthNextBtn.addEventListener('click', () => changeProgressMonth(1));
 
@@ -7244,7 +5707,7 @@
     });
     window.addEventListener('progresssynced', (event) => {
       reloadCurrentProgressFromSync(event.detail);
-      reloadScenesFromSync(event.detail);
+      reloadExercisesFromSync(event.detail);
     });
 
     // Drag & drop import
@@ -7383,7 +5846,7 @@
     updateLanguageButton();
     loadPrefs();
     loadMoodPrefs();
-    getSceneData();
+    loadMeasureStats();
     initPad();
     bindEvents();
     if (window.ProgressSync) window.ProgressSync.init();

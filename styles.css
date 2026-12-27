@@ -7241,3 +7241,72 @@ kbd {
   justify-content: center;
   margin-top: 8px;
 }
+
+/* ---------- Top-right sentence audio overlays ---------- */
+
+.dictionary-sentence-panel {
+  position: relative;
+  padding-right: 52px;
+}
+
+.dictionary-sentence-panel > .sentence-audio-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.measure-sentence-box {
+  position: relative;
+}
+
+.measure-sentence-box .measure-sentence {
+  padding-left: 54px;
+  padding-right: 54px;
+}
+
+.measure-sentence-audio {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+}
+
+.adverbs-sentence-box {
+  position: relative;
+  margin-top: 16px;
+  padding-right: 42px;
+}
+
+.adverbs-sentence-box .adverbs-sentence-zh {
+  margin-top: 0;
+}
+
+.adverbs-sentence-box > .sentence-audio-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.mood-prompt {
+  position: relative;
+  padding-left: 48px;
+  padding-right: 48px;
+}
+
+.mood-prompt > .sentence-audio-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.mood-utterance-box {
+  position: relative;
+  padding-right: 46px;
+}
+
+.mood-utterance-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+}

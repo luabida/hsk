@@ -3153,12 +3153,15 @@
       'Only the highlighted adverb changes; all other words stay fixed.'
     );
 
-    const audioRow = document.createElement('div');
-    audioRow.className = 'adverbs-sentence-audio';
-    audioRow.append(
-      createSentenceAudioButton(before + variant.adverb.zh + after)
+    const sentenceBox = document.createElement('div');
+    sentenceBox.className = 'adverbs-sentence-box';
+    sentenceBox.append(
+      zh,
+      pinyin,
+      createSentenceAudioButton(before + variant.adverb.zh + after),
+      en
     );
-    container.append(reference, zh, pinyin, audioRow, en, meaning, note);
+    container.append(reference, sentenceBox, meaning, note);
   }
 
   function renderAdverbChoices(builder, variant) {
@@ -4533,14 +4536,12 @@
       const instruction = document.createElement('p');
       instruction.className = 'mood-instruction';
       instruction.textContent = t('Build three versions of the same sentence.');
-      const audioRow = document.createElement('div');
-      audioRow.className = 'mood-sentence-audio';
-      audioRow.append(
+      prompt.append(
         createSentenceAudioButton(frame.baseProposition, {
           onPlay: moodPlayAudio,
         })
       );
-      els.moodCard.append(prompt, audioRow, instruction);
+      els.moodCard.append(prompt, instruction);
 
       ladder.steps.forEach((step, stepIndex) => {
         const row = document.createElement('div');
@@ -4636,18 +4637,16 @@
     const instruction = document.createElement('p');
     instruction.className = 'mood-instruction';
     instruction.textContent = t('Choose the ending that matches the context.');
-    const audioRow = document.createElement('div');
-    audioRow.className = 'mood-sentence-audio';
     const spokenText = state.moodAnswered
       ? api.utteranceFor(
           frame,
           api.getSlot(frame, state.moodSelection) || targetSlot
         )
       : frame.baseProposition;
-    audioRow.append(
+    prompt.append(
       createSentenceAudioButton(spokenText, { onPlay: moodPlayAudio })
     );
-    els.moodCard.append(prompt, pinyin, gloss, audioRow, instruction);
+    els.moodCard.append(prompt, pinyin, gloss, instruction);
 
     const options = moodShuffle(
       frame.slots,

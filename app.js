@@ -1978,8 +1978,9 @@
         rank: hasGraph ? graph.rankOf(char) : null,
         pinyin: String((etym && etym[3]) || firstPinyin || ''),
         definition: String((etym && etym[2]) || firstDefinition || ''),
-        pinyinTokens: Array.from(pinyinTokens),
-        pinyinReadings: Array.from(pinyinReadings),
+        pinyinTokensText:
+          ' ' + Array.from(pinyinTokens).join(' ') + ' ',
+        pinyinReadingsText: Array.from(pinyinReadings).join(' '),
         pinyinNormalized: normalizeDictionaryText(
           Array.from(new Set(pinyinParts)).join(' ')
         ).replace(/\s+/g, ''),
@@ -2002,7 +2003,9 @@
     });
     const homophones = new Map();
     for (const entry of entries) {
-      for (const reading of entry.pinyinReadings) {
+      if (!entry.pinyinReadingsText) continue;
+      for (const reading of entry.pinyinReadingsText.split(' ')) {
+        if (!reading) continue;
         let list = homophones.get(reading);
         if (!list) {
           list = [];
@@ -2076,7 +2079,7 @@
       for (const entry of index.entries) {
         let score = 0;
         if (compact) {
-          if (entry.pinyinTokens.includes(compact)) {
+          if (entry.pinyinTokensText.includes(' ' + compact + ' ')) {
             score = Math.max(score, 850);
           } else if (entry.pinyinNormalized === compact) {
             score = Math.max(score, 800);
@@ -2323,7 +2326,9 @@
     container.replaceChildren();
     const index = getDictionaryIndex();
     const entry = index.byChar.get(char);
-    const readings = entry ? entry.pinyinReadings : [];
+    const readings = entry && entry.pinyinReadingsText
+      ? entry.pinyinReadingsText.split(' ').filter(Boolean)
+      : [];
     if (!readings.length) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
@@ -2373,8 +2378,11 @@
     }
     const fragment = document.createDocumentFragment();
     for (const match of matches) {
+      const matchReadings = match.pinyinReadingsText
+        ? match.pinyinReadingsText.split(' ')
+        : [];
       const sharedReadings = readings.filter((reading) =>
-        match.pinyinReadings.includes(reading)
+        matchReadings.includes(reading)
       );
       fragment.append(
         createDictionaryWordTile(
@@ -4825,10 +4833,8 @@
       const index = getDictionaryIndex();
       const entry = index.byChar.get(char);
       const reading =
-        entry &&
-        Array.isArray(entry.pinyinReadings) &&
-        entry.pinyinReadings.length
-          ? entry.pinyinReadings[0]
+        entry && entry.pinyinReadingsText
+          ? entry.pinyinReadingsText.split(' ')[0]
           : entry && entry.pinyin
             ? String(entry.pinyin).split(';')[0].trim()
             : '';

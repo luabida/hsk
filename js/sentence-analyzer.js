@@ -21,9 +21,9 @@
     r: 'pronoun',
     m: 'numeral',
     mq: 'numeral',
-    qt: 'numeral',
     q: 'classifier',
     qv: 'classifier',
+    qt: 'classifier',
     p: 'preposition',
     c: 'conjunction',
     cc: 'conjunction',
@@ -39,6 +39,8 @@
     k: 'suffix',
     h: 'prefix',
     g: 'morpheme',
+    mg: 'numeral',
+    rg: 'pronoun',
   };
   const PARTICLE_WORDS = new Set([
     '的', '地', '得', '了', '着', '过', '吗', '呢', '吧', '啊', '呀',
@@ -59,13 +61,18 @@
   const TIME_WORDS = new Set([
     '今天', '明天', '昨天', '现在', '刚才', '以前', '以后', '早上',
     '上午', '中午', '下午', '晚上', '今年', '明年', '去年', '周末',
-    '星期', '小时', '分钟', '时候',
+    '星期', '周', '小时', '分钟', '时候', '早', '晚', '夜', '秒',
   ]);
   const DEGREE_WORDS = new Set([
     '很', '非常', '太', '真', '最', '更', '比较', '有点', '好', '十分',
     '特别', '相当',
   ]);
   const FIXED_GLOSSES = {
+    本: {
+      pronoun: 'this / current',
+      classifier: 'classifier for books / volumes',
+      noun: 'root / origin',
+    },
     的: { particle: 'possessive / modifying particle' },
     地: { particle: 'adverbial particle (-ly)' },
     得: { particle: 'complement particle (result / degree)' },
@@ -103,7 +110,6 @@
       classifier: 'pair / matched set',
     },
     个: { classifier: 'general classifier for people and things' },
-    本: { classifier: 'classifier for books / volumes', noun: 'root / origin' },
     张: { classifier: 'classifier for flat things / sheets' },
     件: { classifier: 'classifier for clothes / matters' },
     位: { classifier: 'polite classifier for people' },
@@ -163,6 +169,7 @@
 
   const SUPPLEMENTAL_ENTRIES = {
     每天: ['měi tiān', 't', 'every day'],
+    日出: ['rì chū', 'n', 'sunrise'],
     每年: ['měi nián', 't', 'every year'],
     每月: ['měi yuè', 't', 'every month'],
     每周: ['měi zhōu', 't', 'every week'],
@@ -183,7 +190,7 @@
       const pinyin = String(row[0] || '');
       const codes = String(row[1] || '')
         .split(',')
-        .map((code) => code.trim())
+        .map((code) => code.trim().toLowerCase())
         .filter(Boolean);
       const definition = String(row[2] || '');
       entries.set(word, { word, pinyin, codes, definition });
@@ -277,7 +284,6 @@
     return (
       token.codes.includes('m') ||
       token.codes.includes('mq') ||
-      token.codes.includes('qt') ||
       /^\d+$/.test(token.text)
     );
   }
@@ -367,7 +373,7 @@
         return 'locative';
       }
     }
-    if (TIME_WORDS.has(text) || hasCode(token, ['t', 'tg'])) {
+    if (TIME_WORDS.has(text) || hasCode(token, ['t'])) {
       if (!hasCode(token, ['m']) || TIME_WORDS.has(text)) {
         return 'time word';
       }
@@ -400,9 +406,16 @@
       isDeterminerToken(prev) ||
       (prev && prev.codes.includes('q')) ||
       text === '个';
+    const weakCodes = ['q', 'qv', 'qt', 'g', 'k', 'u', 'y', 'h'];
+    const strongNonClassifier = codes.some((code) => !weakCodes.includes(code));
+    const primaryClassifier =
+      hasCode(token, ['q', 'qv', 'qt']) &&
+      directRole(token) === 'classifier' &&
+      !strongNonClassifier;
     if (
-      hasCode(token, ['q', 'qv']) &&
+      hasCode(token, ['q', 'qv', 'qt']) &&
       (classifierContext ||
+        primaryClassifier ||
         (next && hasNounCode(next) && !hasVerbCode(token) && !hasAdverbCode(token)))
     ) {
       if (!(text === '只' && !classifierContext)) return 'classifier';
@@ -431,10 +444,16 @@
         }
       }
     }
-    if (hasCode(token, ['m', 'mq', 'qt']) || /^\d+$/.test(text)) {
+    if (hasCode(token, ['m', 'mq']) || /^\d+$/.test(text)) {
       return 'numeral';
     }
-    if (hasCode(token, ['q', 'qv']) && !hasVerbCode(token)) {
+    if (
+      hasCode(token, ['q', 'qv', 'qt']) &&
+      directRole(token) === 'classifier' &&
+      !strongNonClassifier &&
+      !hasVerbCode(token) &&
+      !hasNounCode(token)
+    ) {
       return 'classifier';
     }
     if (hasCode(token, ['d'])) {
@@ -508,6 +527,7 @@
   function cleanSense(sense) {
     return String(sense || '')
       .replace(/^\s+|\s+$/g, '')
+      .replace(/^erhua (?:variant|form) of\s+[^;]+;?\s*/i, '')
       .replace(/^\((?:adverb|joining two nouns|classifier used before a noun that has no specific classifier)\)\s*/i, '')
       .replace(/\s*\[[^\]]*\]\s*/g, ' ')
       .replace(/\s+/g, ' ')
@@ -525,6 +545,14 @@
       return token.known ? token.definition || token.text : token.text;
     }
     const usable = (sense) => !/^\(/.test(sense) && !/^to\b/i.test(sense);
+    const ROLE_HINTS = {
+      'time word':
+        /\b(now|today|tomorrow|yesterday|day|days|date|month|year|week|weekend|hour|minute|second|time|morning|afternoon|evening|night|noon|midnight|spring|summer|autumn|fall|winter|festival|holiday|vacation|century|period|era|moment|o'clock|season|past|future|recently|ago|later|early|late|sunday|monday|tuesday|wednesday|thursday|friday|saturday|childhood|puberty|ancient|dawn|dusk|twilight|former|previously|usual|ordinary|peacetime|interim|midterm|instant|flash)\b/i,
+      locative:
+        /\b(above|below|under|over|inside|outside|front|back|behind|left|right|east|west|south|north|middle|center|centre|between|among|beside|around|near|across|opposite|side|top|bottom|end|before|after|within|beyond|along|toward|towards|against|direction|corner|edge|surface|area|part)\b/i,
+      'place word':
+        /\b(home|house|road|street|city|country|abroad|door|doorway|ground|floor|body|side|heart|mind|online|upstairs|downstairs|stage|scene|coast|seaside|shore|beach|district|area|place|frontier|border|sky|space|outdoor|indoor|overseas|underground|basement|air|sea|room|station|market|park|garden|mountain|river|lake|forest|field|village|town|region|zone|environment|world|location|site|spot)\b/i,
+    };
     let selected = null;
     if (role === 'classifier') {
       selected =
@@ -539,9 +567,15 @@
         senses.find((sense) => /^to\b/i.test(sense)) ||
         senses.find((sense) => /\bto\b/i.test(sense) && !/^\(/.test(sense)) ||
         senses[0];
+    } else if (role === 'time word' || role === 'locative' || role === 'place word') {
+      selected =
+        senses.find((sense) => ROLE_HINTS[role].test(sense) && usable(sense)) ||
+        senses.find((sense) => ROLE_HINTS[role].test(sense)) ||
+        senses.find(usable) ||
+        senses[0];
     } else if (role === 'adjective') {
       selected = senses.find(usable) || senses[0];
-    } else if (role === 'noun' || role === 'proper noun' || role === 'place word') {
+    } else if (role === 'noun' || role === 'proper noun') {
       selected = senses.find(usable) || senses[0];
     } else if (role === 'adverb') {
       selected =

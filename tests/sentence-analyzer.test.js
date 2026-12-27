@@ -66,6 +66,19 @@ assert.strictEqual(animals.find((t) => t.text === '猫').role, 'noun');
 assert.strictEqual(animals.find((t) => t.text === '条').role, 'classifier');
 assert.strictEqual(animals.find((t) => t.text === '和').role, 'conjunction');
 
+const sunrise = A.analyze('我们去海边看日出。').tokens;
+assert.deepStrictEqual(sunrise.map((t) => [t.text, t.role]), [
+  ['我们', 'pronoun'],
+  ['去', 'verb'],
+  ['海边', 'place word'],
+  ['看', 'verb'],
+  ['日出', 'noun'],
+]);
+assert.strictEqual(sunrise[4].meaning, 'sunrise');
+
+const play = A.analyze('他看了一出戏。').tokens;
+assert.strictEqual(play.find((t) => t.text === '出').role, 'classifier');
+
 const daily = A.analyze('他每天骑自行车去上班。').tokens;
 assert.strictEqual(daily.find((t) => t.text === '每天').role, 'time word');
 assert.strictEqual(daily.find((t) => t.text === '上班').role, 'verb');

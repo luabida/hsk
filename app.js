@@ -8,6 +8,8 @@
   let dragDepth = 0;
   let voices = [];
   let dictionaryIndex = null;
+  let dictionarySearchCache = new Map();
+  let dictionarySearchTimer = null;
   let learnedCharCache = null;
   let sceneData = null;
   let scenePractice = { char: null, selected: null, options: [] };
@@ -2019,7 +2021,7 @@
     return dictionaryIndex;
   }
 
-  function searchDictionary(query) {
+  function computeDictionarySearch(query) {
     const index = getDictionaryIndex();
     const raw = String(query == null ? '' : query).trim();
     if (!raw) {
@@ -2113,6 +2115,17 @@
     };
   }
 
+  function searchDictionary(query) {
+    const key = String(query == null ? '' : query).trim();
+    if (dictionarySearchCache.has(key)) {
+      return dictionarySearchCache.get(key);
+    }
+    const result = computeDictionarySearch(query);
+    if (dictionarySearchCache.size >= 200) dictionarySearchCache.clear();
+    dictionarySearchCache.set(key, result);
+    return result;
+  }
+
   function renderDictionaryResults(result) {
     const container = els.dictionaryResults;
     if (!container) return;
@@ -2170,6 +2183,7 @@
       return;
     }
 
+    const fragment = document.createDocumentFragment();
     for (const entry of result.entries) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -2200,8 +2214,9 @@
       button.addEventListener('click', () =>
         showDictionaryEntry(entry.char, { scroll: true })
       );
-      container.append(button);
+      fragment.append(button);
     }
+    container.append(fragment);
   }
 
   function updateDictionaryResultSelection() {
@@ -2472,7 +2487,15 @@
     return true;
   }
 
+  function cancelDictionarySearchTimer() {
+    if (dictionarySearchTimer) {
+      clearTimeout(dictionarySearchTimer);
+      dictionarySearchTimer = null;
+    }
+  }
+
   function updateDictionaryQuery(query) {
+    cancelDictionarySearchTimer();
     state.dictionaryQuery = String(query || '');
     if (els.dictionaryClearBtn) {
       els.dictionaryClearBtn.classList.toggle('hidden', !state.dictionaryQuery);
@@ -2480,7 +2503,35 @@
     renderDictionaryResults(searchDictionary(state.dictionaryQuery));
   }
 
+  function scheduleDictionaryQuery(query) {
+    const value = String(query || '');
+    cancelDictionarySearchTimer();
+    if (els.dictionaryClearBtn) {
+      els.dictionaryClearBtn.classList.toggle('hidden', !value);
+    }
+    if (value === state.dictionaryQuery) return;
+    if (!value) {
+      updateDictionaryQuery('');
+      return;
+    }
+    dictionarySearchTimer = setTimeout(() => {
+      dictionarySearchTimer = null;
+      updateDictionaryQuery(value);
+    }, 70);
+  }
+
+  function flushDictionaryQuery(query) {
+    const value = String(query || '');
+    cancelDictionarySearchTimer();
+    if (value !== state.dictionaryQuery) {
+      updateDictionaryQuery(value);
+    } else if (els.dictionaryClearBtn) {
+      els.dictionaryClearBtn.classList.toggle('hidden', !value);
+    }
+  }
+
   function clearDictionarySearch() {
+    cancelDictionarySearchTimer();
     state.dictionaryQuery = '';
     if (els.dictionarySearch) {
       els.dictionarySearch.value = '';
@@ -6862,11 +6913,12 @@
     });
     if (els.dictionarySearch) {
       els.dictionarySearch.addEventListener('input', () => {
-        updateDictionaryQuery(els.dictionarySearch.value);
+        scheduleDictionaryQuery(els.dictionarySearch.value);
       });
       els.dictionarySearch.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
           event.preventDefault();
+          flushDictionaryQuery(els.dictionarySearch.value);
           if (acceptDictionaryComposition()) return;
           const first = els.dictionaryResults
             ? els.dictionaryResults.querySelector('.dictionary-result')

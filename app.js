@@ -2779,6 +2779,9 @@
     if (els.dictionarySentenceTokens) {
       els.dictionarySentenceTokens.replaceChildren();
     }
+    if (els.dictionarySentenceAudioBtn) {
+      els.dictionarySentenceAudioBtn.classList.add('hidden');
+    }
   }
 
   function createSentenceTokenCard(token) {
@@ -2837,6 +2840,9 @@
       return;
     }
     els.dictionarySentencePanel.classList.remove('hidden');
+    if (els.dictionarySentenceAudioBtn) {
+      els.dictionarySentenceAudioBtn.classList.remove('hidden');
+    }
     const fragment = document.createDocumentFragment();
     for (const token of result.tokens) {
       fragment.append(createSentenceTokenCard(token));
@@ -3147,7 +3153,12 @@
       'Only the highlighted adverb changes; all other words stay fixed.'
     );
 
-    container.append(reference, zh, pinyin, en, meaning, note);
+    const audioRow = document.createElement('div');
+    audioRow.className = 'adverbs-sentence-audio';
+    audioRow.append(
+      createSentenceAudioButton(before + variant.adverb.zh + after)
+    );
+    container.append(reference, zh, pinyin, audioRow, en, meaning, note);
   }
 
   function renderAdverbChoices(builder, variant) {
@@ -3611,6 +3622,10 @@
         pinyinEl,
         enEl
       );
+    }
+
+    if (els.measureSentenceAudioBtn) {
+      els.measureSentenceAudioBtn.classList.toggle('hidden', !answered);
     }
 
     if (els.measureOptions) {
@@ -4518,7 +4533,14 @@
       const instruction = document.createElement('p');
       instruction.className = 'mood-instruction';
       instruction.textContent = t('Build three versions of the same sentence.');
-      els.moodCard.append(prompt, instruction);
+      const audioRow = document.createElement('div');
+      audioRow.className = 'mood-sentence-audio';
+      audioRow.append(
+        createSentenceAudioButton(frame.baseProposition, {
+          onPlay: moodPlayAudio,
+        })
+      );
+      els.moodCard.append(prompt, audioRow, instruction);
 
       ladder.steps.forEach((step, stepIndex) => {
         const row = document.createElement('div');
@@ -4614,7 +4636,18 @@
     const instruction = document.createElement('p');
     instruction.className = 'mood-instruction';
     instruction.textContent = t('Choose the ending that matches the context.');
-    els.moodCard.append(prompt, pinyin, gloss, instruction);
+    const audioRow = document.createElement('div');
+    audioRow.className = 'mood-sentence-audio';
+    const spokenText = state.moodAnswered
+      ? api.utteranceFor(
+          frame,
+          api.getSlot(frame, state.moodSelection) || targetSlot
+        )
+      : frame.baseProposition;
+    audioRow.append(
+      createSentenceAudioButton(spokenText, { onPlay: moodPlayAudio })
+    );
+    els.moodCard.append(prompt, pinyin, gloss, audioRow, instruction);
 
     const options = moodShuffle(
       frame.slots,
@@ -4668,14 +4701,13 @@
     els.moodCard.append(list);
   }
 
-  function createWordAudioButton(text, options) {
+  function createAudioButton(text, label, options) {
     const opts = options || {};
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
       'listen-icon word-audio-btn' +
       (opts.className ? ' ' + opts.className : '');
-    const label = t('Play word audio');
     button.title = label;
     button.setAttribute('aria-label', label);
     button.innerHTML =
@@ -4687,6 +4719,18 @@
       else speak(text);
     });
     return button;
+  }
+
+  function createWordAudioButton(text, options) {
+    return createAudioButton(text, t('Play word audio'), options);
+  }
+
+  function createSentenceAudioButton(text, options) {
+    return createAudioButton(
+      text,
+      t('Play sentence audio'),
+      Object.assign({ className: 'sentence-audio-btn' }, options || {})
+    );
   }
 
   function createMoodAudioButton(text) {
@@ -6485,6 +6529,7 @@
     els.dictionarySearch = $('dictionarySearch');
     els.dictionaryClearBtn = $('dictionaryClearBtn');
     els.dictionarySentencePanel = $('dictionarySentencePanel');
+    els.dictionarySentenceAudioBtn = $('dictionarySentenceAudioBtn');
     els.dictionarySentenceTokens = $('dictionarySentenceTokens');
     els.dictionaryResultsTitle = $('dictionaryResultsTitle');
     els.dictionaryResultsMeta = $('dictionaryResultsMeta');
@@ -6518,6 +6563,7 @@
     els.measureStats = $('measureStats');
     els.measureSentence = $('measureSentence');
     els.measureSentencePinyin = $('measureSentencePinyin');
+    els.measureSentenceAudioBtn = $('measureSentenceAudioBtn');
     els.measureNounInfo = $('measureNounInfo');
     els.measureOptions = $('measureOptions');
     els.measureFeedback = $('measureFeedback');
@@ -6790,6 +6836,18 @@
     if (els.measureSkipBtn) {
       els.measureSkipBtn.addEventListener('click', nextMeasureNoun);
     }
+    if (els.measureSentenceAudioBtn) {
+      els.measureSentenceAudioBtn.addEventListener('click', () => {
+        if (!state.measureAnswered) return;
+        const question = getMeasureQuestion();
+        if (!question) return;
+        const sentence = String(question.sentence || '').replace(
+          '{blank}',
+          state.measureChoice || question.formal
+        );
+        speak(sentence);
+      });
+    }
     if (els.moodModeTabs) {
       els.moodModeTabs.addEventListener('click', (event) => {
         const button =
@@ -6896,6 +6954,13 @@
     els.playWordBtn.addEventListener('click', playWord);
     els.playFrontBtn.addEventListener('click', playWord);
     els.playFrontSentenceBtn.addEventListener('click', playSentence);
+    if (els.dictionarySentenceAudioBtn) {
+      els.dictionarySentenceAudioBtn.addEventListener('click', () => {
+        if (state.page === 'dictionary' && state.dictionaryQuery) {
+          speak(state.dictionaryQuery);
+        }
+      });
+    }
     els.playSentenceBtn.addEventListener('click', playSentence);
     els.prevBtn.addEventListener('click', () => navigate(-1));
     els.nextBtn.addEventListener('click', () => navigate(1));

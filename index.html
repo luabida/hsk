@@ -227,6 +227,9 @@
     </section>
 
     <section id="dictionarySentencePanel" class="panel dictionary-sentence-panel hidden" aria-label="Sentence breakdown" data-i18n-aria-label="Sentence breakdown">
+      <button id="dictionarySentenceAudioBtn" class="listen-icon sentence-audio-btn" type="button" title="Play sentence audio" aria-label="Play sentence audio" data-i18n-title="Play sentence audio" data-i18n-aria-label="Play sentence audio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
       <div id="dictionarySentenceTokens" class="sentence-tokens" role="list"></div>
     </section>
 
@@ -356,6 +359,11 @@
         </div>
         <div id="measureSentence" class="measure-sentence" aria-live="polite"></div>
         <div id="measureSentencePinyin" class="measure-sentence-pinyin"></div>
+        <div class="measure-sentence-audio">
+          <button id="measureSentenceAudioBtn" class="listen-icon sentence-audio-btn hidden" type="button" title="Play sentence audio" aria-label="Play sentence audio" data-i18n-title="Play sentence audio" data-i18n-aria-label="Play sentence audio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
         <div id="measureNounInfo" class="measure-noun-info"></div>
         <div id="measureOptions" class="measure-options" role="group" aria-label="Measure word options" data-i18n-aria-label="Measure word options"></div>
         <div id="measureFeedback" class="measure-feedback" aria-live="polite"></div>

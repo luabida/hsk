@@ -7217,3 +7217,27 @@ kbd {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+
+/* ---------- Sentence audio controls ---------- */
+
+.sentence-audio-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.sentence-audio-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dictionary-sentence-panel > .sentence-audio-btn {
+  align-self: flex-end;
+}
+
+.measure-sentence-audio,
+.adverbs-sentence-audio,
+.mood-sentence-audio {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}

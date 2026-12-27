@@ -108,6 +108,41 @@ const oldSummary = LP.summarize(oldState, { now });
 const horse = oldSummary.skillMap.get('measure:马');
 assert.ok(horse.mastery < 50);
 
+// Mastery decays when a skill has not been practised for a long time.
+const freshState = LP.createState();
+for (let i = 0; i < 5; i++) {
+  LP.recordEvent(freshState, {
+    feature: 'measure', skillId: 'measure:书', label: '书', group: 'classifier',
+    correct: true, difficulty: 3, responseMs: 4000,
+  }, now);
+}
+const freshSummary = LP.summarize(freshState, { now });
+const staleSummary = LP.summarize(freshState, { now: now + 30 * day });
+assert.ok(
+  staleSummary.skillMap.get('measure:书').mastery <
+    freshSummary.skillMap.get('measure:书').mastery
+);
+
+const plan = LP.buildDailyPlan(state, {
+  now,
+  dailyPointsGoal: 50,
+  deckTask: { target: 4, progress: 1, label: 'HSK 3' },
+});
+assert.strictEqual(plan.date, '2026-12-26');
+assert.strictEqual(plan.tasks.length, 5);
+assert.ok(plan.pointsToday > 0);
+assert.ok(plan.goalProgress > 0 && plan.goalProgress <= 1);
+const practiceTask = plan.tasks.find((task) => task.feature === 'practice');
+assert.strictEqual(practiceTask.target, 4);
+assert.strictEqual(practiceTask.progress, 1);
+assert.strictEqual(practiceTask.done, false);
+const measureTask = plan.tasks.find((task) => task.feature === 'measure');
+assert.ok(measureTask.target >= 1);
+assert.ok(measureTask.progress >= 0);
+const noDeckPlan = LP.buildDailyPlan(state, { now, dailyPointsGoal: 10 });
+assert.strictEqual(noDeckPlan.tasks.some((task) => task.feature === 'practice'), false);
+assert.strictEqual(noDeckPlan.goalReached, true);
+
 // Normalization dedupes and recomputes points.
 const restored = LP.normalizeState(JSON.parse(JSON.stringify(state)));
 assert.strictEqual(restored.events.length, state.events.length);

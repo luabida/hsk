@@ -164,13 +164,14 @@ The **Progress** page includes a unified **Learning profile** that gathers activ
 The model follows common mastery-learning and spaced-repetition guidance (difficulty weights, recency decay, asymmetric error weighting, and evidence thresholds):
 
 - **Difficulty weights**: 1 → 0.6, 2 → 0.8, 3 → 1.0, 4 → 1.3, 5 → 1.6.
-- **Recency decay**: 30-day half-life; the latest 20 attempts per skill determine weighted accuracy.
+- **Recency and retention decay**: 30-day half-life weights the latest 20 attempts per skill and gradually lowers mastery when a skill is not practised.
 - **Error asymmetry**: correct answers weigh 1.0, mistakes weigh 1.3.
 - **Evidence factor**: confidence grows with attempts (`0.5 + 0.5 × min(1, attempts / 6)`), so one lucky answer is not treated as mastery.
 - **Mastery bands**: Needs work <50%, Developing 50–69%, Proficient 70–84%, Mastered 85%+.
 - **Points**: base points per feature (Practice 8, Measure words 10, Mood words 10, Adverbs 4, Components 4) scaled by difficulty; mistakes still earn a small effort score; fast correct answers get a +2 speed bonus.
 - **Adaptive practice**: Measure-word questions use weighted random selection — weak/recently missed nouns appear more often, while mastered nouns fade back. Mood words use SRS due dates and confusion-pair boosting.
 - The profile shows total points, mastery, accuracy, daily streak, feature mastery bars, strengths, current difficulties with quick practice links, and recent mistakes with chosen → expected detail.
+- **Today's learning path** is the centered daily method: it combines Practice, Measure words, Mood words, Component typing, and Adverb builders into one mixed task list. Weak skills are promoted first, daily points progress is measured against an adjustable goal (`hskwriter:prefs.learningPointsGoal`, default 50), and each task links directly into the relevant exercise. Task progress is derived from the same synced learning-event log, so it works with or without an Anki deck.
 
 ## Progress sync
 

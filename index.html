@@ -464,6 +464,22 @@
   </main>
 
   <main id="progressPage" class="progress-page hidden" aria-label="Progress" data-i18n-aria-label="Progress">
+    <section class="panel learning-path-panel" aria-label="Today's learning path" data-i18n-aria-label="Today's learning path">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Today's learning path">Today's learning path</h2>
+        <span id="learningPathMeta" class="dictionary-results-meta"></span>
+      </div>
+      <p class="learning-profile-hint" data-i18n="One mixed path across every exercise. Weak skills first; mistakes return sooner.">One mixed path across every exercise. Weak skills first; mistakes return sooner.</p>
+      <div class="learning-path-goal-row">
+        <div class="learning-path-bar-wide" aria-hidden="true"><div id="learningPathBar" class="learning-path-bar-fill"></div></div>
+        <label class="learning-goal-input" for="learningGoalInput">
+          <span data-i18n="Daily points goal">Daily points goal</span>
+          <input id="learningGoalInput" type="number" min="10" max="500" step="10" value="50" inputmode="numeric" />
+        </label>
+      </div>
+      <div id="learningPathTasks" class="learning-path-tasks" role="list"></div>
+    </section>
+
     <section class="panel learning-profile-panel" aria-label="Learning profile" data-i18n-aria-label="Learning profile">
       <div class="dictionary-section-head">
         <h2 data-i18n="Learning profile">Learning profile</h2>

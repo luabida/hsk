@@ -81,6 +81,7 @@
     guideVisible: true,
     listenGuideVisible: false,
     wordsPerDay: 10,
+    learningPointsGoal: 50,
   };
 
   const FONT_STACK =
@@ -185,7 +186,10 @@
     if (!event) return null;
     state.learningSummary = null;
     persistLearningState();
-    if (state.page === 'progress') renderLearningProfile();
+    if (state.page === 'progress') {
+      renderLearningPath();
+      renderLearningProfile();
+    }
     return event;
   }
 
@@ -230,6 +234,12 @@
     const n = Math.floor(Number(value));
     if (!Number.isFinite(n) || n < 1) return 10;
     return Math.min(n, 999);
+  }
+
+  function clampLearningPointsGoal(value) {
+    const n = Math.floor(Number(value));
+    if (!Number.isFinite(n) || n < 10) return 50;
+    return Math.min(n, 500);
   }
 
   function dateKey(date) {
@@ -4173,6 +4183,19 @@
     els.moodCard.append(list);
   }
 
+  function createMoodAudioButton(text) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'listen-icon mood-audio-btn';
+    const label = t('Play');
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    button.addEventListener('click', () => moodPlayAudio(text));
+    return button;
+  }
+
   function buildMoodUtteranceBox(frame, slot, label) {
     const api = window.MoodWords;
     const box = document.createElement('div');
@@ -4188,14 +4211,9 @@
     pinyin.textContent = moodPinyin(api.utteranceFor(frame, slot));
     const controls = document.createElement('div');
     controls.className = 'mood-utterance-controls';
-    const play = document.createElement('button');
-    play.type = 'button';
-    play.className = 'btn btn-small mood-audio-btn';
-    play.textContent = t('Play');
-    play.addEventListener('click', () =>
-      moodPlayAudio(api.sentenceFor(frame, slot))
+    controls.append(
+      createMoodAudioButton(api.sentenceFor(frame, slot))
     );
-    controls.append(play);
     box.append(labelEl, zh, pinyin, controls);
     return box;
   }
@@ -4236,14 +4254,9 @@
 
     const controls = document.createElement('div');
     controls.className = 'mood-detail-controls';
-    const play = document.createElement('button');
-    play.type = 'button';
-    play.className = 'btn btn-small mood-audio-btn';
-    play.textContent = t('Play');
-    play.addEventListener('click', () =>
-      moodPlayAudio(api.sentenceFor(frame, slot))
+    controls.append(
+      createMoodAudioButton(api.sentenceFor(frame, slot))
     );
-    controls.append(play);
 
     const meta = document.createElement('div');
     meta.className = 'mood-detail-meta';
@@ -4370,14 +4383,13 @@
         const patternLabel = document.createElement('span');
         patternLabel.className = 'mood-ladder-feedback-pattern';
         patternLabel.textContent = pattern.label;
-        const play = document.createElement('button');
-        play.type = 'button';
-        play.className = 'btn btn-small mood-audio-btn';
-        play.textContent = t('Play');
-        play.addEventListener('click', () =>
-          moodPlayAudio(api.sentenceFor(frame, slot))
+        row.append(
+          label,
+          sentence,
+          pinyin,
+          patternLabel,
+          createMoodAudioButton(api.sentenceFor(frame, slot))
         );
-        row.append(label, sentence, pinyin, patternLabel, play);
         list.append(row);
       });
       els.moodFeedback.append(list);
@@ -4789,6 +4801,138 @@
     }
   }
 
+  function currentDeckLearningTask() {
+    if (!state.currentDeck || !state.cards.length) return null;
+    const today = dateKey();
+    const learnedToday =
+      state.history && Array.isArray(state.history[today])
+        ? state.history[today].length
+        : 0;
+    return {
+      feature: 'practice',
+      target: Math.max(1, prefs.wordsPerDay),
+      progress: learnedToday,
+      label: state.currentDeck.name || '',
+      skillId: 'practice:' + state.currentDeck.id,
+    };
+  }
+
+  const LEARNING_TASK_TITLE_KEYS = {
+    practice: 'Practice deck',
+    measure: 'Measure words',
+    mood: 'Mood words',
+    component: 'Component typing',
+    adverb: 'Adverb builders',
+  };
+
+  function runLearningTask(task) {
+    if (!task) return;
+    if (task.feature === 'measure') {
+      setPage('measure');
+      if (task.focusSkillId && task.focusSkillId.indexOf('measure:') === 0) {
+        startMeasureNoun(task.focusSkillId.slice('measure:'.length));
+      }
+    } else if (task.feature === 'mood') {
+      setPage('mood');
+    } else if (task.feature === 'component') {
+      setPage('dictionary');
+      if (els.dictionarySearch) {
+        try {
+          els.dictionarySearch.focus();
+        } catch (err) {}
+      }
+    } else if (task.feature === 'adverb') {
+      setPage('adverbs');
+    } else {
+      setPage('study');
+    }
+  }
+
+  function renderLearningPath() {
+    if (!els.learningPathTasks) return;
+    const api = window.LearningProfile;
+    if (!api) return;
+    if (!state.learningState) loadLearningState();
+    const plan = api.buildDailyPlan(state.learningState, {
+      now: Date.now(),
+      dailyPointsGoal: clampLearningPointsGoal(prefs.learningPointsGoal),
+      deckTask: currentDeckLearningTask(),
+    });
+    if (els.learningGoalInput) {
+      els.learningGoalInput.value = String(plan.dailyPointsGoal);
+    }
+    if (els.learningPathMeta) {
+      els.learningPathMeta.textContent =
+        t('{points} / {goal} points', {
+          points: numberLabel(plan.pointsToday),
+          goal: numberLabel(plan.dailyPointsGoal),
+        }) +
+        ' · ' +
+        t('{done} of {total} tasks done', {
+          done: plan.tasksDone,
+          total: plan.tasksTotal,
+        });
+    }
+    if (els.learningPathBar) {
+      els.learningPathBar.style.width =
+        Math.round(plan.goalProgress * 100) + '%';
+      els.learningPathBar.classList.toggle('is-complete', plan.goalReached);
+    }
+    els.learningPathTasks.replaceChildren();
+    let order = 0;
+    for (const task of plan.tasks) {
+      order += 1;
+      const row = document.createElement('div');
+      row.className = 'learning-task';
+      if (task.done) row.classList.add('is-done');
+      if (task.hasWeakFocus) row.classList.add('has-focus');
+      row.setAttribute('role', 'listitem');
+      const marker = document.createElement('span');
+      marker.className = 'learning-task-marker';
+      marker.textContent = task.done ? '✓' : String(order);
+      const body = document.createElement('div');
+      body.className = 'learning-task-body';
+      const head = document.createElement('div');
+      head.className = 'learning-task-head';
+      const title = document.createElement('strong');
+      title.textContent = t(
+        LEARNING_TASK_TITLE_KEYS[task.feature] || task.feature
+      );
+      const count = document.createElement('span');
+      count.className = 'learning-task-count';
+      count.textContent = task.progress + ' / ' + task.target;
+      head.append(title, count);
+      const track = document.createElement('div');
+      track.className = 'learning-task-track';
+      const fill = document.createElement('span');
+      fill.className = 'learning-task-fill';
+      fill.style.width =
+        Math.min(100, Math.round((task.progress / task.target) * 100)) + '%';
+      track.append(fill);
+      body.append(head, track);
+      if (task.focusLabel) {
+        const focus = document.createElement('span');
+        focus.className = 'learning-task-focus';
+        focus.textContent = t('Focus: {skill}', { skill: task.focusLabel });
+        body.append(focus);
+      }
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'btn btn-small learning-task-btn';
+      action.textContent = task.done
+        ? t('Done')
+        : task.progress > 0
+          ? t('Continue')
+          : t('Start');
+      action.disabled = task.done;
+      if (!task.done) {
+        action.addEventListener('click', () => runLearningTask(task));
+      }
+      row.append(marker, body, action);
+      els.learningPathTasks.append(row);
+    }
+  }
+
   function renderLearningProfile() {
     const container = els.learningSummaryCards;
     if (!container) return;
@@ -5086,6 +5230,7 @@
       } else {
         document.title = t('写字 · Progress');
       }
+      renderLearningPath();
       renderLearningProfile();
       return;
     }
@@ -5461,6 +5606,7 @@
     prefs.guideVisible = state.guideVisible;
     prefs.listenGuideVisible = state.listenGuideVisible;
     prefs.wordsPerDay = clampWordsPerDay(prefs.wordsPerDay);
+    prefs.learningPointsGoal = clampLearningPointsGoal(prefs.learningPointsGoal);
     if (state.currentDeck) prefs.lastDeckId = state.currentDeck.id;
     storeSet('hskwriter:prefs', prefs);
   }
@@ -5473,6 +5619,9 @@
     state.guideVisible = prefs.guideVisible !== false;
     state.listenGuideVisible = prefs.listenGuideVisible === true;
     if (els.dailyGoalInput) els.dailyGoalInput.value = String(prefs.wordsPerDay);
+    if (els.learningGoalInput) {
+      els.learningGoalInput.value = String(prefs.learningPointsGoal);
+    }
   }
 
   function reloadCurrentProgressFromSync(detail) {
@@ -5525,7 +5674,10 @@
     }
     if (detail.learningChanged) {
       loadLearningState();
-      if (state.page === 'progress') renderLearningProfile();
+      if (state.page === 'progress') {
+        renderLearningPath();
+        renderLearningProfile();
+      }
     }
   }
 
@@ -5877,6 +6029,10 @@
     els.moodResetBtn = $('moodResetBtn');
     els.progressPage = $('progressPage');
     els.progressSummaryPanel = $('progressSummaryPanel');
+    els.learningPathMeta = $('learningPathMeta');
+    els.learningPathBar = $('learningPathBar');
+    els.learningGoalInput = $('learningGoalInput');
+    els.learningPathTasks = $('learningPathTasks');
     els.learningProfileMeta = $('learningProfileMeta');
     els.learningSummaryCards = $('learningSummaryCards');
     els.learningFeatureStats = $('learningFeatureStats');
@@ -6126,6 +6282,16 @@
         saveMoodPrefs();
         resetMoodQuestionState();
         renderMoodPage();
+      });
+    }
+    if (els.learningGoalInput) {
+      els.learningGoalInput.addEventListener('change', () => {
+        prefs.learningPointsGoal = clampLearningPointsGoal(
+          els.learningGoalInput.value
+        );
+        els.learningGoalInput.value = String(prefs.learningPointsGoal);
+        savePrefs();
+        if (state.page === 'progress') renderLearningPath();
       });
     }
     if (els.moodNextBtn) {

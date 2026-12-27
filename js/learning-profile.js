@@ -33,6 +33,15 @@
     component: { correct: 4, wrong: 1 },
   };
   const FEATURE_ORDER = ['practice', 'measure', 'mood', 'adverb', 'component'];
+  const TASK_ORDER = ['measure', 'mood', 'practice', 'component', 'adverb'];
+  const DEFAULT_TASK_TARGETS = {
+    measure: 5,
+    mood: 3,
+    practice: 1,
+    component: 2,
+    adverb: 1,
+  };
+  const DEFAULT_DAILY_POINTS_GOAL = 50;
   const DAY_MS = 86400000;
 
   function clampDifficulty(value) {
@@ -248,8 +257,10 @@
     }
     const weightedAccuracy = denominator > 0 ? numerator / denominator : 0;
     const confidence = Math.min(1, attempts / (MIN_MASTERY_ATTEMPTS + 1));
+    const daysSinceLast = lastAt ? Math.max(0, now - lastAt) / DAY_MS : 0;
+    const retention = Math.pow(0.5, daysSinceLast / RECENCY_HALF_LIFE_DAYS);
     const mastery = Math.round(
-      weightedAccuracy * (0.5 + 0.5 * confidence) * 100
+      weightedAccuracy * (0.5 + 0.5 * confidence) * retention * 100
     );
     return {
       attempts,
@@ -433,6 +444,110 @@
     };
   }
 
+  function buildDailyPlan(stateInput, options) {
+    const settings = options || {};
+    const now = Number.isFinite(Number(settings.now))
+      ? Number(settings.now)
+      : Date.now();
+    const summary = summarize(stateInput, { now });
+    const dateKey = localDateKey(now);
+    const goalRaw = Number(settings.dailyPointsGoal);
+    const dailyPointsGoal = Number.isFinite(goalRaw) && goalRaw >= 10
+      ? Math.min(500, Math.round(goalRaw))
+      : DEFAULT_DAILY_POINTS_GOAL;
+    const pointsToday = summary.dayPoints.get(dateKey) || 0;
+    const todayEvents = summary.events.filter(
+      (event) => localDateKey(event.at) === dateKey
+    );
+    const progressByFeature = {};
+    for (const event of todayEvents) {
+      progressByFeature[event.feature] =
+        (progressByFeature[event.feature] || 0) + 1;
+    }
+
+    function topWeakSkill(feature) {
+      return (
+        summary.skills
+          .filter(
+            (skill) =>
+              skill.feature === feature &&
+              (skill.status === 'needs_work' ||
+                skill.status === 'developing')
+          )
+          .sort(
+            (a, b) =>
+              a.mastery - b.mastery ||
+              b.wrongCount - a.wrongCount ||
+              b.attempts - a.attempts
+          )[0] || null
+      );
+    }
+
+    const tasks = [];
+    for (const feature of ['measure', 'mood', 'component', 'adverb']) {
+      const weak = topWeakSkill(feature);
+      const target = DEFAULT_TASK_TARGETS[feature] || 3;
+      const progress = progressByFeature[feature] || 0;
+      tasks.push({
+        id: 'task:' + feature,
+        feature,
+        target,
+        progress,
+        done: progress >= target,
+        focusLabel: weak ? weak.label : '',
+        focusSkillId: weak ? weak.skillId : '',
+        hasWeakFocus: !!weak,
+        priority: weak ? 0 : 1,
+      });
+    }
+
+    if (settings.deckTask) {
+      const deckTargetRaw = Number(settings.deckTask.target);
+      const deckProgressRaw = Number(settings.deckTask.progress);
+      const target = Number.isFinite(deckTargetRaw) && deckTargetRaw >= 1
+        ? Math.max(1, Math.round(deckTargetRaw))
+        : Math.max(1, progressByFeature.practice || 1);
+      const progress = Number.isFinite(deckProgressRaw) && deckProgressRaw >= 0
+        ? Math.floor(deckProgressRaw)
+        : progressByFeature.practice || 0;
+      const weak = topWeakSkill('practice');
+      tasks.push({
+        id: 'task:practice',
+        feature: 'practice',
+        target,
+        progress,
+        done: progress >= target,
+        focusLabel:
+          settings.deckTask.label || (weak ? weak.label : ''),
+        focusSkillId:
+          settings.deckTask.skillId || (weak ? weak.skillId : ''),
+        hasWeakFocus: !!weak,
+        priority: weak ? 0 : 1,
+      });
+    }
+
+    tasks.sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      return (
+        TASK_ORDER.indexOf(a.feature) - TASK_ORDER.indexOf(b.feature)
+      );
+    });
+
+    const doneTasks = tasks.filter((task) => task.done).length;
+    return {
+      date: dateKey,
+      pointsToday,
+      dailyPointsGoal,
+      goalProgress: Math.min(1, pointsToday / dailyPointsGoal),
+      goalReached: pointsToday >= dailyPointsGoal,
+      tasks,
+      tasksDone: doneTasks,
+      tasksTotal: tasks.length,
+      nextTask: tasks.find((task) => !task.done) || null,
+      summary,
+    };
+  }
+
   function weightForSkill(skill, now) {
     if (!skill) return 1.4;
     const nowMs = Number.isFinite(Number(now)) ? Number(now) : Date.now();
@@ -471,6 +586,7 @@
     normalizeState,
     recordEvent,
     summarize,
+    buildDailyPlan,
     weightForSkill,
     statusForMastery,
     featureOrder,

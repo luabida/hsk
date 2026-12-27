@@ -548,8 +548,6 @@
     '{attempts} attempts': '{attempts} tentativas',
     '{correct}/{total} correct': '{correct}/{total} corretas',
     "Today's learning path": 'Trilha de aprendizado de hoje',
-    'One mixed path across every exercise. Weak skills first; mistakes return sooner.':
-      'Uma trilha mista por todos os exercícios. Habilidades fracas primeiro; os erros retornam mais cedo.',
     'Daily points goal': 'Meta diária de pontos',
     'Practice deck': 'Baralho de prática',
     'Component typing': 'Digitação por componentes',

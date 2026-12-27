@@ -7310,3 +7310,17 @@ kbd {
   right: 8px;
   margin: 0;
 }
+
+/* ---------- Mood feedback sentence box audio ---------- */
+
+.mood-detail {
+  position: relative;
+  padding-right: 46px;
+}
+
+.mood-detail-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+}

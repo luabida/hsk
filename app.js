@@ -1924,7 +1924,7 @@
   }
 
   function practiceTokenContainers() {
-    return [els.frontSentenceTokens, els.sentenceTokens].filter(Boolean);
+    return [els.sentenceTokens].filter(Boolean);
   }
 
   function hidePracticeTokens() {
@@ -1965,10 +1965,8 @@
     hidePracticeTokens();
     if (state.page !== 'study') return;
     const card = currentCard();
-    if (!card || !card.sentence || (state.mode === 'listen' && !state.revealed)) {
-      return;
-    }
-    const target = state.revealed ? els.sentenceTokens : els.frontSentenceTokens;
+    if (!card || !card.sentence || !state.revealed) return;
+    const target = els.sentenceTokens;
     if (!target) return;
     const api = window.SentenceAnalyzer;
     if (!api || typeof api.analyze !== 'function') return;
@@ -6588,7 +6586,6 @@
     els.typeClearBtn = $('typeClearBtn');
     els.originPanel = $('originPanel');
     els.originList = $('originList');
-    els.frontSentenceTokens = $('frontSentenceTokens');
     els.sentenceTokens = $('sentenceTokens');
     els.typePreview = $('typePreview');
     els.pad = $('pad');

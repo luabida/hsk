@@ -561,6 +561,11 @@
     '{done} of {total} tasks done':
       '{done} de {total} tarefas concluídas',
     'Main shift: {shift}.': 'Mudança principal: {shift}.',
+    'Change color': 'Alterar cor',
+    'Choose color': 'Escolher cor',
+    'Custom color': 'Cor personalizada',
+    Color: 'Cor',
+    Reset: 'Redefinir',
     'Sentence breakdown': 'Decomposição da frase',
     'Word classes': 'Classes de palavras',
     Noun: 'Substantivo',

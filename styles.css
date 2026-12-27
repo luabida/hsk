@@ -7063,60 +7063,72 @@ kbd {
 .practice-token-legend .role-proper-noun,
 .practice-token-legend .role-place-word {
   border-color: transparent;
-  background: #2e7d32;
-  color: #ffffff;
+  background: var(--role-color-noun, #2e7d32);
+  color: var(--role-text-noun, #ffffff);
 }
 
 .practice-token-legend .role-verb,
 .practice-token-legend .role-auxiliary {
   border-color: transparent;
-  background: #c62828;
-  color: #ffffff;
+  background: var(--role-color-verb, #c62828);
+  color: var(--role-text-verb, #ffffff);
 }
 
 .practice-token-legend .role-pronoun {
   border-color: transparent;
-  background: #c25e00;
-  color: #ffffff;
+  background: var(--role-color-pronoun, #c25e00);
+  color: var(--role-text-pronoun, #ffffff);
 }
 
 .practice-token-legend .role-adjective {
   border-color: transparent;
-  background: #8a7900;
-  color: #ffffff;
+  background: var(--role-color-adjective, #8a7900);
+  color: var(--role-text-adjective, #ffffff);
 }
 
 .practice-token-legend .role-adverb {
   border-color: transparent;
-  background: #b02a6b;
-  color: #ffffff;
+  background: var(--role-color-adverb, #b02a6b);
+  color: var(--role-text-adverb, #ffffff);
 }
 
 .practice-token-legend .role-classifier {
   border-color: transparent;
-  background: #7a4a24;
-  color: #ffffff;
+  background: var(--role-color-classifier, #7a4a24);
+  color: var(--role-text-classifier, #ffffff);
 }
 
 .practice-token-legend .role-numeral {
   border-color: transparent;
-  background: #4b5563;
-  color: #ffffff;
+  background: var(--role-color-numeral, #4b5563);
+  color: var(--role-text-numeral, #ffffff);
 }
 
 .practice-token-legend .role-particle,
 .practice-token-legend .role-preposition,
 .practice-token-legend .role-conjunction {
   border-color: transparent;
-  background: #7b3fa0;
-  color: #ffffff;
+  background: var(--role-color-function, #7b3fa0);
+  color: var(--role-text-function, #ffffff);
 }
 
 .practice-token-legend .role-time-word,
 .practice-token-legend .role-locative {
   border-color: transparent;
-  background: #1565c0;
-  color: #ffffff;
+  background: var(--role-color-time, #1565c0);
+  color: var(--role-text-time, #ffffff);
+}
+
+.practice-token-legend .role-expression,
+.practice-token-legend .role-interjection,
+.practice-token-legend .role-onomatopoeia,
+.practice-token-legend .role-morpheme,
+.practice-token-legend .role-prefix,
+.practice-token-legend .role-suffix,
+.practice-token-legend .role-unknown {
+  border-color: transparent;
+  background: var(--role-color-other, #64748b);
+  color: var(--role-text-other, #ffffff);
 }
 
 /* ---------- Colored word-class underlines ---------- */
@@ -7127,39 +7139,39 @@ kbd {
 .translation-word.role-noun,
 .translation-word.role-proper-noun,
 .translation-word.role-place-word {
-  text-decoration-color: #2e7d32;
+  text-decoration-color: var(--role-color-noun, #2e7d32);
 }
 
 .sentence-char.role-verb,
 .sentence-char.role-auxiliary,
 .translation-word.role-verb,
 .translation-word.role-auxiliary {
-  text-decoration-color: #c62828;
+  text-decoration-color: var(--role-color-verb, #c62828);
 }
 
 .sentence-char.role-pronoun,
 .translation-word.role-pronoun {
-  text-decoration-color: #c25e00;
+  text-decoration-color: var(--role-color-pronoun, #c25e00);
 }
 
 .sentence-char.role-adjective,
 .translation-word.role-adjective {
-  text-decoration-color: #8a7900;
+  text-decoration-color: var(--role-color-adjective, #8a7900);
 }
 
 .sentence-char.role-adverb,
 .translation-word.role-adverb {
-  text-decoration-color: #b02a6b;
+  text-decoration-color: var(--role-color-adverb, #b02a6b);
 }
 
 .sentence-char.role-classifier,
 .translation-word.role-classifier {
-  text-decoration-color: #7a4a24;
+  text-decoration-color: var(--role-color-classifier, #7a4a24);
 }
 
 .sentence-char.role-numeral,
 .translation-word.role-numeral {
-  text-decoration-color: #4b5563;
+  text-decoration-color: var(--role-color-numeral, #4b5563);
 }
 
 .sentence-char.role-particle,
@@ -7168,14 +7180,31 @@ kbd {
 .translation-word.role-particle,
 .translation-word.role-preposition,
 .translation-word.role-conjunction {
-  text-decoration-color: #7b3fa0;
+  text-decoration-color: var(--role-color-function, #7b3fa0);
 }
 
 .sentence-char.role-time-word,
 .sentence-char.role-locative,
 .translation-word.role-time-word,
 .translation-word.role-locative {
-  text-decoration-color: #1565c0;
+  text-decoration-color: var(--role-color-time, #1565c0);
+}
+
+.sentence-char.role-expression,
+.sentence-char.role-interjection,
+.sentence-char.role-onomatopoeia,
+.sentence-char.role-morpheme,
+.sentence-char.role-prefix,
+.sentence-char.role-suffix,
+.sentence-char.role-unknown,
+.translation-word.role-expression,
+.translation-word.role-interjection,
+.translation-word.role-onomatopoeia,
+.translation-word.role-morpheme,
+.translation-word.role-prefix,
+.translation-word.role-suffix,
+.translation-word.role-unknown {
+  text-decoration-color: var(--role-color-other, #64748b);
 }
 
 .sentence-char {
@@ -7189,6 +7218,101 @@ kbd {
   text-decoration-style: solid;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+/* ---------- Classification color picker ---------- */
+
+.role-color-trigger {
+  cursor: pointer;
+}
+
+button.practice-legend-item {
+  appearance: none;
+  font-family: var(--ui-font);
+  cursor: pointer;
+}
+
+.role-color-menu {
+  position: fixed;
+  z-index: 1200;
+  width: 196px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.role-color-menu-label {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.role-color-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.role-color-swatch {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+
+.role-color-swatch.is-selected {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.role-color-menu-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.role-color-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.role-color-custom input {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.role-color-reset {
+  appearance: none;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-family: var(--ui-font);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* ---------- Sentence audio controls ---------- */

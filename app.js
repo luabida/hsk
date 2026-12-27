@@ -20,6 +20,44 @@
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
   const LEARNING_STORAGE_KEY = 'hskwriter:learning';
+  const ROLE_COLORS_STORAGE_KEY = 'hskwriter:role-colors';
+  const ROLE_COLOR_DEFAULTS = {
+    noun: '#2e7d32',
+    verb: '#c62828',
+    pronoun: '#c25e00',
+    adjective: '#8a7900',
+    adverb: '#b02a6b',
+    classifier: '#7a4a24',
+    numeral: '#4b5563',
+    function: '#7b3fa0',
+    time: '#1565c0',
+    other: '#64748b',
+  };
+  const ROLE_COLOR_GROUPS = {
+    noun: 'noun',
+    'proper noun': 'noun',
+    'place word': 'noun',
+    verb: 'verb',
+    auxiliary: 'verb',
+    pronoun: 'pronoun',
+    adjective: 'adjective',
+    adverb: 'adverb',
+    classifier: 'classifier',
+    numeral: 'numeral',
+    particle: 'function',
+    preposition: 'function',
+    conjunction: 'function',
+    'time word': 'time',
+    locative: 'time',
+  };
+  const ROLE_COLOR_SWATCHES = [
+    '#2e7d32', '#1565c0', '#c62828', '#7b3fa0', '#c25e00',
+    '#8a7900', '#b02a6b', '#7a4a24', '#4b5563', '#00838f',
+    '#ad1457', '#d9480f', '#000000', '#64748b',
+  ];
+  let roleColorPrefs = {};
+  let roleColorMenu = null;
+  let roleColorMenuAnchors = [];
   const MOOD_PREFS_KEY = 'hskwriter:mood-words:prefs';
 
   const state = {
@@ -1747,6 +1785,7 @@
         tag.className =
           'origin-tag role-' + String(role).replace(/\s+/g, '-');
         tag.textContent = sentenceRoleLabel(role);
+        markRoleColorTrigger(tag, role);
         tags.append(tag);
       }
       body.append(tags);
@@ -1919,9 +1958,13 @@
       if (seen.has(role)) continue;
       seen.add(role);
       const slug = String(role).replace(/\s+/g, '-');
-      const item = document.createElement('span');
+      const item = document.createElement('button');
+      item.type = 'button';
       item.className = 'practice-legend-item role-' + slug;
       item.textContent = sentenceRoleLabel(role);
+      item.setAttribute('aria-haspopup', 'dialog');
+      item.setAttribute('aria-expanded', 'false');
+      markRoleColorTrigger(item, role);
       fragment.append(item);
     }
     if (fragment.childElementCount) {
@@ -2613,6 +2656,7 @@
         tag.className =
           'origin-tag role-' + String(role).replace(/\s+/g, '-');
         tag.textContent = sentenceRoleLabel(role);
+        markRoleColorTrigger(tag, role);
         tags.append(tag);
       }
       body.append(tags);
@@ -2764,6 +2808,203 @@
     return t(SENTENCE_ROLE_KEYS[role] || role);
   }
 
+  function roleColorGroup(role) {
+    return ROLE_COLOR_GROUPS[role] || 'other';
+  }
+
+  function roleTextColor(hex) {
+    const value = String(hex || '').replace('#', '');
+    if (!/^[0-9a-f]{6}$/i.test(value)) return '#ffffff';
+    const channel = (offset) => {
+      const c = parseInt(value.slice(offset, offset + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    };
+    const luminance =
+      0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+    return luminance > 0.55 ? '#111111' : '#ffffff';
+  }
+
+  function applyRoleColors() {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const root = document.documentElement.style;
+    for (const [group, fallback] of Object.entries(ROLE_COLOR_DEFAULTS)) {
+      const color = roleColorPrefs[group] || fallback;
+      root.setProperty('--role-color-' + group, color);
+      root.setProperty('--role-text-' + group, roleTextColor(color));
+    }
+  }
+
+  function markRoleColorTrigger(element, role) {
+    element.dataset.colorGroup = roleColorGroup(role);
+    element.dataset.role = role;
+    element.title = t('Change color');
+    if (element.tagName !== 'BUTTON') {
+      element.setAttribute('role', 'button');
+      element.tabIndex = 0;
+    }
+    element.classList.add('role-color-trigger');
+    return element;
+  }
+
+  function closeRoleColorMenu() {
+    if (roleColorMenu) {
+      roleColorMenu.remove();
+      roleColorMenu = null;
+    }
+    for (const anchor of roleColorMenuAnchors) {
+      anchor.setAttribute('aria-expanded', 'false');
+    }
+    roleColorMenuAnchors = [];
+  }
+
+  function saveRoleColor(group, color) {
+    if (color) roleColorPrefs[group] = color;
+    else delete roleColorPrefs[group];
+    storeSet(ROLE_COLORS_STORAGE_KEY, roleColorPrefs);
+    applyRoleColors();
+  }
+
+  function openRoleColorMenu(anchor) {
+    closeRoleColorMenu();
+    const group = anchor.dataset.colorGroup || 'other';
+    const role = anchor.dataset.role || '';
+    const current =
+      roleColorPrefs[group] ||
+      ROLE_COLOR_DEFAULTS[group] ||
+      ROLE_COLOR_DEFAULTS.other;
+    const menu = document.createElement('div');
+    menu.id = 'roleColorMenu';
+    menu.className = 'role-color-menu';
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', t('Choose color'));
+
+    const label = document.createElement('div');
+    label.className = 'role-color-menu-label';
+    label.textContent = sentenceRoleLabel(role) || t('Color');
+
+    const swatches = document.createElement('div');
+    swatches.className = 'role-color-swatches';
+    for (const color of ROLE_COLOR_SWATCHES) {
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'role-color-swatch';
+      if (color.toLowerCase() === String(current).toLowerCase()) {
+        swatch.classList.add('is-selected');
+      }
+      swatch.style.background = color;
+      swatch.setAttribute('aria-label', t('Choose color'));
+      swatch.title = color;
+      swatch.addEventListener('click', () => {
+        saveRoleColor(group, color);
+        closeRoleColorMenu();
+      });
+      swatches.append(swatch);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'role-color-menu-footer';
+    const customWrap = document.createElement('label');
+    customWrap.className = 'role-color-custom';
+    customWrap.textContent = t('Custom color');
+    const custom = document.createElement('input');
+    custom.type = 'color';
+    custom.value = /^#[0-9a-f]{6}$/i.test(current) ? current : '#64748b';
+    custom.addEventListener('input', () => {
+      saveRoleColor(group, custom.value);
+    });
+    custom.addEventListener('change', () => {
+      saveRoleColor(group, custom.value);
+      closeRoleColorMenu();
+    });
+    customWrap.append(custom);
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'role-color-reset';
+    reset.textContent = t('Reset');
+    reset.addEventListener('click', () => {
+      saveRoleColor(group, null);
+      closeRoleColorMenu();
+    });
+    footer.append(customWrap, reset);
+    menu.append(label, swatches, footer);
+
+    document.body.append(menu);
+    const rect = anchor.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    let left = rect.left;
+    let top = rect.bottom + 6;
+    if (left + menuRect.width > window.innerWidth - 8) {
+      left = Math.max(8, window.innerWidth - menuRect.width - 8);
+    }
+    if (top + menuRect.height > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - menuRect.height - 6);
+    }
+    menu.style.left = Math.max(8, left) + 'px';
+    menu.style.top = top + 'px';
+    roleColorMenu = menu;
+    roleColorMenuAnchors = [anchor];
+    anchor.setAttribute('aria-expanded', 'true');
+  }
+
+  function initRoleColors() {
+    try {
+      const saved = storeGet(ROLE_COLORS_STORAGE_KEY, null);
+      roleColorPrefs =
+        saved && typeof saved === 'object' && !Array.isArray(saved)
+          ? { ...saved }
+          : {};
+    } catch (err) {
+      roleColorPrefs = {};
+    }
+    applyRoleColors();
+    document.addEventListener(
+      'click',
+      (event) => {
+        if (
+          event.target &&
+          event.target.closest &&
+          event.target.closest('#roleColorMenu')
+        ) {
+          return;
+        }
+        const trigger =
+          event.target && event.target.closest
+            ? event.target.closest('[data-color-group]')
+            : null;
+        if (trigger) {
+          event.preventDefault();
+          event.stopPropagation();
+          openRoleColorMenu(trigger);
+          return;
+        }
+        closeRoleColorMenu();
+      },
+      true
+    );
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape' && roleColorMenu) {
+          event.preventDefault();
+          closeRoleColorMenu();
+          return;
+        }
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const trigger =
+          event.target && event.target.closest
+            ? event.target.closest('[data-color-group]')
+            : null;
+        if (trigger) {
+          event.preventDefault();
+          event.stopPropagation();
+          openRoleColorMenu(trigger);
+        }
+      },
+      true
+    );
+    window.addEventListener('resize', closeRoleColorMenu);
+  }
+
   function sentenceTokenPinyin(token) {
     const formatted = formatPinyinProse(token.text);
     if (formatted) {
@@ -2804,6 +3045,7 @@
     const role = document.createElement('span');
     role.className = 'sentence-token-role';
     role.textContent = sentenceRoleLabel(token.role);
+    markRoleColorTrigger(role, token.role);
 
     const meaning = document.createElement('p');
     meaning.className = 'sentence-token-meaning';
@@ -7138,6 +7380,7 @@
     loadLearningState();
     initPad();
     bindEvents();
+    initRoleColors();
     if (window.ProgressSync) window.ProgressSync.init();
     setInterval(tick, 500);
 

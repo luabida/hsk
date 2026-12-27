@@ -7190,3 +7190,146 @@ kbd {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+
+/* ---------- Sentence audio controls ---------- */
+
+.dictionary-sentence-panel > .sentence-audio-btn {
+  align-self: flex-end;
+}
+
+.measure-sentence-audio,
+.adverbs-sentence-audio,
+.mood-sentence-audio {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* ---------- Top-right sentence audio overlays ---------- */
+
+.dictionary-sentence-panel {
+  position: relative;
+  padding-right: 52px;
+}
+
+.dictionary-sentence-panel > .sentence-audio-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.measure-sentence-box {
+  position: relative;
+}
+
+.measure-sentence-box .measure-sentence {
+  padding-left: 54px;
+  padding-right: 54px;
+}
+
+.measure-sentence-audio {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+}
+
+.adverbs-sentence-box {
+  position: relative;
+  margin-top: 16px;
+  padding-right: 42px;
+}
+
+.adverbs-sentence-box .adverbs-sentence-zh {
+  margin-top: 0;
+}
+
+.adverbs-sentence-box > .sentence-audio-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.mood-prompt {
+  position: relative;
+  padding-left: 48px;
+  padding-right: 48px;
+}
+
+.mood-prompt > .sentence-audio-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.mood-utterance-box {
+  position: relative;
+  padding-right: 46px;
+}
+
+.mood-utterance-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+}
+
+/* ---------- Mood feedback sentence box audio ---------- */
+
+.mood-detail {
+  position: relative;
+  padding-right: 46px;
+}
+
+.mood-detail-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+}
+
+/* ---------- Word audio buttons and mood option wrappers ---------- */
+
+.word-audio-btn {
+  vertical-align: middle;
+}
+
+.origin-title .word-audio-btn,
+.adverb-entry-head .word-audio-btn,
+.measure-noun-info .word-audio-btn,
+.measure-directory-detail-head .word-audio-btn {
+  align-self: center;
+}
+
+.adverb-entry-head .word-audio-btn {
+  margin-left: auto;
+}
+
+
+
+.mood-option-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.mood-option-wrap .mood-option {
+  width: 100%;
+}
+
+.mood-option-audio {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+}
+
+.mood-ladder-option-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mood-ladder-option-wrap .mood-ladder-option {
+  min-width: 0;
+}

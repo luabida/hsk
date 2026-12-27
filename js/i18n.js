@@ -451,8 +451,12 @@
       'Nenhum substantivo usa este classificador ainda.',
     'Correct! {word} ({pinyin}) is the most formal choice.':
       'Correto! {word} ({pinyin}) é a opção mais formal.',
+    'Correct! {word} ({pinyin}) is the most formal choice — meaning: {meaning}.':
+      'Correto! {word} ({pinyin}) é a opção mais formal — significado: {meaning}.',
     'Correct! {word} ({pinyin}) is accepted, but the most formal choice is {formal} ({formalPinyin}).':
       'Correto! {word} ({pinyin}) é aceito, mas a opção mais formal é {formal} ({formalPinyin}).',
+    'Correct! {word} ({pinyin}) is accepted, but the most formal choice is {formal} ({formalPinyin}) — meaning: {formalMeaning}.':
+      'Correto! {word} ({pinyin}) é aceito, mas a opção mais formal é {formal} ({formalPinyin}) — significado: {formalMeaning}.',
     'Not quite. The most formal choice is {formal} ({formalPinyin}).':
       'Não foi dessa vez. A opção mais formal é {formal} ({formalPinyin}).',
     'Not quite. {chosen} ({chosenPinyin}) does not fit here. The correct choice is {formal} ({formalPinyin}) — meaning: {formalMeaning}.':

@@ -3491,17 +3491,18 @@
           (result.correct ? 'is-correct' : 'is-wrong');
         if (result.correct && result.isFormal) {
           line.textContent = t(
-            'Correct! {word} ({pinyin}) is the most formal choice.',
-            { word: formal.zh, pinyin: formal.pinyin }
+            'Correct! {word} ({pinyin}) is the most formal choice — meaning: {meaning}.',
+            { word: formal.zh, pinyin: formal.pinyin, meaning: formal.en }
           );
         } else if (result.correct) {
           line.textContent = t(
-            'Correct! {word} ({pinyin}) is accepted, but the most formal choice is {formal} ({formalPinyin}).',
+            'Correct! {word} ({pinyin}) is accepted, but the most formal choice is {formal} ({formalPinyin}) — meaning: {formalMeaning}.',
             {
               word: result.chosen.zh,
               pinyin: result.chosen.pinyin,
               formal: formal.zh,
               formalPinyin: formal.pinyin,
+              formalMeaning: formal.en,
             }
           );
         } else {

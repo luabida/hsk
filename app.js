@@ -669,114 +669,94 @@
     const api = window.pinyinPro;
     if (!api || typeof api.pinyin !== 'function') return '';
 
-    let pieces = null;
+    const chars = Array.from(source);
+    let readings = [];
     try {
-      if (typeof api.segment === 'function') {
-        pieces = api.segment(source, { type: 'array' });
-      }
+      readings = api.pinyin(source, {
+        toneType: 'symbol',
+        type: 'array',
+        nonZh: 'all',
+      });
     } catch (err) {
-      pieces = null;
+      readings = [];
     }
-    if (!Array.isArray(pieces) || !pieces.length) {
-      pieces = Array.from(source).map((char) => {
-        if (!HAN_RE.test(char)) return { origin: char, result: char };
-        let reading = '';
+    if (!Array.isArray(readings) || readings.length !== chars.length) {
+      readings = chars.map((char) => {
+        if (!HAN_RE.test(char)) return char;
         try {
-          reading = String(
-            api.pinyin(char, { toneType: 'symbol', type: 'string' }) || ''
+          return String(
+            api.pinyin(char, { toneType: 'symbol', type: 'string' }) || char
           );
         } catch (err) {
-          reading = '';
+          return char;
         }
-        return { origin: char, result: reading };
       });
     }
 
-    const words = [];
-    for (const piece of pieces) {
-      const origin = String(piece && piece.origin != null ? piece.origin : '');
-      let result = String(piece && piece.result != null ? piece.result : '');
-      if (!origin) continue;
-      if (!HAN_RE.test(origin)) {
-        words.push({ text: result || origin, isHan: false });
-        continue;
+    const analyzer = window.SentenceAnalyzer;
+    const tokens =
+      analyzer && typeof analyzer.analyze === 'function'
+        ? analyzer.analyze(source).tokens
+        : [];
+    const charTokenIds = new Array(chars.length).fill(-1);
+    let tokenIndex = 0;
+    let tokenRemaining = 0;
+    let activeTokenId = -1;
+    for (let i = 0; i < chars.length; i++) {
+      if (!HAN_RE.test(chars[i])) continue;
+      if (tokenRemaining === 0 && tokenIndex < tokens.length) {
+        activeTokenId = tokenIndex++;
+        tokenRemaining = Array.from(tokens[activeTokenId].text).length;
       }
-      const originChars = Array.from(origin);
-      let readings = [];
-      if (originChars.length === 1 && result) {
-        readings = [result];
-      } else {
-        try {
-          readings = api.pinyin(origin, {
-            toneType: 'symbol',
-            type: 'array',
-          });
-        } catch (err) {
-          readings = [];
-        }
+      if (tokenRemaining > 0) {
+        charTokenIds[i] = activeTokenId;
+        tokenRemaining--;
       }
-      if (!Array.isArray(readings) || readings.length !== originChars.length) {
-        readings = originChars.map((char, index) => {
-          try {
-            if (originChars.length === 1 && result) return result;
-            return String(
-              api.pinyin(char, { toneType: 'symbol', type: 'string' }) || ''
-            );
-          } catch (err) {
-            return '';
-          }
-        });
-      }
-      readings = readings.map((reading, index) => {
-        const syllable = String(reading || '');
-        if (!syllable || pinyinHasToneMark(syllable)) return syllable;
-        const base = pinyinToneBase(syllable);
-        if (!base || PINYIN_NEUTRAL_BASES.has(base)) return syllable;
-        let single = '';
-        try {
-          single = String(
-            api.pinyin(originChars[index], {
-              toneType: 'symbol',
-              type: 'string',
-            }) || ''
-          );
-        } catch (err) {
-          single = '';
-        }
-        if (
-          single &&
-          pinyinToneBase(single) === base &&
-          pinyinHasToneMark(single)
-        ) {
-          return single;
-        }
-        return syllable;
-      });
-      const pinyinWord = readings.join('');
-      if (!pinyinWord) {
-        words.push({ text: result || origin, isHan: true });
-        continue;
-      }
-      if (origin === '了' && words.length && words[words.length - 1].isHan) {
-        words[words.length - 1].text += pinyinWord;
-        continue;
-      }
-      words.push({ text: pinyinWord, isHan: true });
     }
+
+    const items = [];
+    let word = null;
+    const flushWord = () => {
+      if (word) {
+        items.push({ text: word.text, isHan: true });
+        word = null;
+      }
+    };
+    for (let i = 0; i < chars.length; i++) {
+      const char = chars[i];
+      if (!HAN_RE.test(char)) {
+        flushWord();
+        items.push({ text: char, isHan: false });
+        continue;
+      }
+      const reading = String(readings[i] || char);
+      const id = charTokenIds[i];
+      if (!word || word.id !== id) {
+        flushWord();
+        word = { id, text: '' };
+      }
+      word.text += reading;
+    }
+    flushWord();
 
     let output = '';
-    for (const word of words) {
-      if (!word.isHan) {
-        output += word.text;
+    for (const item of items) {
+      if (!item.isHan) {
+        output += item.text;
       } else {
-        if (output && !/\s[\(\u3000（【「『《]$/.test(output.slice(-1))) {
+        if (
+          output &&
+          !/\s/.test(output.slice(-1)) &&
+          !/[（【「『《]/.test(output.slice(-1))
+        ) {
           output += ' ';
         }
-        output += word.text;
+        output += item.text;
       }
     }
     output = output
       .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
+      .replace(/\s+/g, ' ')
       .trim()
       .replace(/^([^A-Za-zÀ-ÿ]*)([a-zà-ÿ])/, (match, prefix, letter) =>
         prefix + letter.toUpperCase()

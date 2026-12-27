@@ -4854,20 +4854,14 @@
     const frame = currentMoodFrame();
     if (!frame) return;
 
-    const headline = document.createElement('p');
-    headline.className = 'mood-feedback-headline';
-
     if (state.moodMode === 'contrast') {
       const contrast = state.moodContrast || getMoodContrast(frame);
       if (!contrast) return;
-      const correct = state.moodSelection === contrast.correctShift;
-      headline.classList.add(correct ? 'is-correct' : 'is-wrong');
-      headline.textContent = t(
-        correct
-          ? 'Correct! The main shift is: {shift}.'
-          : 'Not quite. The main shift is: {shift}.',
-        { shift: t(MOOD_SHIFT_KEYS[contrast.correctShift]) }
-      );
+      const headline = document.createElement('p');
+      headline.className = 'mood-compare';
+      headline.textContent = t('Main shift: {shift}.', {
+        shift: t(MOOD_SHIFT_KEYS[contrast.correctShift]),
+      });
       els.moodFeedback.append(headline);
       const targetSlot = api.getSlot(frame, frame.targetSlotId);
       const baseSlot = api.getSlot(frame, contrast.contrastSlotId);
@@ -4908,13 +4902,6 @@
     if (state.moodMode === 'ladder') {
       const ladder = state.moodLadder || getMoodLadder(frame);
       if (!ladder || !ladder.checked) return;
-      headline.classList.add(ladder.allCorrect ? 'is-correct' : 'is-wrong');
-      headline.textContent = t(
-        ladder.allCorrect
-          ? 'All three match!'
-          : 'Not quite. Check the highlighted endings.'
-      );
-      els.moodFeedback.append(headline);
       const list = document.createElement('div');
       list.className = 'mood-ladder-feedback';
       ladder.steps.forEach((step, index) => {
@@ -4954,9 +4941,6 @@
     const selectedSlot = api.getSlot(frame, state.moodSelection);
     const correct = state.moodSelection === frame.targetSlotId;
     const targetPattern = api.getPattern(targetSlot.patternId);
-    headline.classList.add(correct ? 'is-correct' : 'is-wrong');
-    headline.textContent = correct ? t('Correct!') : t('Not quite.');
-    els.moodFeedback.append(headline);
     if (!correct && selectedSlot) {
       const selectedPattern = api.getPattern(selectedSlot.patternId);
       const compare = document.createElement('p');

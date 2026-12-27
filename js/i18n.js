@@ -563,6 +563,7 @@
     '{points} / {goal} points': '{points} / {goal} pontos',
     '{done} of {total} tasks done':
       '{done} de {total} tarefas concluídas',
+    'Main shift: {shift}.': 'Mudança principal: {shift}.',
     'Sentence breakdown': 'Decomposição da frase',
     'Word classes': 'Classes de palavras',
     Noun: 'Substantivo',

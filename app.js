@@ -3639,7 +3639,6 @@
         button.className = 'measure-option';
         button.dataset.classifier = option.zh;
         button.title = option.en;
-        if (option.top) button.classList.add('is-top');
         const zhEl = document.createElement('span');
         zhEl.className = 'measure-option-zh';
         zhEl.textContent = option.zh;
@@ -3838,12 +3837,6 @@
       enEl.className = 'measure-detail-en';
       enEl.textContent = selected.en;
       head.append(zhEl, pinyinEl, enEl, createWordAudioButton(selected.zh));
-      if (selected.top) {
-        const badge = document.createElement('span');
-        badge.className = 'measure-top-badge';
-        badge.textContent = t('Top 10');
-        head.append(badge);
-      }
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'measure-detail-close';
@@ -3904,7 +3897,6 @@
         button.type = 'button';
         button.className = 'measure-directory-item';
         button.dataset.classifier = classifier.zh;
-        if (classifier.top) button.classList.add('is-top');
         if (
           state.measureSelectedClassifier &&
           classifier.zh === state.measureSelectedClassifier
@@ -3921,12 +3913,6 @@
         enEl.className = 'measure-item-en';
         enEl.textContent = classifier.en;
         button.append(zhEl, pinyinEl, enEl);
-        if (classifier.top) {
-          const badge = document.createElement('span');
-          badge.className = 'measure-top-badge';
-          badge.textContent = t('Top 10');
-          button.append(badge);
-        }
         button.addEventListener('click', () => {
           state.measureSelectedClassifier =
             state.measureSelectedClassifier === classifier.zh

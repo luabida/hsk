@@ -5150,11 +5150,6 @@ kbd {
   background: var(--surface-2);
 }
 
-.measure-directory-item.is-top {
-  border-color: rgba(169, 52, 42, 0.24);
-  background: linear-gradient(180deg, #fffdfb, var(--surface-2));
-}
-
 .measure-directory-item.is-selected {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -5190,28 +5185,6 @@ kbd {
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.measure-top-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fffafa;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.5;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.measure-directory-item .measure-top-badge {
-  position: absolute;
-  top: 6px;
-  right: 6px;
 }
 
 .measure-directory-detail {
@@ -7323,4 +7296,63 @@ kbd {
   top: 8px;
   right: 8px;
   margin: 0;
+}
+
+/* ---------- Word audio buttons and mood option wrappers ---------- */
+
+.word-audio-btn {
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+}
+
+.word-audio-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.origin-title .word-audio-btn,
+.adverb-entry-head .word-audio-btn,
+.measure-noun-info .word-audio-btn,
+.measure-directory-detail-head .word-audio-btn {
+  align-self: center;
+}
+
+.adverb-entry-head .word-audio-btn {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+}
+
+.mood-option-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.mood-option-wrap .mood-option {
+  width: 100%;
+}
+
+.mood-option-audio,
+.mood-ladder-option-audio {
+  width: 26px;
+  height: 26px;
+}
+
+.mood-option-audio {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+}
+
+.mood-ladder-option-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mood-ladder-option-wrap .mood-ladder-option {
+  min-width: 0;
 }

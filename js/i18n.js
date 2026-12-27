@@ -419,8 +419,6 @@
     'Search nouns': 'Pesquisar substantivos',
     'Noun list': 'Lista de substantivos',
     'All measure words': 'Todos os classificadores',
-    'The ten most used measure words are always listed first.':
-      'Os dez classificadores mais usados aparecem sempre primeiro.',
     'Search measure words by Hanzi, pinyin, or English':
       'Pesquise classificadores por hanzi, pinyin ou inglês',
     'Search measure words': 'Pesquisar classificadores',
@@ -443,7 +441,6 @@
     '{shown} of {total} nouns': '{shown} de {total} substantivos',
     '{shown} of {total} measure words':
       '{shown} de {total} classificadores',
-    'Top 10': 'Top 10',
     'Examples': 'Exemplos',
     'Click a measure word to see nouns that use it.':
       'Clique em um classificador para ver substantivos que o usam.',

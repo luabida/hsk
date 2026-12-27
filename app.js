@@ -3564,6 +3564,15 @@
     renderMeasureQuiz();
   }
 
+  function measureDisplayedAnswer(question) {
+    if (!question || !state.measureAnswered) return '';
+    const api = window.MeasureWords;
+    const choice = String(state.measureChoice || '');
+    const result = api ? api.checkAnswer(question, choice) : null;
+    if (result && result.correct) return choice;
+    return question.formal;
+  }
+
   function renderMeasureQuiz() {
     if (!els.measureSentence) return;
     const api = window.MeasureWords;
@@ -3589,11 +3598,12 @@
     const before = parts[0] || '';
     const after = parts.slice(1).join('');
     els.measureSentence.append(document.createTextNode(before));
+    const shownAnswer = answered ? measureDisplayedAnswer(question) : '';
     const blank = document.createElement('span');
     blank.className = 'measure-blank';
     if (answered) {
-      blank.textContent = chosenZh;
-      blank.classList.add(result.correct ? 'is-correct' : 'is-wrong');
+      blank.textContent = shownAnswer;
+      blank.classList.add('is-correct');
     } else {
       blank.textContent = '＿＿';
       blank.classList.add('is-empty');
@@ -3603,7 +3613,7 @@
     if (els.measureSentencePinyin) {
       els.measureSentencePinyin.textContent = answered
         ? measureSentencePinyin(
-            String(question.sentence || '').replace('{blank}', chosenZh)
+            String(question.sentence || '').replace('{blank}', shownAnswer)
           )
         : '';
     }
@@ -6812,7 +6822,7 @@
         if (!question) return;
         const sentence = String(question.sentence || '').replace(
           '{blank}',
-          state.measureChoice || question.formal
+          measureDisplayedAnswer(question)
         );
         speak(sentence);
       });

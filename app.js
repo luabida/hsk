@@ -1734,6 +1734,7 @@
         definition.textContent = details.definition;
         title.append(definition);
       }
+      title.append(createWordAudioButton(char));
       body.append(title);
     }
 
@@ -2601,7 +2602,7 @@
     const definition = document.createElement('span');
     definition.className = 'origin-definition';
     definition.textContent = entry.definition || t('No definition');
-    title.append(pinyin, definition);
+    title.append(pinyin, definition, createWordAudioButton(word));
     body.append(title);
 
     if (entry.roles && entry.roles.length) {
@@ -3133,7 +3134,12 @@
     adverb.textContent = variant.adverb.zh + ' · ' + variant.adverb.pinyin;
     const gloss = document.createElement('span');
     gloss.textContent = variant.adverb.meaning;
-    meaning.append(meaningLabel, adverb, gloss);
+    meaning.append(
+      meaningLabel,
+      adverb,
+      createWordAudioButton(variant.adverb.zh),
+      gloss
+    );
 
     const note = document.createElement('p');
     note.className = 'adverbs-note';
@@ -3329,7 +3335,7 @@
       glyph.textContent = entry.zh;
       const pinyin = document.createElement('i');
       pinyin.textContent = entry.pinyin || '—';
-      head.append(glyph, pinyin);
+      head.append(glyph, pinyin, createWordAudioButton(entry.zh));
 
       const meaning = document.createElement('div');
       meaning.className = 'adverb-entry-meaning';
@@ -3599,7 +3605,12 @@
       const enEl = document.createElement('span');
       enEl.className = 'measure-noun-en';
       enEl.textContent = question.noun.en;
-      els.measureNounInfo.append(zhEl, pinyinEl, enEl);
+      els.measureNounInfo.append(
+        zhEl,
+        createWordAudioButton(question.noun.zh),
+        pinyinEl,
+        enEl
+      );
     }
 
     if (els.measureOptions) {
@@ -3808,7 +3819,7 @@
       const enEl = document.createElement('span');
       enEl.className = 'measure-detail-en';
       enEl.textContent = selected.en;
-      head.append(zhEl, pinyinEl, enEl);
+      head.append(zhEl, pinyinEl, enEl, createWordAudioButton(selected.zh));
       if (selected.top) {
         const badge = document.createElement('span');
         badge.className = 'measure-top-badge';
@@ -4521,6 +4532,8 @@
         for (const slotId of ladder.optionIds) {
           const slot = api.getSlot(frame, slotId);
           if (!slot) continue;
+          const wrap = document.createElement('div');
+          wrap.className = 'mood-ladder-option-wrap';
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'mood-ladder-option';
@@ -4542,7 +4555,14 @@
               moodLadderSelect(stepIndex, slotId)
             );
           }
-          optionsWrap.append(button);
+          wrap.append(
+            button,
+            createWordAudioButton(slot.particle, {
+              onPlay: moodPlayAudio,
+              className: 'mood-ladder-option-audio',
+            })
+          );
+          optionsWrap.append(wrap);
         }
         row.append(label, optionsWrap);
         els.moodCard.append(row);
@@ -4603,6 +4623,8 @@
     const list = document.createElement('div');
     list.className = 'mood-options';
     options.forEach((slot, index) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'mood-option-wrap';
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'mood-option';
@@ -4634,9 +4656,37 @@
       } else {
         button.addEventListener('click', () => moodAnswerCloze(slot.id));
       }
-      list.append(button);
+      wrap.append(
+        button,
+        createWordAudioButton(slot.particle, {
+          onPlay: moodPlayAudio,
+          className: 'mood-option-audio',
+        })
+      );
+      list.append(wrap);
     });
     els.moodCard.append(list);
+  }
+
+  function createWordAudioButton(text, options) {
+    const opts = options || {};
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className =
+      'listen-icon word-audio-btn' +
+      (opts.className ? ' ' + opts.className : '');
+    const label = t('Play word audio');
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5H4z" fill="currentColor"/><path d="M14.8 8.4a5 5 0 0 1 0 7.2M17.3 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (opts.onPlay) opts.onPlay(text);
+      else speak(text);
+    });
+    return button;
   }
 
   function createMoodAudioButton(text) {
@@ -4722,7 +4772,11 @@
     const dimChip = document.createElement('span');
     dimChip.className = 'mood-chip is-dim';
     dimChip.textContent = t(MOOD_DIMENSION_KEYS[pattern.dimension]);
-    meta.append(patternChip, dimChip);
+    meta.append(
+      patternChip,
+      createWordAudioButton(slot.particle, { onPlay: moodPlayAudio }),
+      dimChip
+    );
     if (slot.registerWarning) {
       const warn = document.createElement('span');
       warn.className = 'mood-chip is-warning';

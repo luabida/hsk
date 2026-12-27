@@ -7217,3 +7217,62 @@ kbd {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+
+/* ---------- Word audio buttons ---------- */
+
+.word-audio-btn {
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+}
+
+.word-audio-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.origin-title .word-audio-btn,
+.adverb-entry-head .word-audio-btn,
+.measure-noun-info .word-audio-btn,
+.measure-directory-detail-head .word-audio-btn {
+  align-self: center;
+}
+
+.adverb-entry-head .word-audio-btn {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+}
+
+.mood-option-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.mood-option-wrap .mood-option {
+  width: 100%;
+}
+
+.mood-option-audio,
+.mood-ladder-option-audio {
+  width: 26px;
+  height: 26px;
+}
+
+.mood-option-audio {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+}
+
+.mood-ladder-option-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mood-ladder-option-wrap .mood-ladder-option {
+  min-width: 0;
+}

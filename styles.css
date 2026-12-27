@@ -6982,3 +6982,58 @@ kbd {
 .dictionary-word-entry .origin-chips {
   margin-top: 6px;
 }
+
+/* ---------- Component pinyin in breakdown ---------- */
+
+.dtree-box {
+  height: auto;
+  min-height: 36px;
+  padding: 3px 8px;
+  gap: 4px;
+}
+
+.dtree-box-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.dtree-box-pinyin {
+  color: var(--accent-dark);
+  font-family: var(--ui-font);
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.decomp-tile {
+  min-height: 52px;
+}
+
+.decomp-tile-pinyin {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--accent-dark);
+  font-family: var(--ui-font);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .dtree-box {
+    min-height: 48px;
+  }
+
+  .dtree-box-pinyin {
+    font-size: 10.5px;
+  }
+
+  .decomp-tile-pinyin {
+    font-size: 11px;
+  }
+}

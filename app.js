@@ -1399,10 +1399,20 @@
       if (!isRoot) box.type = 'button';
       box.className =
         'dtree-box ' + (isRoot ? 'dtree-box-root' : 'dtree-box-link');
+      const text = document.createElement('span');
+      text.className = 'dtree-box-text';
       const glyph = document.createElement('span');
       glyph.className = 'dtree-box-char';
       glyph.textContent = char;
-      box.append(glyph);
+      text.append(glyph);
+      const nodePinyin = getCharDetails(char).pinyin;
+      if (nodePinyin) {
+        const py = document.createElement('span');
+        py.className = 'dtree-box-pinyin';
+        py.textContent = String(nodePinyin).split(/[;,]/)[0].trim();
+        text.append(py);
+      }
+      box.append(text);
       linkIdeogram(box, char);
       if (!isRoot && context.selectedChar === char) {
         box.classList.add('is-active');
@@ -1483,13 +1493,20 @@
     const glyph = document.createElement('span');
     glyph.className = 'decomp-tile-char';
     glyph.textContent = row.char;
+    const pinyinText = String(row.pinyin || '').split(/[;,]/)[0].trim();
+    if (pinyinText) {
+      const pinyin = document.createElement('span');
+      pinyin.className = 'decomp-tile-pinyin';
+      pinyin.textContent = pinyinText;
+      button.append(pinyin);
+    }
     const meaningText = compactComponentMeaning(row.definition) || t('N/A');
     const meaning = document.createElement('span');
     meaning.className =
       'decomp-tile-meaning' +
       (meaningText === t('N/A') ? ' decomp-tile-meaning-na' : '');
     meaning.textContent = meaningText;
-    button.append(glyph, meaning);
+    button.append(meaning);
     linkIdeogram(button, row.char);
     if (context.selectedChar === row.char) button.classList.add('is-active');
     button.title =

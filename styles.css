@@ -7049,3 +7049,117 @@ kbd {
 .sentence-block .practice-tokens {
   max-width: none;
 }
+
+/* ---------- Practice token colors and legend ---------- */
+
+.practice-token-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.practice-legend-item,
+.practice-tokens .practice-token {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.practice-legend-item {
+  padding: 2px 8px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.practice-tokens .practice-token {
+  min-width: 40px;
+  max-width: 160px;
+  padding: 7px 10px;
+  align-items: center;
+  text-align: center;
+}
+
+.practice-tokens .practice-token .sentence-token-text {
+  font-size: 19px;
+}
+
+.practice-token-legend .role-noun,
+.practice-tokens .practice-token.role-noun,
+.practice-token-legend .role-proper-noun,
+.practice-tokens .practice-token.role-proper-noun,
+.practice-token-legend .role-place-word,
+.practice-tokens .practice-token.role-place-word {
+  border-color: rgba(42, 99, 86, 0.3);
+  background: var(--jade-soft);
+  color: var(--jade);
+}
+
+.practice-token-legend .role-verb,
+.practice-tokens .practice-token.role-verb,
+.practice-token-legend .role-auxiliary,
+.practice-tokens .practice-token.role-auxiliary {
+  border-color: rgba(169, 52, 42, 0.28);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.practice-token-legend .role-pronoun,
+.practice-tokens .practice-token.role-pronoun {
+  border-color: rgba(60, 90, 128, 0.25);
+  background: #e8eef7;
+  color: #3c5a80;
+}
+
+.practice-token-legend .role-adjective,
+.practice-tokens .practice-token.role-adjective {
+  border-color: rgba(128, 91, 20, 0.25);
+  background: #f8efd9;
+  color: #805b14;
+}
+
+.practice-token-legend .role-adverb,
+.practice-tokens .practice-token.role-adverb {
+  border-color: rgba(95, 70, 120, 0.25);
+  background: #efe8f5;
+  color: #5f4678;
+}
+
+.practice-token-legend .role-classifier,
+.practice-tokens .practice-token.role-classifier {
+  border-color: rgba(42, 99, 86, 0.35);
+  background: #e7f0ed;
+  color: #2a6356;
+}
+
+.practice-token-legend .role-numeral,
+.practice-tokens .practice-token.role-numeral {
+  border-color: rgba(85, 92, 85, 0.22);
+  background: #eeeeee;
+  color: #555c55;
+}
+
+.practice-token-legend .role-particle,
+.practice-tokens .practice-token.role-particle,
+.practice-token-legend .role-preposition,
+.practice-tokens .practice-token.role-preposition,
+.practice-token-legend .role-conjunction,
+.practice-tokens .practice-token.role-conjunction {
+  border-color: rgba(107, 98, 85, 0.22);
+  background: #f4f1eb;
+  color: #6b6255;
+}
+
+.practice-token-legend .role-time-word,
+.practice-tokens .practice-token.role-time-word,
+.practice-token-legend .role-locative,
+.practice-tokens .practice-token.role-locative {
+  border-color: rgba(59, 97, 114, 0.22);
+  background: #eaf2f6;
+  color: #3b6172;
+}

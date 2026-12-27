@@ -1932,31 +1932,48 @@
       container.classList.add('hidden');
       container.replaceChildren();
     }
+    if (els.practiceTokenLegend) {
+      els.practiceTokenLegend.classList.add('hidden');
+      els.practiceTokenLegend.replaceChildren();
+    }
   }
 
   function createPracticeTokenCard(token) {
     const card = document.createElement('div');
     const slug = String(token.role || 'unknown').replace(/\s+/g, '-');
-    card.className = 'sentence-token role-' + slug;
+    card.className = 'sentence-token practice-token role-' + slug;
     if (!token.known) card.classList.add('is-unknown');
     card.setAttribute('role', 'listitem');
-    const head = document.createElement('div');
-    head.className = 'sentence-token-head';
+    card.setAttribute('aria-label', token.text + ' · ' + sentenceRoleLabel(token.role));
     const text = document.createElement('span');
     text.className = 'sentence-token-text';
     text.textContent = token.text;
-    const pinyin = document.createElement('span');
-    pinyin.className = 'sentence-token-pinyin';
-    pinyin.textContent = sentenceTokenPinyin(token);
-    head.append(text, pinyin);
-    const role = document.createElement('span');
-    role.className = 'sentence-token-role';
-    role.textContent = sentenceRoleLabel(token.role);
-    card.append(head, role);
+    card.append(text);
     card.title = [token.text, sentenceRoleLabel(token.role)]
       .filter(Boolean)
       .join(' · ');
     return card;
+  }
+
+  function renderPracticeTokenLegend(tokens) {
+    if (!els.practiceTokenLegend) return;
+    els.practiceTokenLegend.replaceChildren();
+    const seen = new Set();
+    const fragment = document.createDocumentFragment();
+    for (const token of tokens) {
+      const role = token.role || 'unknown';
+      if (seen.has(role)) continue;
+      seen.add(role);
+      const slug = String(role).replace(/\s+/g, '-');
+      const item = document.createElement('span');
+      item.className = 'practice-legend-item role-' + slug;
+      item.textContent = sentenceRoleLabel(role);
+      fragment.append(item);
+    }
+    if (els.practiceTokenLegend.childElementCount || fragment.childElementCount) {
+      els.practiceTokenLegend.append(fragment);
+      els.practiceTokenLegend.classList.remove('hidden');
+    }
   }
 
   function renderPracticeTokens() {
@@ -1976,6 +1993,7 @@
     for (const token of result.tokens) {
       fragment.append(createPracticeTokenCard(token));
     }
+    renderPracticeTokenLegend(result.tokens);
     target.replaceChildren(fragment);
     target.classList.remove('hidden');
   }
@@ -6587,6 +6605,7 @@
     els.originPanel = $('originPanel');
     els.originList = $('originList');
     els.sentenceTokens = $('sentenceTokens');
+    els.practiceTokenLegend = $('practiceTokenLegend');
     els.typePreview = $('typePreview');
     els.pad = $('pad');
     els.dropOverlay = $('dropOverlay');

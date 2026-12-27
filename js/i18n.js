@@ -564,6 +564,7 @@
     '{done} of {total} tasks done':
       '{done} de {total} tarefas concluídas',
     'Sentence breakdown': 'Decomposição da frase',
+    'Word classes': 'Classes de palavras',
     Noun: 'Substantivo',
     'Proper noun': 'Nome próprio',
     'Place word': 'Palavra de lugar',

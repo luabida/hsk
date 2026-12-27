@@ -226,6 +226,15 @@
       <p id="dictionaryHint" class="dictionary-hint" data-i18n="Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.">Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.</p>
     </section>
 
+    <section id="dictionarySentencePanel" class="panel dictionary-sentence-panel hidden" aria-label="Sentence breakdown" data-i18n-aria-label="Sentence breakdown">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Sentence breakdown">Sentence breakdown</h2>
+        <span id="dictionarySentenceMeta" class="dictionary-results-meta"></span>
+      </div>
+      <p class="dictionary-hint" data-i18n="Each word is shown with its role and meaning in this sentence.">Each word is shown with its role and meaning in this sentence.</p>
+      <div id="dictionarySentenceTokens" class="sentence-tokens" role="list"></div>
+    </section>
+
     <div class="dictionary-layout">
       <section class="panel dictionary-results-panel" aria-label="Dictionary results" data-i18n-aria-label="Dictionary results">
         <div class="dictionary-section-head">
@@ -788,6 +797,8 @@
   <script src="data/hanzi-decomposition.js"></script>
   <script src="js/hanzi-decomposition.js"></script>
   <script src="js/component-input.js"></script>
+  <script src="data/word-lexicon.js"></script>
+  <script src="js/sentence-analyzer.js"></script>
   <script src="js/learning-profile.js"></script>
   <script src="data/adverb-registry.js"></script>
   <script src="data/adverbs.js"></script>

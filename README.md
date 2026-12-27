@@ -47,7 +47,7 @@ PORT=8080 HOST=0.0.0.0 npm run dev
 npm test
 ```
 
-This runs the component-graph, decomposition, component-input, learning-profile, adverb-builder, measure-word, mood-word, and sync checks with Node's built-in test assertions.
+This runs the component-graph, decomposition, component-input, sentence-analyzer, learning-profile, adverb-builder, measure-word, mood-word, and sync checks with Node's built-in test assertions.
 
 ## Character component graph
 
@@ -69,6 +69,12 @@ HanziGraph.topComponents(5);                   // most common components and cou
 ```
 
 `combine()` returns all matching ideograms when a component hash collides, and accepts arrays or strings of components. `charactersWithComponent()` and `componentCount()` use transitive components by default; pass `{ recursive: false }` for immediate components only.
+
+## Sentence breakdown
+
+When a Chinese sentence (two or more Hanzi) is typed into the Dictionary search, a **Sentence breakdown** panel appears below the search box. It segments the sentence into words using the bundled HSK 3.0 lexicon (`data/word-lexicon.js`, levels 1–7) with longest-match tokenization, instead of breaking it into isolated characters. Each word card shows the word, pinyin, a contextual part-of-speech label (pronoun, verb, noun, adjective, adverb, classifier, numeral, particle, preposition, conjunction, time word, locative, etc.), and a concise meaning chosen for that role in the sentence (for example `喜欢` → verb “to like”, not its character pieces; `本` → classifier after a numeral; `在` → preposition/verb/adverb by context).
+
+`js/sentence-analyzer.js` exposes `window.SentenceAnalyzer.analyze(text)` returning `{ sentence, tokens }`. The lexicon is converted from the NihaoLearn HSK 3.0 dataset (word list MIT; CC-CEDICT definitions CC BY-SA 4.0); see `data/word-lexicon-LICENSE.txt`.
 
 ## Component typing input
 

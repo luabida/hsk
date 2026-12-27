@@ -6743,3 +6743,135 @@ kbd {
     min-height: 36px;
   }
 }
+
+/* ---------- Dictionary sentence breakdown ---------- */
+
+.dictionary-sentence-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sentence-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sentence-token {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 72px;
+  max-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.sentence-token.is-unknown {
+  border-style: dashed;
+  background: var(--surface-2);
+}
+
+.sentence-token-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.sentence-token-text {
+  color: var(--ink);
+  font-family: var(--hanzi-font);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sentence-token-pinyin {
+  color: var(--accent-dark);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.sentence-token-role {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.sentence-token-meaning {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.sentence-token.role-noun .sentence-token-role,
+.sentence-token.role-proper-noun .sentence-token-role,
+.sentence-token.role-place-word .sentence-token-role {
+  background: var(--jade-soft);
+  color: var(--jade);
+}
+
+.sentence-token.role-verb .sentence-token-role,
+.sentence-token.role-auxiliary .sentence-token-role {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.sentence-token.role-pronoun .sentence-token-role {
+  background: #e8eef7;
+  color: #3c5a80;
+}
+
+.sentence-token.role-adjective .sentence-token-role {
+  background: #f8efd9;
+  color: #805b14;
+}
+
+.sentence-token.role-adverb .sentence-token-role {
+  background: #efe8f5;
+  color: #5f4678;
+}
+
+.sentence-token.role-classifier .sentence-token-role {
+  background: #e7f0ed;
+  color: #2a6356;
+  box-shadow: inset 0 0 0 1px rgba(42, 99, 86, 0.18);
+}
+
+.sentence-token.role-numeral .sentence-token-role {
+  background: #eeeeee;
+  color: #555c55;
+}
+
+.sentence-token.role-particle .sentence-token-role,
+.sentence-token.role-preposition .sentence-token-role,
+.sentence-token.role-conjunction .sentence-token-role {
+  background: #f4f1eb;
+  color: #6b6255;
+}
+
+.sentence-token.role-time-word .sentence-token-role,
+.sentence-token.role-locative .sentence-token-role {
+  background: #eaf2f6;
+  color: #3b6172;
+}
+
+@media (max-width: 640px) {
+  .sentence-token {
+    min-width: 62px;
+    max-width: 180px;
+    padding: 7px 8px;
+  }
+}

@@ -2399,6 +2399,116 @@
     }
   }
 
+  const SENTENCE_ROLE_KEYS = {
+    noun: 'Noun',
+    'proper noun': 'Proper noun',
+    'place word': 'Place word',
+    verb: 'Verb',
+    auxiliary: 'Auxiliary verb',
+    pronoun: 'Pronoun',
+    adjective: 'Adjective',
+    adverb: 'Adverb',
+    classifier: 'Classifier',
+    numeral: 'Numeral',
+    preposition: 'Preposition',
+    conjunction: 'Conjunction',
+    particle: 'Particle',
+    'time word': 'Time word',
+    locative: 'Locative',
+    expression: 'Expression',
+    interjection: 'Interjection',
+    onomatopoeia: 'Onomatopoeia',
+    morpheme: 'Morpheme',
+    prefix: 'Prefix',
+    suffix: 'Suffix',
+    unknown: 'Unknown',
+  };
+
+  function sentenceRoleLabel(role) {
+    return t(SENTENCE_ROLE_KEYS[role] || role);
+  }
+
+  function sentenceTokenPinyin(token) {
+    const formatted = formatPinyinProse(token.text);
+    if (formatted) {
+      return formatted.charAt(0).toLowerCase() + formatted.slice(1);
+    }
+    return token.pinyin || '';
+  }
+
+  function hideDictionarySentence() {
+    if (els.dictionarySentencePanel) {
+      els.dictionarySentencePanel.classList.add('hidden');
+    }
+    if (els.dictionarySentenceTokens) {
+      els.dictionarySentenceTokens.replaceChildren();
+    }
+  }
+
+  function renderDictionarySentence(query) {
+    if (!els.dictionarySentencePanel || !els.dictionarySentenceTokens) return;
+    const raw = String(query || '').trim();
+    const hanziCount = (raw.match(/\p{Script=Han}/gu) || []).length;
+    if (hanziCount < 2) {
+      hideDictionarySentence();
+      return;
+    }
+    const lookup = searchDictionary(raw);
+    if (lookup.composition) {
+      hideDictionarySentence();
+      return;
+    }
+    const api = window.SentenceAnalyzer;
+    if (!api) {
+      hideDictionarySentence();
+      return;
+    }
+    const result = api.analyze(raw);
+    if (!result.tokens.length) {
+      hideDictionarySentence();
+      return;
+    }
+    els.dictionarySentencePanel.classList.remove('hidden');
+    if (els.dictionarySentenceMeta) {
+      els.dictionarySentenceMeta.textContent = t('{count} words', {
+        count: result.tokens.length,
+      });
+    }
+    const fragment = document.createDocumentFragment();
+    for (const token of result.tokens) {
+      const card = document.createElement('div');
+      const slug = String(token.role || 'unknown').replace(/\s+/g, '-');
+      card.className = 'sentence-token role-' + slug;
+      if (!token.known) card.classList.add('is-unknown');
+      card.setAttribute('role', 'listitem');
+
+      const head = document.createElement('div');
+      head.className = 'sentence-token-head';
+      const text = document.createElement('span');
+      text.className = 'sentence-token-text';
+      text.textContent = token.text;
+      const pinyin = document.createElement('span');
+      pinyin.className = 'sentence-token-pinyin';
+      pinyin.textContent = sentenceTokenPinyin(token);
+      head.append(text, pinyin);
+
+      const role = document.createElement('span');
+      role.className = 'sentence-token-role';
+      role.textContent = sentenceRoleLabel(token.role);
+
+      const meaning = document.createElement('p');
+      meaning.className = 'sentence-token-meaning';
+      meaning.textContent = token.meaning || '';
+
+      card.append(head, role, meaning);
+      card.title = [token.text, sentenceRoleLabel(token.role), token.meaning]
+        .filter(Boolean)
+        .join(' · ');
+      fragment.append(card);
+    }
+    els.dictionarySentenceTokens.replaceChildren(fragment);
+  }
+
   function acceptDictionaryComposition() {
     if (!els.dictionarySearch) return false;
     const query = state.dictionaryQuery;
@@ -2419,6 +2529,7 @@
     els.dictionarySearch.value = guess;
     if (els.dictionaryClearBtn) els.dictionaryClearBtn.classList.remove('hidden');
     renderDictionaryResults(searchDictionary(guess));
+    renderDictionarySentence(guess);
     showDictionaryEntry(guess, { scroll: true });
     return true;
   }
@@ -2437,6 +2548,7 @@
       els.dictionaryClearBtn.classList.toggle('hidden', !state.dictionaryQuery);
     }
     renderDictionaryResults(searchDictionary(state.dictionaryQuery));
+    renderDictionarySentence(state.dictionaryQuery);
   }
 
   function scheduleDictionaryQuery(query) {
@@ -2475,6 +2587,7 @@
     }
     if (els.dictionaryClearBtn) els.dictionaryClearBtn.classList.add('hidden');
     renderDictionaryResults(searchDictionary(''));
+    hideDictionarySentence();
   }
 
   function renderDictionaryPage() {
@@ -2494,6 +2607,7 @@
       !!state.dictionarySelected
     );
     renderDictionaryResults(searchDictionary(state.dictionaryQuery));
+    renderDictionarySentence(state.dictionaryQuery);
     renderDictionaryDetail();
     renderDictionaryWords();
     renderDictionaryHomophones();
@@ -5966,6 +6080,9 @@
     els.dictionarySearch = $('dictionarySearch');
     els.dictionaryClearBtn = $('dictionaryClearBtn');
     els.dictionaryHint = $('dictionaryHint');
+    els.dictionarySentencePanel = $('dictionarySentencePanel');
+    els.dictionarySentenceMeta = $('dictionarySentenceMeta');
+    els.dictionarySentenceTokens = $('dictionarySentenceTokens');
     els.dictionaryResultsTitle = $('dictionaryResultsTitle');
     els.dictionaryResultsMeta = $('dictionaryResultsMeta');
     els.dictionaryResults = $('dictionaryResults');

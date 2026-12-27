@@ -153,26 +153,80 @@ for (const frame of ladderFrames) {
   assert.ok(ids.has('P01_question_flip') || ids.has('P11_completive_check'));
 }
 
-// Daily session: deterministic, max 6 frames, at most 1 new pattern per day.
+// Daily session: deterministic, varied, no back-to-back repeats.
+function assertVariedSession(session) {
+  assert.ok(session.frameIds.length <= 6);
+  assert.strictEqual(new Set(session.frameIds).size, session.frameIds.length);
+  const targets = session.frameIds.map((id) => {
+    const frame = M.getFrame(id);
+    assert.ok(frame);
+    return frame.targetPatternId;
+  });
+  const counts = new Map();
+  for (let i = 0; i < targets.length; i++) {
+    if (i > 0) {
+      assert.notStrictEqual(
+        targets[i],
+        targets[i - 1],
+        'session should interleave target patterns: ' + targets.join(', ')
+      );
+    }
+    counts.set(targets[i], (counts.get(targets[i]) || 0) + 1);
+  }
+  for (const [patternId, count] of counts) {
+    assert.ok(
+      count <= 2,
+      patternId + ' repeated too often in session: ' + count
+    );
+  }
+}
+
 const state = M.createState();
 const day1 = '2026-12-26';
 const now1 = '2026-12-26T12:00:00.000Z';
 const sessionA = M.getDailySession(state, day1, now1);
 const sessionB = M.getDailySession(state, day1, now1);
 assert.deepStrictEqual(sessionA, sessionB);
-assert.ok(sessionA.frameIds.length <= 6);
+assertVariedSession(sessionA);
+assert.deepStrictEqual(sessionA.newPatternIds, [
+  'P01_question_flip',
+  'P02_soft_suggestion_guess',
+  'P03_open_thread',
+]);
 assert.strictEqual(sessionA.newPatternId, 'P01_question_flip');
-for (const id of sessionA.frameIds) assert.ok(M.getFrame(id));
 assert.strictEqual(M.markSessionIntroduced(state, sessionA, now1), true);
 assert.strictEqual(M.markSessionIntroduced(state, sessionA, now1), false);
+assert.strictEqual(state.patterns.P01_question_flip.introduced, true);
+assert.strictEqual(state.patterns.P02_soft_suggestion_guess.introduced, true);
+assert.strictEqual(state.patterns.P03_open_thread.introduced, true);
 const sameDay = M.getDailySession(state, day1, now1);
+assert.deepStrictEqual(sameDay.newPatternIds, []);
 assert.strictEqual(sameDay.newPatternId, null, 'no second new pattern same day');
-for (const id of sameDay.frameIds) {
-  assert.strictEqual(M.getFrame(id).targetPatternId, 'P01_question_flip');
-}
+assertVariedSession(sameDay);
+const day1Targets = new Set(
+  sameDay.frameIds.map((id) => M.getFrame(id).targetPatternId)
+);
+assert.ok(day1Targets.size >= 2);
 const day2 = M.getDailySession(state, '2026-12-27', '2026-12-27T12:00:00.000Z');
-assert.strictEqual(day2.newPatternId, 'P02_soft_suggestion_guess');
-assert.ok(day2.frameIds.length <= 6);
+assert.deepStrictEqual(day2.newPatternIds, ['P04_status_switch']);
+assert.strictEqual(day2.newPatternId, 'P04_status_switch');
+assertVariedSession(day2);
+
+// Sessions remain varied while new patterns unlock and after all are active.
+let cursor = new Date('2026-12-27T12:00:00.000Z');
+for (let step = 0; step < 20; step++) {
+  const dateKey = cursor.toISOString().slice(0, 10);
+  const now = dateKey + 'T12:00:00.000Z';
+  const session = M.getDailySession(state, dateKey, now);
+  assertVariedSession(session);
+  M.markSessionIntroduced(state, session, now);
+  cursor.setUTCDate(cursor.getUTCDate() + 1);
+}
+const finalPatterns = M.computeStats(state, cursor.toISOString()).patterns;
+assert.strictEqual(
+  finalPatterns.filter((p) => p.introduced).length,
+  M.patternCount
+);
 
 // Record a correct attempt: reps/interval update, no confusion.
 const tea = M.getFrame('mp-p01-tea');

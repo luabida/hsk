@@ -353,14 +353,21 @@
       typeof raw.daily.date === 'string' &&
       Array.isArray(raw.daily.frameIds)
     ) {
+      const newPatternIds = Array.isArray(raw.daily.newPatternIds)
+        ? raw.daily.newPatternIds
+            .map((id) => String(id))
+            .filter((id) => built.patternMap.has(id))
+        : raw.daily.newPatternId && built.patternMap.has(String(raw.daily.newPatternId))
+          ? [String(raw.daily.newPatternId)]
+          : [];
       state.daily = {
+        version: typeof raw.daily.version === 'number' ? raw.daily.version : 1,
         date: raw.daily.date,
         frameIds: raw.daily.frameIds
           .map((id) => String(id))
           .filter((id) => built.frameMap.has(id)),
-        newPatternId: raw.daily.newPatternId
-          ? String(raw.daily.newPatternId)
-          : null,
+        newPatternIds,
+        newPatternId: newPatternIds[0] || null,
       };
     }
     return state;
@@ -379,111 +386,181 @@
     const now = nowIso ? new Date(nowIso) : new Date();
     const nowMs = now.getTime();
     const date = String(dateKey || localDateKeyFromDate(now));
-    const introducedToday = data.patterns.some(
-      (p) => state.patterns[p.id] && state.patterns[p.id].introducedOn === date
-    );
-    const newPattern = introducedToday
-      ? null
-      : data.patterns.find((p) => !state.patterns[p.id].introduced) || null;
-    const newPatternId = newPattern ? newPattern.id : null;
+    const SESSION_SIZE = 6;
+    const MAX_FRAMES_PER_PATTERN = 2;
 
     const isActive = (patternId) =>
       !!(state.patterns[patternId] && state.patterns[patternId].introduced);
+    const dueMsFor = (patternId) => {
+      const ps = state.patterns[patternId];
+      const value = ps ? new Date(ps.nextDueIso).getTime() : NaN;
+      return Number.isFinite(value) ? value : Infinity;
+    };
+    const introducedToday = data.patterns.some(
+      (p) => state.patterns[p.id] && state.patterns[p.id].introducedOn === date
+    );
 
-    const dueFrames = [];
-    for (const pattern of data.patterns) {
-      if (!isActive(pattern.id)) continue;
-      const ps = state.patterns[pattern.id];
-      const dueMs = new Date(ps.nextDueIso).getTime();
-      if (Number.isFinite(dueMs) && dueMs <= nowMs) {
-        for (const frame of data.targetsByPattern.get(pattern.id) || []) {
-          dueFrames.push({ frame, dueMs });
-        }
-      }
+    let newPatternIds = [];
+    if (!introducedToday) {
+      const activeCount = data.patterns.filter((p) => isActive(p.id)).length;
+      const quota = activeCount === 0 ? 3 : activeCount < 3 ? 3 - activeCount : 1;
+      newPatternIds = data.patterns
+        .filter((p) => !isActive(p.id))
+        .slice(0, quota)
+        .map((p) => p.id);
     }
-    dueFrames.sort((a, b) => {
-      const delta = a.dueMs - b.dueMs;
-      if (delta !== 0) return delta;
-      return (
-        hashString(date + a.frame.id) - hashString(date + b.frame.id)
-      );
-    });
 
-    const boostedFrames = [];
+    const boostedWeights = new Map();
     for (const pattern of data.patterns) {
       if (!isActive(pattern.id)) continue;
       const ps = state.patterns[pattern.id];
       for (const [otherId, count] of Object.entries(ps.confusedWith || {})) {
         if (!count || !isActive(otherId)) continue;
-        const pairFrames = data.frames.filter((frame) => {
-          const ids = new Set(frame.slots.map((s) => s.patternId));
-          return ids.has(pattern.id) && ids.has(otherId);
-        });
-        for (const frame of pairFrames) {
-          if (isActive(frame.targetPatternId)) {
-            boostedFrames.push({ frame, weight: count });
-          }
+        for (const frame of data.frames) {
+          if (frame.targetPatternId !== pattern.id) continue;
+          const ids = new Set(frame.slots.map((slot) => slot.patternId));
+          if (!ids.has(otherId)) continue;
+          boostedWeights.set(
+            frame.id,
+            (boostedWeights.get(frame.id) || 0) + count
+          );
         }
       }
     }
-    boostedFrames.sort((a, b) => {
-      const delta = b.weight - a.weight;
-      if (delta !== 0) return delta;
-      return hashString(date + a.frame.id) - hashString(date + b.frame.id);
-    });
+
+    const playPatternIds = new Set([
+      ...data.patterns.filter((p) => isActive(p.id)).map((p) => p.id),
+      ...newPatternIds,
+    ]);
+    const queues = new Map();
+    for (const patternId of playPatternIds) {
+      const frames = (data.targetsByPattern.get(patternId) || []).slice();
+      frames.sort((a, b) => {
+        const boostDiff =
+          (boostedWeights.get(b.id) || 0) - (boostedWeights.get(a.id) || 0);
+        if (boostDiff !== 0) return boostDiff;
+        return (
+          hashString(date + ':' + a.id) - hashString(date + ':' + b.id)
+        );
+      });
+      queues.set(patternId, frames);
+    }
+
+    const activePatternIds = data.patterns
+      .filter((p) => isActive(p.id))
+      .map((p) => p.id);
+    const duePatternIds = activePatternIds
+      .filter((id) => dueMsFor(id) <= nowMs)
+      .sort((a, b) => {
+        const delta = dueMsFor(a) - dueMsFor(b);
+        if (delta !== 0) return delta;
+        return hashString(date + ':' + a) - hashString(date + ':' + b);
+      });
+    const otherPatternIds = activePatternIds
+      .filter((id) => !duePatternIds.includes(id))
+      .sort(
+        (a, b) =>
+          hashString(date + ':' + a) - hashString(date + ':' + b)
+      );
+    const orderedPatternIds = Array.from(
+      new Set([...newPatternIds, ...duePatternIds, ...otherPatternIds])
+    );
 
     const selected = [];
     const seen = new Set();
-    const add = (frame) => {
-      if (!frame || seen.has(frame.id) || selected.length >= 6) return false;
+    const counts = new Map();
+    const addFrame = (frame) => {
+      if (!frame || seen.has(frame.id) || selected.length >= SESSION_SIZE) {
+        return false;
+      }
+      const current = counts.get(frame.targetPatternId) || 0;
+      if (current >= MAX_FRAMES_PER_PATTERN) return false;
       seen.add(frame.id);
+      counts.set(frame.targetPatternId, current + 1);
       selected.push(frame);
       return true;
     };
 
-    let boostedAdded = 0;
-    for (const row of boostedFrames) {
-      if (boostedAdded >= 2) break;
-      if (add(row.frame)) boostedAdded += 1;
-    }
-
-    let dueAdded = 0;
-    for (const row of dueFrames) {
-      if (dueAdded >= 4) break;
-      if (add(row.frame)) dueAdded += 1;
-    }
-
-    if (newPattern) {
-      const list = data.targetsByPattern.get(newPattern.id) || [];
-      if (list.length) {
-        const index = hashString(date + newPattern.id) % list.length;
-        add(list[index]);
+    const nextIndex = new Map();
+    let progress = true;
+    while (selected.length < SESSION_SIZE && progress) {
+      progress = false;
+      for (const patternId of orderedPatternIds) {
+        if (selected.length >= SESSION_SIZE) break;
+        if ((counts.get(patternId) || 0) >= MAX_FRAMES_PER_PATTERN) continue;
+        const queue = queues.get(patternId) || [];
+        let startIndex = nextIndex.get(patternId) || 0;
+        let frame = null;
+        for (let i = startIndex; i < queue.length; i++) {
+          if (!seen.has(queue[i].id)) {
+            frame = queue[i];
+            nextIndex.set(patternId, i + 1);
+            break;
+          }
+        }
+        if (frame && addFrame(frame)) progress = true;
       }
     }
 
-    const fillPool = data.frames
-      .filter((frame) => isActive(frame.targetPatternId) || (newPattern && frame.targetPatternId === newPattern.id))
-      .sort((a, b) => hashString(date + a.id) - hashString(date + b.id));
-    for (const frame of fillPool) {
-      if (selected.length >= 6) break;
-      add(frame);
+    // Interleave target patterns so the same mood does not appear back-to-back.
+    const remaining = selected.slice();
+    const ordered = [];
+    let previousPattern = null;
+    while (remaining.length) {
+      const countsLeft = new Map();
+      for (const frame of remaining) {
+        countsLeft.set(
+          frame.targetPatternId,
+          (countsLeft.get(frame.targetPatternId) || 0) + 1
+        );
+      }
+      let candidates = remaining.filter(
+        (frame) => frame.targetPatternId !== previousPattern
+      );
+      if (!candidates.length) candidates = remaining;
+      candidates.sort((a, b) => {
+        const countDiff =
+          (countsLeft.get(b.targetPatternId) || 0) -
+          (countsLeft.get(a.targetPatternId) || 0);
+        if (countDiff !== 0) return countDiff;
+        return (
+          hashString(date + ':order:' + a.id) -
+          hashString(date + ':order:' + b.id)
+        );
+      });
+      const pick = candidates[0];
+      const index = remaining.indexOf(pick);
+      remaining.splice(index, 1);
+      ordered.push(pick);
+      previousPattern = pick.targetPatternId;
     }
 
     return {
+      version: 2,
       date,
-      frameIds: selected.map((frame) => frame.id),
-      newPatternId,
+      frameIds: ordered.map((frame) => frame.id),
+      newPatternIds,
+      newPatternId: newPatternIds[0] || null,
     };
   }
 
   function markSessionIntroduced(state, session, nowIso) {
-    if (!session || !session.newPatternId) return false;
-    const ps = state.patterns[session.newPatternId];
-    if (!ps || ps.introduced) return false;
-    ps.introduced = true;
-    ps.introducedOn = session.date;
-    ps.nextDueIso = nowIso || new Date().toISOString();
-    return true;
+    if (!session) return false;
+    const ids = Array.isArray(session.newPatternIds)
+      ? session.newPatternIds.slice()
+      : session.newPatternId
+        ? [session.newPatternId]
+        : [];
+    let changed = false;
+    for (const id of ids) {
+      const ps = state.patterns[id];
+      if (!ps || ps.introduced) continue;
+      ps.introduced = true;
+      ps.introducedOn = session.date;
+      ps.nextDueIso = nowIso || new Date().toISOString();
+      changed = true;
+    }
+    return changed;
   }
 
   function recordAttempt(

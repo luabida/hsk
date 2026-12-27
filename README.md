@@ -155,7 +155,7 @@ MoodWords.recordAttempt(state, 'mp-p02-go', 'slot-mp-p02-go-p02', 1400);
 MoodWords.computeStats(state);
 ```
 
-The page includes three modes: **Reverse cloze** (choose the ending for a social context), **Contrast** (identify what shifted between two minimal pairs), and **Escalation ladder** (build neutral, soft, and urgent versions of a sentence). Spaced repetition unlocks at most one new pattern per day, schedules due reviews, boosts previously confused pattern pairs, and persists progress locally under `hskwriter:mood-words`. A side panel shows accuracy by pragmatic dimension, top confusions, and mastery for all 11 patterns. Keyboard shortcuts: `1`–`5` select options, `Enter` submits/advances, and `R` replays audio.
+The page includes three modes: **Reverse cloze** (choose the ending for a social context), **Contrast** (identify what shifted between two minimal pairs), and **Escalation ladder** (build neutral, soft, and urgent versions of a sentence). Sessions interleave target patterns (up to two frames per pattern, never back-to-back), unlock up to three new patterns in the first session and one per day after three patterns are active, schedule due reviews, boost previously confused pairs, and persist progress locally under `hskwriter:mood-words`. A side panel shows accuracy by pragmatic dimension, top confusions, and mastery for all 15 patterns. Keyboard shortcuts: `1`–`5` select options, `Enter` submits/advances, and `R` replays audio.
 
 ## Movie scenes
 

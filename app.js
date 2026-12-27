@@ -3635,6 +3635,7 @@
       let daily = data.daily;
       if (
         !daily ||
+        daily.version !== 2 ||
         daily.date !== dateKey ||
         !Array.isArray(daily.frameIds) ||
         !daily.frameIds.length
@@ -3647,6 +3648,7 @@
       state.moodSession = {
         date: daily.date,
         frameIds: daily.frameIds.slice(),
+        newPatternIds: (daily.newPatternIds || []).slice(),
         newPatternId: daily.newPatternId || null,
       };
       state.moodIndex = 0;
@@ -3745,6 +3747,7 @@
     state.moodSession = {
       date: daily.date,
       frameIds: daily.frameIds.slice(),
+      newPatternIds: (daily.newPatternIds || []).slice(),
       newPatternId: daily.newPatternId || null,
     };
     state.moodIndex = 0;

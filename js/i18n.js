@@ -411,8 +411,6 @@
     '{date} · {learned}': '{date} · {learned}',
 
     'Guess the measure word': 'Adivinhe o classificador',
-    'Choose the correct measure word for the noun in the sentence.':
-      'Escolha o classificador correto para o substantivo na frase.',
     'Measure word practice': 'Prática de classificadores',
     'Measure word options': 'Opções de classificadores',
     'Next noun': 'Próximo substantivo',

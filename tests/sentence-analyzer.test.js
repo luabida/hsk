@@ -87,6 +87,23 @@ assert.deepStrictEqual(
   A.analyze('我用 iPhone 15 看 3 本书。').tokens.map((t) => t.text),
   ['我', '用', '看', '本', '书']
 );
+const clock = A.analyze('现在几点钟？').tokens;
+assert.deepStrictEqual(clock.map((t) => [t.text, t.role]), [
+  ['现在', 'time word'],
+  ['几', 'pronoun'],
+  ['点', 'time word'],
+  ['钟', 'suffix'],
+]);
+assert.strictEqual(clock[0].meaning, 'now');
+assert.strictEqual(clock[3].meaning, 'suffix after 点 in clock time (几点钟 = what time)');
+assert.deepStrictEqual(A.analyze('钟').tokens[0], {
+  text: '钟',
+  pinyin: 'zhōng',
+  role: 'noun',
+  meaning: 'clock; bell; time',
+  known: true,
+});
+
 assert.strictEqual(A.analyze('我很好的。').tokens.length, 4);
 assert.ok(A.analyze('我𠀀很好。').tokens.some((t) => t.role === 'unknown'));
 

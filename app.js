@@ -1268,6 +1268,8 @@
     state.selectedChar = null;
     if (els.originPanel) els.originPanel.classList.add('hidden');
     if (els.originList) els.originList.replaceChildren();
+    if (els.practiceTokensSection) els.practiceTokensSection.classList.add('hidden');
+    if (els.practiceTokens) els.practiceTokens.replaceChildren();
     for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
     }
@@ -1335,8 +1337,69 @@
     }
   }
 
+  function createWordLink(text, className, options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hanzi-link';
+    if (className) button.classList.add(className);
+    button.textContent = text;
+    button.title = t('Show details for {char}', { char: text });
+    button.setAttribute('aria-label', t('Show details for {char}', { char: text }));
+    linkIdeogram(button, text);
+    if (state.selectedChar === text) button.classList.add('is-active');
+    button.addEventListener('click', () => showCharDetails(text, button, options));
+    return button;
+  }
+
+  function renderWordLink(container, text, className, options) {
+    if (!container) return;
+    container.replaceChildren();
+    const value = String(text || '');
+    if (!value) return;
+    if (!HAN_RE.test(value)) {
+      container.append(document.createTextNode(value));
+      return;
+    }
+    container.append(createWordLink(value, className, options));
+  }
+
   function renderClickableSentence(container, text) {
-    renderHanziLinks(container, text, 'sentence-char');
+    if (!container) return;
+    container.replaceChildren();
+    const source = String(text || '');
+    if (!source) return;
+    const api = window.SentenceAnalyzer;
+    if (!api || typeof api.analyze !== 'function') {
+      renderHanziLinks(container, source, 'sentence-char');
+      return;
+    }
+    const result = api.analyze(source);
+    if (!result.tokens.length) {
+      container.append(document.createTextNode(source));
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    let cursor = 0;
+    for (const token of result.tokens) {
+      const index = source.indexOf(token.text, cursor);
+      if (index < 0) continue;
+      if (index > cursor) {
+        fragment.append(document.createTextNode(source.slice(cursor, index)));
+      }
+      fragment.append(
+        createWordLink(token.text, 'sentence-char', {
+          pinyin: token.pinyin,
+          definition: token.meaning,
+          roles: [token.role],
+          contextRole: token.role,
+        })
+      );
+      cursor = index + token.text.length;
+    }
+    if (cursor < source.length) {
+      fragment.append(document.createTextNode(source.slice(cursor)));
+    }
+    container.append(fragment);
   }
 
   function updateTypePreview() {
@@ -1828,7 +1891,82 @@
     );
   }
 
-  function showCharDetails(char, sourceButton) {
+  function getOriginWordEntry(word, options) {
+    const opts = options || {};
+    const indexEntry = getWordIndex().byWord.get(word);
+    const card = state.page === 'study' && currentCard ? currentCard() : null;
+    const isCardWord =
+      card &&
+      (card.simplified === word || card.traditional === word);
+    const pinyin =
+      opts.pinyin ||
+      (indexEntry && indexEntry.pinyin) ||
+      (isCardWord ? card.pinyin || '' : '') ||
+      sentenceTokenPinyin({ text: word, pinyin: '' });
+    const definition =
+      (indexEntry && indexEntry.definition) ||
+      opts.definition ||
+      (isCardWord ? card.meaning || '' : '');
+    const api = window.SentenceAnalyzer;
+    const baseRoles =
+      indexEntry && indexEntry.roles && indexEntry.roles.length
+        ? indexEntry.roles.slice()
+        : api && api.posTags
+          ? api.posTags(word)
+          : [];
+    const roles = [];
+    const addRole = (role) => {
+      if (role && !roles.includes(role)) roles.push(role);
+    };
+    if (opts.contextRole) addRole(opts.contextRole);
+    if (Array.isArray(opts.roles)) opts.roles.forEach(addRole);
+    baseRoles.forEach(addRole);
+    if (!pinyin && !definition && !roles.length) return null;
+    return { word, pinyin, definition, roles };
+  }
+
+  function hidePracticeTokens() {
+    if (els.practiceTokensSection) {
+      els.practiceTokensSection.classList.add('hidden');
+    }
+    if (els.practiceTokens) els.practiceTokens.replaceChildren();
+  }
+
+  function renderPracticeTokens() {
+    if (!els.practiceTokensSection || !els.practiceTokens) return;
+    if (state.page !== 'study') {
+      hidePracticeTokens();
+      return;
+    }
+    const card = currentCard();
+    if (!card) {
+      hidePracticeTokens();
+      return;
+    }
+    const api = window.SentenceAnalyzer;
+    if (!api || typeof api.analyze !== 'function') {
+      hidePracticeTokens();
+      return;
+    }
+    const source = String(card.sentence || card.simplified || '').trim();
+    if (!source) {
+      hidePracticeTokens();
+      return;
+    }
+    const result = api.analyze(source);
+    if (!result.tokens.length) {
+      hidePracticeTokens();
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    for (const token of result.tokens) {
+      fragment.append(createSentenceTokenCard(token));
+    }
+    els.practiceTokens.replaceChildren(fragment);
+    els.practiceTokensSection.classList.remove('hidden');
+  }
+
+  function showCharDetails(char, sourceButton, options) {
     if (state.selectedChar === char) {
       clearCharSelection();
       return;
@@ -1841,6 +1979,19 @@
 
     if (!els.originPanel || !els.originList) return;
     els.originList.replaceChildren();
+    if (Array.from(String(char)).length > 1) {
+      const wordEntry = getOriginWordEntry(char, options);
+      if (wordEntry) {
+        els.originList.append(
+          createDictionaryWordEntry(char, wordEntry, (component) =>
+            showCharDetails(component)
+          )
+        );
+        renderPracticeTokens();
+        els.originPanel.classList.remove('hidden');
+        return;
+      }
+    }
     const details = getCharDetails(char);
     if (hasCharacterContent(char, details)) {
       els.originList.append(createOriginEntry(char, details));
@@ -1850,6 +2001,7 @@
       empty.textContent = t('No meaning or origin found for this character.');
       els.originList.append(empty);
     }
+    renderPracticeTokens();
     els.originPanel.classList.remove('hidden');
   }
 
@@ -2437,7 +2589,7 @@
     container.append(fragment);
   }
 
-  function createDictionaryWordEntry(word, entry) {
+  function createDictionaryWordEntry(word, entry, onSelect) {
     const wrap = document.createElement('div');
     wrap.className = 'origin-entry dictionary-word-entry';
 
@@ -2489,7 +2641,7 @@
       button.append(glyph, label);
       button.title = t('Show details for {char}', { char });
       button.setAttribute('aria-label', t('Show details for {char}', { char }));
-      button.addEventListener('click', () => showDictionaryEntry(char));
+      button.addEventListener('click', () => (onSelect || showDictionaryEntry)(char));
       chars.append(button);
     }
     body.append(chars);
@@ -2638,6 +2790,38 @@
     }
   }
 
+  function createSentenceTokenCard(token) {
+    const card = document.createElement('div');
+    const slug = String(token.role || 'unknown').replace(/\s+/g, '-');
+    card.className = 'sentence-token role-' + slug;
+    if (!token.known) card.classList.add('is-unknown');
+    card.setAttribute('role', 'listitem');
+
+    const head = document.createElement('div');
+    head.className = 'sentence-token-head';
+    const text = document.createElement('span');
+    text.className = 'sentence-token-text';
+    text.textContent = token.text;
+    const pinyin = document.createElement('span');
+    pinyin.className = 'sentence-token-pinyin';
+    pinyin.textContent = sentenceTokenPinyin(token);
+    head.append(text, pinyin);
+
+    const role = document.createElement('span');
+    role.className = 'sentence-token-role';
+    role.textContent = sentenceRoleLabel(token.role);
+
+    const meaning = document.createElement('p');
+    meaning.className = 'sentence-token-meaning';
+    meaning.textContent = token.meaning || '';
+
+    card.append(head, role, meaning);
+    card.title = [token.text, sentenceRoleLabel(token.role), token.meaning]
+      .filter(Boolean)
+      .join(' · ');
+    return card;
+  }
+
   function renderDictionarySentence(query) {
     if (!els.dictionarySentencePanel || !els.dictionarySentenceTokens) return;
     const raw = String(query || '').trim();
@@ -2664,35 +2848,7 @@
     els.dictionarySentencePanel.classList.remove('hidden');
     const fragment = document.createDocumentFragment();
     for (const token of result.tokens) {
-      const card = document.createElement('div');
-      const slug = String(token.role || 'unknown').replace(/\s+/g, '-');
-      card.className = 'sentence-token role-' + slug;
-      if (!token.known) card.classList.add('is-unknown');
-      card.setAttribute('role', 'listitem');
-
-      const head = document.createElement('div');
-      head.className = 'sentence-token-head';
-      const text = document.createElement('span');
-      text.className = 'sentence-token-text';
-      text.textContent = token.text;
-      const pinyin = document.createElement('span');
-      pinyin.className = 'sentence-token-pinyin';
-      pinyin.textContent = sentenceTokenPinyin(token);
-      head.append(text, pinyin);
-
-      const role = document.createElement('span');
-      role.className = 'sentence-token-role';
-      role.textContent = sentenceRoleLabel(token.role);
-
-      const meaning = document.createElement('p');
-      meaning.className = 'sentence-token-meaning';
-      meaning.textContent = token.meaning || '';
-
-      card.append(head, role, meaning);
-      card.title = [token.text, sentenceRoleLabel(token.role), token.meaning]
-        .filter(Boolean)
-        .join(' · ');
-      fragment.append(card);
+      fragment.append(createSentenceTokenCard(token));
     }
     els.dictionarySentenceTokens.replaceChildren(fragment);
   }
@@ -5610,12 +5766,15 @@
     els.revealBtn.classList.remove('hidden');
 
     const hanziText = card.simplified || card.meaning || '—';
-    renderHanziLinks(els.hanziMain, hanziText, 'hanzi-main-link');
+    renderWordLink(els.hanziMain, hanziText, 'hanzi-main-link', {
+      definition: card.meaning || '',
+      roles: card.pos ? [card.pos] : [],
+    });
     els.hanziMain.style.fontSize = hanziFontSize(hanziText);
 
     const trad =
       card.traditional && card.traditional !== card.simplified ? card.traditional : '';
-    renderHanziLinks(els.hanziTrad, trad, 'hanzi-trad-link');
+    renderWordLink(els.hanziTrad, trad, 'hanzi-trad-link');
     renderClickableSentence(els.frontSentence, card.sentence || '');
     updateTypePreview();
 
@@ -6413,6 +6572,8 @@
     els.typeClearBtn = $('typeClearBtn');
     els.originPanel = $('originPanel');
     els.originList = $('originList');
+    els.practiceTokensSection = $('practiceTokensSection');
+    els.practiceTokens = $('practiceTokens');
     els.typePreview = $('typePreview');
     els.pad = $('pad');
     els.dropOverlay = $('dropOverlay');

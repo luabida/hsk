@@ -1,5 +1,16 @@
 # Sources and attribution
 
+## HSK 3.0 teaching definitions (2025 syllabus)
+
+- Source: `hsk3-vocabulary` by itsyujay
+  <https://github.com/itsyujay/hsk3-vocabulary>
+- Download: <https://hanzidrill.com/downloads/hsk3_words.json>
+- Licence: CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>
+- Changes: merged definitions, pinyin and part-of-speech tags into the app's
+  lexicon format; cleaned English glosses; combined with legacy HSK entries.
+
+## Legacy HSK word lists
+
 ## HSK word lists
 
 - Source: `complete-hsk-vocabulary` by Yanis Zafirópulos
@@ -19,8 +30,10 @@
 
 ## Suggested attribution
 
-> HSK word lists derived from complete-hsk-vocabulary (MIT) and the official
-> HSK lists. Definitions adapted from CC-CEDICT (CC BY-SA 4.0).
+> HSK 3.0 vocabulary and teaching definitions adapted from hsk3-vocabulary by
+> itsyujay (CC BY 4.0). Additional HSK word lists derived from
+> complete-hsk-vocabulary (MIT) and official HSK lists. Legacy definitions
+> adapted from CC-CEDICT (CC BY-SA 4.0).
 
 ## Website
 

@@ -23,12 +23,14 @@ const unknownRoles = [];
 const emptyMeanings = [];
 const erhuaGlosses = [];
 const invalidRoles = [];
+const placeholderDefs = [];
 
 for (const [word, row] of Object.entries(L)) {
   assert.ok(Array.isArray(row) && row.length >= 3, `bad row for ${word}`);
   const [, pos, definition] = row;
   if (!pos || !String(pos).trim()) emptyPos.push(word);
   if (!definition || !String(definition).trim()) emptyMeanings.push(word);
+  else if (/^(?:erhua (?:variant|form)|see |variant of)/i.test(String(definition))) placeholderDefs.push([word, definition]);
   const tags = A.posTags(word);
   if (!tags.length) emptyTags.push(word);
   else if (tags.some((role) => !VALID_ROLES.has(role))) invalidRoles.push([word, tags]);
@@ -56,6 +58,7 @@ assert.deepStrictEqual(invalidRoles, [], 'all POS tags should map to valid roles
 assert.deepStrictEqual(splitWords, [], 'every dictionary word should stay intact');
 assert.deepStrictEqual(unknownRoles, [], 'no dictionary word should get role unknown');
 assert.deepStrictEqual(emptyMeanings, [], 'every word needs a non-empty gloss');
+assert.deepStrictEqual(placeholderDefs, [], 'definitions should contain real meanings, not cross-reference placeholders');
 assert.deepStrictEqual(erhuaGlosses, [], 'erhua words should show the real meaning, not the reference');
 
 // Contextual glosses for multi-role dictionary entries.
@@ -63,13 +66,16 @@ const gloss = (w) => A.analyze(w).tokens[0];
 assert.deepStrictEqual([gloss('日').role, gloss('日').meaning], ['time word', 'day']);
 assert.deepStrictEqual([gloss('月').role, gloss('月').meaning], ['time word', 'month']);
 assert.deepStrictEqual([gloss('年').role, gloss('年').meaning], ['time word', 'year']);
-assert.deepStrictEqual([gloss('分').role, gloss('分').meaning], ['time word', 'minute (unit of time)']);
+assert.deepStrictEqual([gloss('分').role, gloss('分').meaning], ['time word', 'minute (of the hour)']);
 assert.deepStrictEqual([gloss('周').role, gloss('周').meaning], ['time word', 'week']);
-assert.deepStrictEqual([gloss('车').role, gloss('车').meaning], ['noun', 'car']);
-assert.deepStrictEqual([gloss('出').role, gloss('出').meaning], ['verb', 'to go out']);
+assert.deepStrictEqual([gloss('车').role, gloss('车').meaning], ['noun', 'vehicle']);
+assert.strictEqual(gloss('出').role, 'verb');
+assert.ok(/^to go out/.test(gloss('出').meaning));
 assert.deepStrictEqual([gloss('本').role, gloss('本').meaning], ['pronoun', 'this / current']);
-assert.deepStrictEqual([gloss('漂').role, gloss('漂').meaning], ['verb', 'to float']);
-assert.deepStrictEqual([gloss('利害').meaning], ['pros and cons']);
+assert.strictEqual(gloss('漂').role, 'verb');
+assert.ok(/^to float/.test(gloss('漂').meaning));
+assert.strictEqual(gloss('利害').role, 'noun');
+assert.ok(/gains and losses|pros and cons/.test(gloss('利害').meaning));
 assert.deepStrictEqual([gloss('女孩儿').role, gloss('女孩儿').meaning], ['noun', 'girl']);
 assert.deepStrictEqual([gloss('日出').role, gloss('日出').meaning], ['noun', 'sunrise']);
 

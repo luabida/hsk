@@ -43,7 +43,7 @@
     rg: 'pronoun',
   };
   const PARTICLE_WORDS = new Set([
-    '的', '地', '得', '了', '着', '过', '吗', '呢', '吧', '啊', '呀',
+    '的', '地', '了', '着', '吗', '呢', '吧', '啊', '呀',
     '嘛', '啦', '哦', '呗', '么', '而已', '罢了', '似的',
   ]);
   const AUXILIARY_WORDS = new Set([
@@ -52,7 +52,8 @@
   ]);
   const DETERMINER_WORDS = new Set([
     '这', '那', '哪', '每', '某', '各', '另', '几', '多少', '什么',
-    '谁', '哪里', '哪儿',
+    '谁', '哪里', '哪儿', '这个', '那个', '哪个', '这些', '那些',
+    '一些', '每个', '各种', '这种', '那种', '哪种', '别的', '某个',
   ]);
   const PREPOSITION_WORDS = new Set([
     '把', '被', '比', '从', '向', '往', '朝', '离', '对', '对于',
@@ -68,6 +69,23 @@
     '特别', '相当',
   ]);
   const FIXED_GLOSSES = {
+    话: { noun: 'words / speech / talk' },
+    名: { classifier: 'measure word for people (also ranks/places)' },
+    座: { classifier: 'classifier for large immovable objects (mountains, buildings, bridges, cities)' },
+    没: {
+      adverb: 'not / haven’t',
+      verb: 'not to have; there is no',
+    },
+    没有: {
+      adverb: 'did not / haven’t',
+      verb: 'not to have; there is no',
+    },
+    点: { adverb: 'a little / a bit', 'time word': "o'clock (hour)" },
+    钟: {
+      noun: 'clock; bell; time',
+      suffix: 'suffix after 点 in clock time (几点钟 = what time)',
+    },
+    几: { numeral: 'how many / how much; several' },
     本: {
       pronoun: 'this / current',
       classifier: 'classifier for books / volumes',
@@ -109,7 +127,10 @@
       verb: 'to treat / face',
       classifier: 'pair / matched set',
     },
+    把: { preposition: 'disposal marker (把 construction)', classifier: 'classifier for objects with a handle; a handful' },
+    被: { preposition: 'passive marker (被 construction)' },
     个: { classifier: 'general classifier for people and things' },
+    出: { verb: 'to go out; to produce; to happen', classifier: 'classifier for dramas, plays, operas' },
     张: { classifier: 'classifier for flat things / sheets' },
     件: { classifier: 'classifier for clothes / matters' },
     位: { classifier: 'polite classifier for people' },
@@ -226,57 +247,180 @@
     return HAN_RE.test(char);
   }
 
+  function isContentCodes(codes) {
+    return codes.some((code) =>
+      ['n', 'nr', 'ns', 'nt', 'nz', 's', 'v', 'vn', 'vd', 'a', 'ad', 'an', 'b', 'z'].includes(code)
+    );
+  }
+
   function tokenize(sentence) {
     const data = ensureBuilt();
     const chars = Array.from(String(sentence || ''));
-    const tokens = [];
-    let i = 0;
-    while (i < chars.length) {
-      const char = chars[i];
-      if (isHanzi(char)) {
-        let matched = null;
-        const max = Math.min(data.maxLength, chars.length - i);
-        for (let len = max; len >= 1; len--) {
-          const candidate = chars.slice(i, i + len).join('');
-          if (data.entries.has(candidate)) {
-            matched = data.entries.get(candidate);
-            i += len;
-            break;
-          }
-        }
-        if (matched) {
-          tokens.push({
-            text: matched.word,
-            pinyin: matched.pinyin,
-            codes: matched.codes.slice(),
-            definition: matched.definition,
-            known: true,
-          });
-        } else {
-          let fallback = null;
-          const meanings = root.HANZI_MEANINGS && root.HANZI_MEANINGS[char];
-          if (Array.isArray(meanings) && meanings[0]) {
-            fallback = {
-              pinyin: String(meanings[0][0] || ''),
-              definition: String(meanings[0][1] || ''),
-            };
-          }
-          tokens.push({
-            text: char,
-            pinyin: fallback ? fallback.pinyin : '',
-            codes: [],
-            definition: fallback ? fallback.definition : '',
-            known: false,
-          });
-          i += 1;
-        }
+    const n = chars.length;
+    const memo = new Array(n + 1);
+    memo[n] = { score: 0, parts: [] };
+
+    function fallbackToken(char, startIndex) {
+      let fallback = null;
+      const meanings = root.HANZI_MEANINGS && root.HANZI_MEANINGS[char];
+      if (Array.isArray(meanings) && meanings[0]) {
+        fallback = {
+          pinyin: String(meanings[0][0] || ''),
+          definition: String(meanings[0][1] || ''),
+        };
+      }
+      return {
+        text: char,
+        pinyin: fallback ? fallback.pinyin : '',
+        codes: [],
+        definition: fallback ? fallback.definition : '',
+        known: false,
+        startIndex,
+      };
+    }
+
+    for (let i = n - 1; i >= 0; i--) {
+      if (!isHanzi(chars[i])) {
+        memo[i] = memo[i + 1];
         continue;
       }
-      // Only Chinese words are broken down; skip punctuation, spaces,
-      // numbers, and Latin text.
-      i += 1;
+      let best = null;
+      const max = Math.min(data.maxLength, n - i);
+      for (let len = max; len >= 1; len--) {
+        const candidate = chars.slice(i, i + len).join('');
+        const matched = data.entries.get(candidate);
+        if (!matched) continue;
+        if (len > 1 && Array.from(candidate).some((ch) => !isHanzi(ch))) continue;
+        const rest = memo[i + len];
+        if (!rest) continue;
+        const contentPenalty =
+          len !== 1
+            ? 0
+            : hasNounCode(matched) || hasCode(matched, ['a', 'ad', 'an', 'b', 'z', 's'])
+              ? 14
+              : hasVerbCode(matched)
+                ? 6
+                : 0;
+        const optionScore =
+          len * 100 +
+          (len > 1 ? 0 : 0) -
+          4 -
+          contentPenalty +
+          rest.score;
+        if (
+          !best ||
+          optionScore > best.score ||
+          (optionScore === best.score &&
+            len > best.token === true && false)
+        ) {
+          best = {
+            score: optionScore,
+            parts: [
+              {
+                text: matched.word,
+                pinyin: matched.pinyin,
+                codes: matched.codes.slice(),
+                definition: matched.definition,
+                known: true,
+                startIndex: i,
+              },
+              ...rest.parts,
+            ],
+          };
+        }
+      }
+      const restAfterChar = memo[i + 1];
+      if (restAfterChar) {
+        const unknownOption = {
+          score: -1000 + restAfterChar.score,
+          parts: [fallbackToken(chars[i], i), ...restAfterChar.parts],
+        };
+        if (!best || unknownOption.score > best.score) best = unknownOption;
+      }
+      memo[i] = best || { score: 0, parts: [] };
     }
-    return tokens;
+    function tokenForWord(word, startIndex) {
+      const matched = data.entries.get(word);
+      if (!matched) return fallbackToken(word, startIndex);
+      return {
+        text: matched.word,
+        pinyin: matched.pinyin,
+        codes: matched.codes.slice(),
+        definition: matched.definition,
+        known: true,
+      };
+    }
+
+    let parts = memo[0].parts.map(({ startIndex, ...token }) => token);
+    const adjusted = [];
+    for (let k = 0; k < parts.length; k++) {
+      const token = parts[k];
+      const prev = adjusted[adjusted.length - 1] || null;
+      const next = parts[k + 1] || null;
+      if (token.text === '十分' && prev && prev.text === '点') {
+        adjusted.push(tokenForWord('十', token.startIndex));
+        adjusted.push(tokenForWord('分', token.startIndex + 1));
+        continue;
+      }
+      if (
+        token.text === '都会' &&
+        prev &&
+        (prev.codes.includes('r') || hasNounCode(prev)) &&
+        next &&
+        hasVerbCode(next)
+      ) {
+        adjusted.push(tokenForWord('都', token.startIndex));
+        adjusted.push(tokenForWord('会', token.startIndex + 1));
+        continue;
+      }
+      if (
+        token.text === '个人' &&
+        prev &&
+        (isNumeralToken(prev) ||
+          prev.text === '两' ||
+          prev.text === '每' ||
+          isDeterminerToken(prev))
+      ) {
+        adjusted.push(tokenForWord('个', token.startIndex));
+        adjusted.push(tokenForWord('人', token.startIndex + 1));
+        continue;
+      }
+      if (
+        token.text === '的话' &&
+        prev &&
+        (prev.codes.includes('r') || hasNounCode(prev)) &&
+        next &&
+        !next.codes.includes('u')
+      ) {
+        adjusted.push(tokenForWord('的', token.startIndex));
+        adjusted.push(tokenForWord('话', token.startIndex + 1));
+        continue;
+      }
+      if (
+        token.text === '上车' &&
+        prev &&
+        hasNounCode(prev) &&
+        next &&
+        (next.codes.includes('d') || next.codes.includes('a') || next.codes.includes('n'))
+      ) {
+        adjusted.push(tokenForWord('上', token.startIndex));
+        adjusted.push(tokenForWord('车', token.startIndex + 1));
+        continue;
+      }
+      if (
+        token.text === '得了' &&
+        next &&
+        (next.text === '第' ||
+          isNumeralToken(next) ||
+          hasNounCode(next) && !next.codes.includes('u'))
+      ) {
+        adjusted.push(tokenForWord('得', token.startIndex));
+        adjusted.push(tokenForWord('了', token.startIndex + 1));
+        continue;
+      }
+      adjusted.push(token);
+    }
+    return adjusted;
   }
 
   function isNumeralToken(token) {
@@ -341,14 +485,22 @@
     const codes = token.codes;
 
     if (text === '在') {
-      if (next && (hasVerbCode(next) || next.codes.includes('d'))) {
+      if (next && hasVerbCode(next) && !hasNounCode(next) && !next.codes.includes('d')) {
         return 'adverb';
       }
-      if (next && (hasNounCode(next) || next.codes.includes('f') || next.codes.includes('t'))) {
+      if (
+        next &&
+        (hasNounCode(next) ||
+          next.codes.includes('f') ||
+          next.codes.includes('t') ||
+          next.codes.includes('d'))
+      ) {
+        if (next.codes.includes('d') && !hasNounCode(next)) return 'adverb';
         return laterHasVerb(tokens, index) ? 'preposition' : 'verb';
       }
       return 'verb';
     }
+    if (text === '钟' && prev && prev.text === '点') return 'suffix';
     if (PARTICLE_WORDS.has(text)) return 'particle';
     if (text === '过' && prev && hasVerbCode(prev)) return 'particle';
     if (text === '得') {
@@ -360,7 +512,31 @@
       ) {
         return 'particle';
       }
+      if (hasVerbCode(token) && !(prev && hasVerbCode(prev) && !next)) {
+        return 'verb';
+      }
       return !hasVerbCode(token) ? 'particle' : directRole(token);
+    }
+    if (text === '没有' || text === '没') {
+      if (next && (hasNounCode(next) || next.codes.includes('r') || next.codes.includes('m'))) {
+        return 'verb';
+      }
+      if (next && (hasVerbCode(next) || hasAdjectiveCode(next) || next.codes.includes('d'))) {
+        return 'adverb';
+      }
+      if (hasVerbCode(token) && !next) return 'verb';
+    }
+    if (text === '过') {
+      if (prev && hasVerbCode(prev)) return 'particle';
+      return hasVerbCode(token) ? 'verb' : 'particle';
+    }
+    if (
+      (text === '把' || text === '被') &&
+      !(prev && (isNumeralToken(prev) || isDeterminerToken(prev) || prev.codes.includes('q'))) &&
+      next &&
+      laterHasVerb(tokens, index)
+    ) {
+      return 'preposition';
     }
     if (hasCode(token, ['f'])) {
       if (
@@ -372,6 +548,15 @@
       ) {
         return 'locative';
       }
+    }
+    if (
+      text === '点' &&
+      prev &&
+      ['早', '晚', '快', '慢', '好', '多', '少', '轻'].includes(prev.text) &&
+      next &&
+      (hasVerbCode(next) || hasAdjectiveCode(next))
+    ) {
+      return 'adverb';
     }
     if (TIME_WORDS.has(text) || hasCode(token, ['t'])) {
       if (!hasCode(token, ['m']) || TIME_WORDS.has(text)) {
@@ -389,11 +574,22 @@
       }
     }
     if (text === '和') {
-      return prev && next && hasNounCode(prev) && hasNounCode(next)
-        ? 'conjunction'
-        : directRole(token) === 'preposition'
-          ? 'preposition'
-          : 'conjunction';
+      if (
+        prev &&
+        next &&
+        !hasVerbCode(next) &&
+        !hasAdverbCode(next) &&
+        (hasNounCode(prev) ||
+          prev.codes.includes('r') ||
+          hasNounCode(next) ||
+          next.codes.includes('r') ||
+          isNumeralToken(next))
+      ) {
+        return 'conjunction';
+      }
+      return directRole(token) === 'preposition'
+        ? 'preposition'
+        : 'conjunction';
     }
     if (text === '跟' || text === '给') {
       if (prev && (hasVerbCode(prev) || hasCode(prev, ['r', 'n'])) && next && hasNounCode(next)) {
@@ -404,7 +600,7 @@
     const classifierContext =
       isNumeralToken(prev) ||
       isDeterminerToken(prev) ||
-      (prev && prev.codes.includes('q')) ||
+      (prev && prev.codes.includes('q') && !prev.codes.includes('p')) ||
       text === '个';
     const weakCodes = ['q', 'qv', 'qt', 'g', 'k', 'u', 'y', 'h'];
     const strongNonClassifier = codes.some((code) => !weakCodes.includes(code));
@@ -416,7 +612,11 @@
       hasCode(token, ['q', 'qv', 'qt']) &&
       (classifierContext ||
         primaryClassifier ||
-        (next && hasNounCode(next) && !hasVerbCode(token) && !hasAdverbCode(token)))
+        (next &&
+          hasNounCode(next) &&
+          !strongNonClassifier &&
+          !hasVerbCode(token) &&
+          !hasAdverbCode(token)))
     ) {
       if (!(text === '只' && !classifierContext)) return 'classifier';
     }
@@ -459,15 +659,25 @@
     if (hasCode(token, ['d'])) {
       if (
         hasAdjectiveCode(token) &&
-        !(next && (hasVerbCode(next) || hasAdjectiveCode(next))) &&
-        ((next && hasNounCode(next)) ||
-          (prev && DEGREE_WORDS.has(prev.text)))
+        ((prev && prev.text === '的') ||
+          (!(next && (hasVerbCode(next) || hasAdjectiveCode(next))) &&
+            ((next && hasNounCode(next)) ||
+              (prev && DEGREE_WORDS.has(prev.text)))))
       ) {
         return 'adjective';
       }
       return 'adverb';
     }
     if (hasAdjectiveCode(token)) {
+      if (
+        hasVerbCode(token) &&
+        ((prev && (prev.text === '把' || prev.text === '被')) ||
+          (next &&
+            hasVerbCode(next) &&
+            !(prev && (DEGREE_WORDS.has(prev.text) || prev.codes.includes('d')))))
+      ) {
+        return 'verb';
+      }
       if (
         hasCode(token, ['ad']) &&
         next &&
@@ -479,6 +689,15 @@
       return 'adjective';
     }
     if (hasNounCode(token) && hasVerbCode(token)) {
+      if (
+        prev &&
+        (AUXILIARY_WORDS.has(prev.text) ||
+          (prev.codes.includes('d') &&
+            !prev.codes.includes('p') &&
+            !prev.codes.includes('v')))
+      ) {
+        return 'verb';
+      }
       const nounContext =
         (prev &&
           (isNumeralToken(prev) ||
@@ -488,6 +707,16 @@
             hasVerbCode(prev) ||
             AUXILIARY_WORDS.has(prev.text))) ||
         (next && next.text === '的' && prev && hasCode(prev, ['r', 'n']));
+      if (
+        !prev &&
+        next &&
+        (next.text === '把' ||
+          next.text === '被' ||
+          next.text === '的' ||
+          next.codes.includes('d'))
+      ) {
+        return hasCode(token, ['nr', 'ns', 'nt', 'nz']) ? 'proper noun' : 'noun';
+      }
       if (nounContext) {
         if (hasCode(token, ['nr', 'ns', 'nt', 'nz'])) return 'proper noun';
         if (hasCode(token, ['s'])) return 'place word';
@@ -556,13 +785,19 @@
     let selected = null;
     if (role === 'classifier') {
       selected =
-        senses.find((sense) => /classifier|measure word/i.test(sense)) ||
+        senses.find((sense) => /classifier|measure\b/i.test(sense)) ||
         senses[0];
     } else if (role === 'particle') {
       selected =
         senses.find((sense) => /particle|marker|aspect|modal/i.test(sense)) ||
         senses[0];
-    } else if (role === 'verb' || role === 'auxiliary') {
+    } else if (role === 'auxiliary') {
+      selected =
+        senses.find((sense) => /^(should|ought|must|can|may|will|would|shall|be able|be going|need|want|dare|be willing|be expected)\b/i.test(sense)) ||
+        senses.find((sense) => /\b(should|ought|must|can|may|will|would|shall)\b/i.test(sense)) ||
+        senses.find((sense) => /^to\b/i.test(sense)) ||
+        senses[0];
+    } else if (role === 'verb') {
       selected =
         senses.find((sense) => /^to\b/i.test(sense)) ||
         senses.find((sense) => /\bto\b/i.test(sense) && !/^\(/.test(sense)) ||

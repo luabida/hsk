@@ -1574,18 +1574,8 @@
     "category": "people",
     "answers": [
       {
-        "zh": "位",
-        "formal": true
-      },
-      {
-        "zh": "名",
-        "formal": false,
-        "note": "also correct"
-      },
-      {
         "zh": "个",
-        "formal": false,
-        "note": "also correct"
+        "formal": true
       }
     ],
     "sentence": "我认识一{blank}人。"
@@ -1611,7 +1601,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}老师。"
+    "sentence": "照片里有一{blank}老师。"
   },
   {
     "zh": "学生",
@@ -1657,7 +1647,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}医生。"
+    "sentence": "照片里有一{blank}医生。"
   },
   {
     "zh": "护士",
@@ -1680,7 +1670,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}护士。"
+    "sentence": "刚才有一{blank}护士来找你。"
   },
   {
     "zh": "朋友",
@@ -1698,7 +1688,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}朋友。"
+    "sentence": "刚才有一{blank}朋友来找你。"
   },
   {
     "zh": "客人",
@@ -1721,7 +1711,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}客人。"
+    "sentence": "照片里有一{blank}客人。"
   },
   {
     "zh": "顾客",
@@ -1744,7 +1734,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}顾客。"
+    "sentence": "我想介绍一{blank}顾客给你认识。"
   },
   {
     "zh": "同事",
@@ -1762,7 +1752,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}同事。"
+    "sentence": "刚才有一{blank}同事来找你。"
   },
   {
     "zh": "同学",
@@ -1785,7 +1775,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}同学。"
+    "sentence": "我想介绍一{blank}同学给你认识。"
   },
   {
     "zh": "孩子",
@@ -1803,7 +1793,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}孩子。"
+    "sentence": "远处走着一{blank}孩子。"
   },
   {
     "zh": "儿子",
@@ -1816,7 +1806,7 @@
         "formal": true
       }
     ],
-    "sentence": "我认识一{blank}儿子。"
+    "sentence": "刚才有一{blank}儿子来找你。"
   },
   {
     "zh": "女儿",
@@ -1829,7 +1819,7 @@
         "formal": true
       }
     ],
-    "sentence": "我认识一{blank}女儿。"
+    "sentence": "我想介绍一{blank}女儿给你认识。"
   },
   {
     "zh": "父亲",
@@ -1847,7 +1837,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}父亲。"
+    "sentence": "门口站着一{blank}父亲。"
   },
   {
     "zh": "母亲",
@@ -1865,7 +1855,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}母亲。"
+    "sentence": "远处走着一{blank}母亲。"
   },
   {
     "zh": "哥哥",
@@ -1878,7 +1868,7 @@
         "formal": true
       }
     ],
-    "sentence": "我认识一{blank}哥哥。"
+    "sentence": "照片里有一{blank}哥哥。"
   },
   {
     "zh": "姐姐",
@@ -1891,7 +1881,7 @@
         "formal": true
       }
     ],
-    "sentence": "我认识一{blank}姐姐。"
+    "sentence": "照片里有一{blank}姐姐。"
   },
   {
     "zh": "弟弟",
@@ -1904,7 +1894,7 @@
         "formal": true
       }
     ],
-    "sentence": "我认识一{blank}弟弟。"
+    "sentence": "刚才有一{blank}弟弟来找你。"
   },
   {
     "zh": "妹妹",
@@ -1917,7 +1907,7 @@
         "formal": true
       }
     ],
-    "sentence": "我认识一{blank}妹妹。"
+    "sentence": "门口站着一{blank}妹妹。"
   },
   {
     "zh": "老人",
@@ -1935,7 +1925,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}老人。"
+    "sentence": "照片里有一{blank}老人。"
   },
   {
     "zh": "年轻人",
@@ -1953,7 +1943,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}年轻人。"
+    "sentence": "刚才有一{blank}年轻人来找你。"
   },
   {
     "zh": "男人",
@@ -1971,7 +1961,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}男人。"
+    "sentence": "照片里有一{blank}男人。"
   },
   {
     "zh": "女人",
@@ -1989,7 +1979,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}女人。"
+    "sentence": "门口站着一{blank}女人。"
   },
   {
     "zh": "男孩",
@@ -2015,7 +2005,7 @@
         "formal": true
       }
     ],
-    "sentence": "我认识一{blank}女孩。"
+    "sentence": "我想介绍一{blank}女孩给你认识。"
   },
   {
     "zh": "警察",
@@ -2038,7 +2028,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}警察。"
+    "sentence": "远处走着一{blank}警察。"
   },
   {
     "zh": "司机",
@@ -2079,7 +2069,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}工人。"
+    "sentence": "照片里有一{blank}工人。"
   },
   {
     "zh": "农民",
@@ -2097,7 +2087,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}农民。"
+    "sentence": "照片里有一{blank}农民。"
   },
   {
     "zh": "作家",
@@ -2120,7 +2110,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}作家。"
+    "sentence": "远处走着一{blank}作家。"
   },
   {
     "zh": "画家",
@@ -2143,7 +2133,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}画家。"
+    "sentence": "远处走着一{blank}画家。"
   },
   {
     "zh": "歌手",
@@ -2166,7 +2156,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}歌手。"
+    "sentence": "门口站着一{blank}歌手。"
   },
   {
     "zh": "演员",
@@ -2189,7 +2179,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}演员。"
+    "sentence": "照片里有一{blank}演员。"
   },
   {
     "zh": "运动员",
@@ -2212,7 +2202,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}运动员。"
+    "sentence": "我想介绍一{blank}运动员给你认识。"
   },
   {
     "zh": "科学家",
@@ -2230,7 +2220,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}科学家。"
+    "sentence": "门口站着一{blank}科学家。"
   },
   {
     "zh": "国王",
@@ -2248,7 +2238,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}国王。"
+    "sentence": "刚才有一{blank}国王来找你。"
   },
   {
     "zh": "总统",
@@ -2266,7 +2256,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}总统。"
+    "sentence": "远处走着一{blank}总统。"
   },
   {
     "zh": "经理",
@@ -2284,7 +2274,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}经理。"
+    "sentence": "照片里有一{blank}经理。"
   },
   {
     "zh": "老板",
@@ -2302,7 +2292,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}老板。"
+    "sentence": "远处走着一{blank}老板。"
   },
   {
     "zh": "服务员",
@@ -2325,7 +2315,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}服务员。"
+    "sentence": "刚才有一{blank}服务员来找你。"
   },
   {
     "zh": "代表",
@@ -2348,7 +2338,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}代表。"
+    "sentence": "我想介绍一{blank}代表给你认识。"
   },
   {
     "zh": "英雄",
@@ -2371,7 +2361,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}英雄。"
+    "sentence": "照片里有一{blank}英雄。"
   },
   {
     "zh": "陌生人",
@@ -2389,7 +2379,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}陌生人。"
+    "sentence": "照片里有一{blank}陌生人。"
   },
   {
     "zh": "邻居",
@@ -2407,7 +2397,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我认识一{blank}邻居。"
+    "sentence": "刚才有一{blank}邻居来找你。"
   },
   {
     "zh": "亲戚",
@@ -2438,7 +2428,7 @@
         "formal": true
       }
     ],
-    "sentence": "我家里养了一{blank}猫。"
+    "sentence": "她抱着一{blank}猫走进来。"
   },
   {
     "zh": "狗",
@@ -2456,7 +2446,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我家里养了一{blank}狗。"
+    "sentence": "宠物店里有一{blank}狗。"
   },
   {
     "zh": "鸟",
@@ -2469,7 +2459,7 @@
         "formal": true
       }
     ],
-    "sentence": "我家里养了一{blank}鸟。"
+    "sentence": "她抱着一{blank}鸟走进来。"
   },
   {
     "zh": "鱼",
@@ -2487,7 +2477,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我家里养了一{blank}鱼。"
+    "sentence": "小朋友围着一{blank}鱼看个不停。"
   },
   {
     "zh": "兔子",
@@ -2500,7 +2490,7 @@
         "formal": true
       }
     ],
-    "sentence": "我家里养了一{blank}兔子。"
+    "sentence": "邻居家也养了一{blank}兔子。"
   },
   {
     "zh": "老鼠",
@@ -2513,7 +2503,7 @@
         "formal": true
       }
     ],
-    "sentence": "我家里养了一{blank}老鼠。"
+    "sentence": "你见过这么可爱的一{blank}老鼠吗？"
   },
   {
     "zh": "乌龟",
@@ -2526,7 +2516,7 @@
         "formal": true
       }
     ],
-    "sentence": "我家里养了一{blank}乌龟。"
+    "sentence": "邻居家也养了一{blank}乌龟。"
   },
   {
     "zh": "马",
@@ -2539,7 +2529,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}马。"
+    "sentence": "画册里画着一{blank}马。"
   },
   {
     "zh": "牛",
@@ -2570,7 +2560,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}羊。"
+    "sentence": "游客们围着一{blank}羊拍照。"
   },
   {
     "zh": "猪",
@@ -2593,7 +2583,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}猪。"
+    "sentence": "你见过一{blank}猪吗？"
   },
   {
     "zh": "鸡",
@@ -2606,7 +2596,7 @@
         "formal": true
       }
     ],
-    "sentence": "农场里有一{blank}鸡。"
+    "sentence": "奶奶家的院子里有一{blank}鸡。"
   },
   {
     "zh": "鸭",
@@ -2619,7 +2609,7 @@
         "formal": true
       }
     ],
-    "sentence": "农场里有一{blank}鸭。"
+    "sentence": "农场里养了一{blank}鸭。"
   },
   {
     "zh": "鹅",
@@ -2632,7 +2622,7 @@
         "formal": true
       }
     ],
-    "sentence": "农场里有一{blank}鹅。"
+    "sentence": "农场里养了一{blank}鹅。"
   },
   {
     "zh": "老虎",
@@ -2650,7 +2640,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}老虎。"
+    "sentence": "画册里画着一{blank}老虎。"
   },
   {
     "zh": "狮子",
@@ -2668,7 +2658,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}狮子。"
+    "sentence": "游客们围着一{blank}狮子拍照。"
   },
   {
     "zh": "大象",
@@ -2699,7 +2689,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}熊猫。"
+    "sentence": "游客们围着一{blank}熊猫拍照。"
   },
   {
     "zh": "猴子",
@@ -2712,7 +2702,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}猴子。"
+    "sentence": "你见过一{blank}猴子吗？"
   },
   {
     "zh": "熊",
@@ -2753,7 +2743,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}狼。"
+    "sentence": "你见过一{blank}狼吗？"
   },
   {
     "zh": "狐狸",
@@ -2766,7 +2756,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}狐狸。"
+    "sentence": "游客们围着一{blank}狐狸拍照。"
   },
   {
     "zh": "鹿",
@@ -2784,7 +2774,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}鹿。"
+    "sentence": "游客们围着一{blank}鹿拍照。"
   },
   {
     "zh": "蛇",
@@ -2797,7 +2787,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}蛇。"
+    "sentence": "你见过一{blank}蛇吗？"
   },
   {
     "zh": "龙",
@@ -2816,7 +2806,7 @@
     "zh": "虫子",
     "pinyin": "chóngzi",
     "en": "bug",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
@@ -2828,85 +2818,85 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}虫子。"
+    "sentence": "树叶上停着一{blank}虫子。"
   },
   {
     "zh": "蝴蝶",
     "pinyin": "húdié",
     "en": "butterfly",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}蝴蝶。"
+    "sentence": "我在路边看到一{blank}蝴蝶。"
   },
   {
     "zh": "蜜蜂",
     "pinyin": "mìfēng",
     "en": "bee",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}蜜蜂。"
+    "sentence": "你见过一{blank}蜜蜂吗？"
   },
   {
     "zh": "蚂蚁",
     "pinyin": "mǎyǐ",
     "en": "ant",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}蚂蚁。"
+    "sentence": "我在路边看到一{blank}蚂蚁。"
   },
   {
     "zh": "蚊子",
     "pinyin": "wénzi",
     "en": "mosquito",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}蚊子。"
+    "sentence": "你见过一{blank}蚊子吗？"
   },
   {
     "zh": "苍蝇",
     "pinyin": "cāngying",
     "en": "fly",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}苍蝇。"
+    "sentence": "画册里画着一{blank}苍蝇。"
   },
   {
     "zh": "蜘蛛",
     "pinyin": "zhīzhū",
     "en": "spider",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}蜘蛛。"
+    "sentence": "你见过一{blank}蜘蛛吗？"
   },
   {
     "zh": "螃蟹",
@@ -2919,20 +2909,20 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}螃蟹。"
+    "sentence": "沙滩上爬着一{blank}螃蟹。"
   },
   {
     "zh": "青蛙",
     "pinyin": "qīngwā",
     "en": "frog",
-    "category": "animal",
+    "category": "bug",
     "answers": [
       {
         "zh": "只",
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}青蛙。"
+    "sentence": "画册里画着一{blank}青蛙。"
   },
   {
     "zh": "鲸鱼",
@@ -2986,7 +2976,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}骆驼。"
+    "sentence": "饲养员正在照顾一{blank}骆驼。"
   },
   {
     "zh": "斑马",
@@ -2999,7 +2989,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}斑马。"
+    "sentence": "我在电视上看到了一{blank}斑马。"
   },
   {
     "zh": "长颈鹿",
@@ -3017,7 +3007,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "动物园里有一{blank}长颈鹿。"
+    "sentence": "画册里画着一{blank}长颈鹿。"
   },
   {
     "zh": "燕子",
@@ -3030,7 +3020,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}燕子。"
+    "sentence": "你见过一{blank}燕子吗？"
   },
   {
     "zh": "鸽子",
@@ -3043,7 +3033,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}鸽子。"
+    "sentence": "游客们围着一{blank}鸽子拍照。"
   },
   {
     "zh": "老鹰",
@@ -3056,7 +3046,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}老鹰。"
+    "sentence": "你见过一{blank}老鹰吗？"
   },
   {
     "zh": "猫头鹰",
@@ -3069,7 +3059,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}猫头鹰。"
+    "sentence": "画册里画着一{blank}猫头鹰。"
   },
   {
     "zh": "孔雀",
@@ -3082,7 +3072,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}孔雀。"
+    "sentence": "画册里画着一{blank}孔雀。"
   },
   {
     "zh": "企鹅",
@@ -3095,7 +3085,7 @@
         "formal": true
       }
     ],
-    "sentence": "动物园里有一{blank}企鹅。"
+    "sentence": "游客们围着一{blank}企鹅拍照。"
   },
   {
     "zh": "树",
@@ -3113,7 +3103,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "花园里有一{blank}树。"
+    "sentence": "阳台上摆着一{blank}树。"
   },
   {
     "zh": "花",
@@ -3131,7 +3121,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "花园里有一{blank}花。"
+    "sentence": "春天到了，院子里长出一{blank}花。"
   },
   {
     "zh": "草",
@@ -3154,7 +3144,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "花园里有一{blank}草。"
+    "sentence": "这{blank}草长得真好。"
   },
   {
     "zh": "叶子",
@@ -3167,7 +3157,7 @@
         "formal": true
       }
     ],
-    "sentence": "花园里有一{blank}叶子。"
+    "sentence": "这{blank}叶子长得真好。"
   },
   {
     "zh": "竹子",
@@ -3185,7 +3175,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "花园里有一{blank}竹子。"
+    "sentence": "我在路边看到一{blank}竹子。"
   },
   {
     "zh": "玫瑰",
@@ -3203,7 +3193,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "花园里有一{blank}玫瑰。"
+    "sentence": "花园里种了一{blank}玫瑰。"
   },
   {
     "zh": "向日葵",
@@ -3221,7 +3211,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "花园里有一{blank}向日葵。"
+    "sentence": "这{blank}向日葵长得真好。"
   },
   {
     "zh": "松树",
@@ -3234,7 +3224,7 @@
         "formal": true
       }
     ],
-    "sentence": "花园里有一{blank}松树。"
+    "sentence": "这{blank}松树长得真好。"
   },
   {
     "zh": "柳树",
@@ -3247,7 +3237,7 @@
         "formal": true
       }
     ],
-    "sentence": "花园里有一{blank}柳树。"
+    "sentence": "我在路边看到一{blank}柳树。"
   },
   {
     "zh": "苹果树",
@@ -3260,7 +3250,7 @@
         "formal": true
       }
     ],
-    "sentence": "花园里有一{blank}苹果树。"
+    "sentence": "她指着一{blank}苹果树问我名字。"
   },
   {
     "zh": "香蕉",
@@ -3278,7 +3268,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}香蕉。"
+    "sentence": "你能帮我拿一{blank}香蕉吗？"
   },
   {
     "zh": "草莓",
@@ -3296,7 +3286,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}草莓。"
+    "sentence": "妈妈从厨房端出一{blank}草莓。"
   },
   {
     "zh": "葡萄",
@@ -3314,7 +3304,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}葡萄。"
+    "sentence": "他手里拿着一{blank}葡萄。"
   },
   {
     "zh": "橘子",
@@ -3327,7 +3317,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}橘子。"
+    "sentence": "他手里拿着一{blank}橘子。"
   },
   {
     "zh": "苹果",
@@ -3340,7 +3330,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}苹果。"
+    "sentence": "我去超市买了一{blank}苹果。"
   },
   {
     "zh": "梨",
@@ -3353,7 +3343,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}梨。"
+    "sentence": "我去超市买了一{blank}梨。"
   },
   {
     "zh": "桃子",
@@ -3366,65 +3356,65 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}桃子。"
+    "sentence": "你能帮我拿一{blank}桃子吗？"
   },
   {
     "zh": "西红柿",
     "pinyin": "xīhóngshì",
     "en": "tomato",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "个",
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}西红柿。"
+    "sentence": "冰箱里放着一{blank}西红柿。"
   },
   {
     "zh": "土豆",
     "pinyin": "tǔdòu",
     "en": "potato",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "个",
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}土豆。"
+    "sentence": "厨房里还有一{blank}土豆。"
   },
   {
     "zh": "胡萝卜",
     "pinyin": "húluóbo",
     "en": "carrot",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "根",
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}胡萝卜。"
+    "sentence": "我去超市买了一{blank}胡萝卜。"
   },
   {
     "zh": "黄瓜",
     "pinyin": "huángguā",
     "en": "cucumber",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "根",
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}黄瓜。"
+    "sentence": "冰箱里放着一{blank}黄瓜。"
   },
   {
     "zh": "茄子",
     "pinyin": "qiézi",
     "en": "eggplant",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "个",
@@ -3436,13 +3426,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}茄子。"
+    "sentence": "妈妈从市场带回一{blank}茄子。"
   },
   {
     "zh": "白菜",
     "pinyin": "báicài",
     "en": "cabbage",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "棵",
@@ -3454,13 +3444,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}白菜。"
+    "sentence": "厨房里还有一{blank}白菜。"
   },
   {
     "zh": "萝卜",
     "pinyin": "luóbo",
     "en": "radish",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "个",
@@ -3472,7 +3462,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}萝卜。"
+    "sentence": "做菜还需要一{blank}萝卜。"
   },
   {
     "zh": "米饭",
@@ -3485,7 +3475,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}米饭。"
+    "sentence": "你能帮我拿一{blank}米饭吗？"
   },
   {
     "zh": "面条",
@@ -3503,7 +3493,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}面条。"
+    "sentence": "你能帮我拿一{blank}面条吗？"
   },
   {
     "zh": "面包",
@@ -3521,13 +3511,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}面包。"
+    "sentence": "妈妈从厨房端出一{blank}面包。"
   },
   {
     "zh": "鸡蛋",
     "pinyin": "jīdàn",
     "en": "egg",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "个",
@@ -3539,7 +3529,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}鸡蛋。"
+    "sentence": "冰箱里放着一{blank}鸡蛋。"
   },
   {
     "zh": "蛋糕",
@@ -3557,7 +3547,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}蛋糕。"
+    "sentence": "我去超市买了一{blank}蛋糕。"
   },
   {
     "zh": "饼干",
@@ -3575,7 +3565,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}饼干。"
+    "sentence": "服务员端来一{blank}饼干。"
   },
   {
     "zh": "糖",
@@ -3593,7 +3583,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}糖。"
+    "sentence": "妈妈从厨房端出一{blank}糖。"
   },
   {
     "zh": "巧克力",
@@ -3624,7 +3614,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}饺子。"
+    "sentence": "冰箱里还有一{blank}饺子。"
   },
   {
     "zh": "包子",
@@ -3655,7 +3645,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}馒头。"
+    "sentence": "妈妈从厨房端出一{blank}馒头。"
   },
   {
     "zh": "三明治",
@@ -3673,7 +3663,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}三明治。"
+    "sentence": "妈妈从厨房端出一{blank}三明治。"
   },
   {
     "zh": "汉堡",
@@ -3686,7 +3676,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}汉堡。"
+    "sentence": "他手里拿着一{blank}汉堡。"
   },
   {
     "zh": "披萨",
@@ -3704,7 +3694,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}披萨。"
+    "sentence": "餐桌上摆着一{blank}披萨。"
   },
   {
     "zh": "薯条",
@@ -3727,7 +3717,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}薯条。"
+    "sentence": "他手里拿着一{blank}薯条。"
   },
   {
     "zh": "汤",
@@ -3740,7 +3730,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}汤。"
+    "sentence": "你能帮我拿一{blank}汤吗？"
   },
   {
     "zh": "粥",
@@ -3753,7 +3743,7 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}粥。"
+    "sentence": "他手里拿着一{blank}粥。"
   },
   {
     "zh": "早餐",
@@ -3820,7 +3810,7 @@
         "formal": true
       }
     ],
-    "sentence": "请给我一{blank}咖啡。"
+    "sentence": "冰箱里还剩一{blank}咖啡。"
   },
   {
     "zh": "茶",
@@ -3838,7 +3828,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "请给我一{blank}茶。"
+    "sentence": "运动完以后，他一口气喝了一{blank}茶。"
   },
   {
     "zh": "牛奶",
@@ -3861,7 +3851,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "请给我一{blank}牛奶。"
+    "sentence": "冰箱里还剩一{blank}牛奶。"
   },
   {
     "zh": "水",
@@ -3884,7 +3874,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "请给我一{blank}水。"
+    "sentence": "桌子上放着一{blank}水，不知道是谁的。"
   },
   {
     "zh": "果汁",
@@ -3902,7 +3892,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "请给我一{blank}果汁。"
+    "sentence": "运动完以后，他一口气喝了一{blank}果汁。"
   },
   {
     "zh": "啤酒",
@@ -3925,7 +3915,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "请给我一{blank}啤酒。"
+    "sentence": "桌子上放着一{blank}啤酒，不知道是谁的。"
   },
   {
     "zh": "酒",
@@ -3943,7 +3933,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "请给我一{blank}酒。"
+    "sentence": "冰箱里还剩一{blank}酒。"
   },
   {
     "zh": "可乐",
@@ -3966,7 +3956,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "请给我一{blank}可乐。"
+    "sentence": "桌子上放着一{blank}可乐，不知道是谁的。"
   },
   {
     "zh": "矿泉水",
@@ -3979,26 +3969,26 @@
         "formal": true
       }
     ],
-    "sentence": "请给我一{blank}矿泉水。"
+    "sentence": "桌子上放着一{blank}矿泉水，不知道是谁的。"
   },
   {
     "zh": "香肠",
     "pinyin": "xiāngcháng",
     "en": "sausage",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "根",
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}香肠。"
+    "sentence": "冰箱里放着一{blank}香肠。"
   },
   {
     "zh": "火腿",
     "pinyin": "huǒtuǐ",
     "en": "ham",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "块",
@@ -4010,13 +4000,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}火腿。"
+    "sentence": "妈妈从市场带回一{blank}火腿。"
   },
   {
     "zh": "肉",
     "pinyin": "ròu",
     "en": "meat",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "块",
@@ -4033,13 +4023,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}肉。"
+    "sentence": "冰箱里放着一{blank}肉。"
   },
   {
     "zh": "牛肉",
     "pinyin": "niúròu",
     "en": "beef",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "块",
@@ -4051,13 +4041,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}牛肉。"
+    "sentence": "妈妈从市场带回一{blank}牛肉。"
   },
   {
     "zh": "猪肉",
     "pinyin": "zhūròu",
     "en": "pork",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "块",
@@ -4069,13 +4059,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}猪肉。"
+    "sentence": "厨房里还有一{blank}猪肉。"
   },
   {
     "zh": "鸡肉",
     "pinyin": "jīròu",
     "en": "chicken meat",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "块",
@@ -4087,7 +4077,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}鸡肉。"
+    "sentence": "妈妈从市场带回一{blank}鸡肉。"
   },
   {
     "zh": "虾",
@@ -4100,13 +4090,13 @@
         "formal": true
       }
     ],
-    "sentence": "我想要一{blank}虾。"
+    "sentence": "服务员端来一{blank}虾。"
   },
   {
     "zh": "米",
     "pinyin": "mǐ",
     "en": "raw rice",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "粒",
@@ -4123,13 +4113,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}米。"
+    "sentence": "你能帮我拿一{blank}米吗？"
   },
   {
     "zh": "面粉",
     "pinyin": "miànfěn",
     "en": "flour",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "袋",
@@ -4141,13 +4131,13 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}面粉。"
+    "sentence": "厨房里还有一{blank}面粉。"
   },
   {
     "zh": "盐",
     "pinyin": "yán",
     "en": "salt",
-    "category": "food",
+    "category": "produce",
     "answers": [
       {
         "zh": "勺",
@@ -4159,7 +4149,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我想要一{blank}盐。"
+    "sentence": "做菜还需要一{blank}盐。"
   },
   {
     "zh": "书",
@@ -4177,7 +4167,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我读了一{blank}书。"
+    "sentence": "老师让我们读一{blank}书。"
   },
   {
     "zh": "字典",
@@ -4231,7 +4221,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我读了一{blank}小说。"
+    "sentence": "朋友给我推荐了一{blank}小说。"
   },
   {
     "zh": "杂志",
@@ -4249,7 +4239,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我读了一{blank}杂志。"
+    "sentence": "我在书店翻了一{blank}杂志。"
   },
   {
     "zh": "报纸",
@@ -4267,7 +4257,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我读了一{blank}报纸。"
+    "sentence": "爸爸每天早上买一{blank}报纸。"
   },
   {
     "zh": "信",
@@ -4280,7 +4270,7 @@
         "formal": true
       }
     ],
-    "sentence": "我读了一{blank}信。"
+    "sentence": "我在书店看到一{blank}信。"
   },
   {
     "zh": "明信片",
@@ -4311,7 +4301,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}邮票。"
+    "sentence": "这是谁的一{blank}邮票？"
   },
   {
     "zh": "照片",
@@ -4324,7 +4314,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}照片。"
+    "sentence": "我昨天刚买了一{blank}照片。"
   },
   {
     "zh": "画",
@@ -4342,7 +4332,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}画。"
+    "sentence": "架子上摆着一{blank}画。"
   },
   {
     "zh": "地图",
@@ -4360,7 +4350,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}地图。"
+    "sentence": "房间里有一{blank}地图。"
   },
   {
     "zh": "纸",
@@ -4373,7 +4363,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}纸。"
+    "sentence": "她手里拿着一{blank}纸。"
   },
   {
     "zh": "纸巾",
@@ -4391,7 +4381,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}纸巾。"
+    "sentence": "架子上摆着一{blank}纸巾。"
   },
   {
     "zh": "笔记本",
@@ -4404,7 +4394,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}笔记本。"
+    "sentence": "你看见我的那一{blank}笔记本了吗？"
   },
   {
     "zh": "本子",
@@ -4417,7 +4407,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}本子。"
+    "sentence": "房间里有一{blank}本子。"
   },
   {
     "zh": "日记",
@@ -4448,7 +4438,7 @@
         "formal": true
       }
     ],
-    "sentence": "我读了一{blank}作文。"
+    "sentence": "他昨天完成了一{blank}作文。"
   },
   {
     "zh": "文章",
@@ -4461,7 +4451,7 @@
         "formal": true
       }
     ],
-    "sentence": "我读了一{blank}文章。"
+    "sentence": "他昨天完成了一{blank}文章。"
   },
   {
     "zh": "诗",
@@ -4479,7 +4469,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我读了一{blank}诗。"
+    "sentence": "书架上放着一{blank}诗。"
   },
   {
     "zh": "歌词",
@@ -4497,7 +4487,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我读了一{blank}歌词。"
+    "sentence": "朋友给我推荐了一{blank}歌词。"
   },
   {
     "zh": "歌",
@@ -4510,7 +4500,7 @@
         "formal": true
       }
     ],
-    "sentence": "我听到了一{blank}歌。"
+    "sentence": "她轻轻哼了一{blank}歌。"
   },
   {
     "zh": "音乐",
@@ -4528,7 +4518,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我听到了一{blank}音乐。"
+    "sentence": "电台里刚播了一{blank}音乐。"
   },
   {
     "zh": "电影",
@@ -4546,7 +4536,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看了一{blank}电影。"
+    "sentence": "朋友推荐我看一{blank}电影。"
   },
   {
     "zh": "电视剧",
@@ -4564,7 +4554,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看了一{blank}电视剧。"
+    "sentence": "电视上正在播一{blank}电视剧。"
   },
   {
     "zh": "节目",
@@ -4600,7 +4590,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看了一{blank}新闻。"
+    "sentence": "电视上刚播了一{blank}新闻。"
   },
   {
     "zh": "故事",
@@ -4623,7 +4613,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我读了一{blank}故事。"
+    "sentence": "朋友给我推荐了一{blank}故事。"
   },
   {
     "zh": "笑话",
@@ -4659,7 +4649,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}问题。"
+    "sentence": "关于这一{blank}问题，我们以后再谈。"
   },
   {
     "zh": "题",
@@ -4672,7 +4662,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}题。"
+    "sentence": "大家都在谈论这一{blank}题。"
   },
   {
     "zh": "题目",
@@ -4690,7 +4680,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}题目。"
+    "sentence": "关于这一{blank}题目，我们以后再谈。"
   },
   {
     "zh": "作业",
@@ -4708,7 +4698,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}作业。"
+    "sentence": "这{blank}作业让我想了很久。"
   },
   {
     "zh": "任务",
@@ -4726,7 +4716,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}任务。"
+    "sentence": "这{blank}任务让我想了很久。"
   },
   {
     "zh": "计划",
@@ -4749,7 +4739,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}计划。"
+    "sentence": "你对这一{blank}计划有什么看法？"
   },
   {
     "zh": "方案",
@@ -4772,7 +4762,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}方案。"
+    "sentence": "这一{blank}方案对他来说很重要。"
   },
   {
     "zh": "办法",
@@ -4790,7 +4780,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}办法。"
+    "sentence": "这一{blank}办法对他来说很重要。"
   },
   {
     "zh": "主意",
@@ -4803,7 +4793,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}主意。"
+    "sentence": "这一{blank}主意对他来说很重要。"
   },
   {
     "zh": "想法",
@@ -4816,7 +4806,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}想法。"
+    "sentence": "关于这一{blank}想法，我们以后再谈。"
   },
   {
     "zh": "建议",
@@ -4834,7 +4824,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}建议。"
+    "sentence": "关于这一{blank}建议，我们以后再谈。"
   },
   {
     "zh": "意见",
@@ -4852,7 +4842,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}意见。"
+    "sentence": "关于这一{blank}意见，我们以后再谈。"
   },
   {
     "zh": "消息",
@@ -4870,7 +4860,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看了一{blank}消息。"
+    "sentence": "我刚收到一{blank}消息。"
   },
   {
     "zh": "短信",
@@ -4883,7 +4873,7 @@
         "formal": true
       }
     ],
-    "sentence": "我看了一{blank}短信。"
+    "sentence": "他给我发了一{blank}短信。"
   },
   {
     "zh": "邮件",
@@ -4896,7 +4886,7 @@
         "formal": true
       }
     ],
-    "sentence": "我收到了一{blank}邮件。"
+    "sentence": "他递给我一{blank}邮件。"
   },
   {
     "zh": "微信",
@@ -4909,7 +4899,7 @@
         "formal": true
       }
     ],
-    "sentence": "我看了一{blank}微信。"
+    "sentence": "她给我发了一{blank}微信。"
   },
   {
     "zh": "电话",
@@ -4927,7 +4917,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}电话。"
+    "sentence": "这{blank}电话让我想了很久。"
   },
   {
     "zh": "手机",
@@ -4950,7 +4940,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}手机。"
+    "sentence": "他从包里拿出一{blank}手机。"
   },
   {
     "zh": "电脑",
@@ -4968,7 +4958,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}电脑。"
+    "sentence": "她手里拿着一{blank}电脑。"
   },
   {
     "zh": "电视",
@@ -4981,7 +4971,7 @@
         "formal": true
       }
     ],
-    "sentence": "房间里有一{blank}电视。"
+    "sentence": "屋里摆着一{blank}电视。"
   },
   {
     "zh": "冰箱",
@@ -4994,7 +4984,7 @@
         "formal": true
       }
     ],
-    "sentence": "房间里有一{blank}冰箱。"
+    "sentence": "房间里放着一{blank}冰箱。"
   },
   {
     "zh": "洗衣机",
@@ -5007,7 +4997,7 @@
         "formal": true
       }
     ],
-    "sentence": "房间里有一{blank}洗衣机。"
+    "sentence": "屋里摆着一{blank}洗衣机。"
   },
   {
     "zh": "空调",
@@ -5020,7 +5010,7 @@
         "formal": true
       }
     ],
-    "sentence": "房间里有一{blank}空调。"
+    "sentence": "昨天刚送来一{blank}空调。"
   },
   {
     "zh": "相机",
@@ -5038,7 +5028,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}相机。"
+    "sentence": "她手里拿着一{blank}相机。"
   },
   {
     "zh": "收音机",
@@ -5051,7 +5041,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}收音机。"
+    "sentence": "房间里有一{blank}收音机。"
   },
   {
     "zh": "手表",
@@ -5069,7 +5059,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}手表。"
+    "sentence": "他从包里拿出一{blank}手表。"
   },
   {
     "zh": "钟",
@@ -5087,7 +5077,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}钟。"
+    "sentence": "这是谁的一{blank}钟？"
   },
   {
     "zh": "灯",
@@ -5105,7 +5095,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}灯。"
+    "sentence": "桌子上放着一{blank}灯。"
   },
   {
     "zh": "蜡烛",
@@ -5123,7 +5113,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}蜡烛。"
+    "sentence": "你看见我的那一{blank}蜡烛了吗？"
   },
   {
     "zh": "伞",
@@ -5141,7 +5131,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}伞。"
+    "sentence": "我昨天刚买了一{blank}伞。"
   },
   {
     "zh": "钥匙",
@@ -5159,7 +5149,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}钥匙。"
+    "sentence": "我昨天刚买了一{blank}钥匙。"
   },
   {
     "zh": "锁",
@@ -5177,7 +5167,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}锁。"
+    "sentence": "架子上摆着一{blank}锁。"
   },
   {
     "zh": "刀",
@@ -5190,7 +5180,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}刀。"
+    "sentence": "架子上摆着一{blank}刀。"
   },
   {
     "zh": "剪刀",
@@ -5203,7 +5193,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}剪刀。"
+    "sentence": "我昨天刚买了一{blank}剪刀。"
   },
   {
     "zh": "吉他",
@@ -5216,7 +5206,7 @@
         "formal": true
       }
     ],
-    "sentence": "房间里有一{blank}吉他。"
+    "sentence": "搬家时，我们买了一{blank}吉他。"
   },
   {
     "zh": "钢琴",
@@ -5229,7 +5219,7 @@
         "formal": true
       }
     ],
-    "sentence": "房间里有一{blank}钢琴。"
+    "sentence": "家里有一{blank}钢琴。"
   },
   {
     "zh": "小提琴",
@@ -5242,7 +5232,7 @@
         "formal": true
       }
     ],
-    "sentence": "房间里有一{blank}小提琴。"
+    "sentence": "我家里新添了一{blank}小提琴。"
   },
   {
     "zh": "椅子",
@@ -5265,7 +5255,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}椅子。"
+    "sentence": "屋里摆着一{blank}椅子。"
   },
   {
     "zh": "桌子",
@@ -5283,7 +5273,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}桌子。"
+    "sentence": "昨天刚送来一{blank}桌子。"
   },
   {
     "zh": "床",
@@ -5301,7 +5291,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}床。"
+    "sentence": "搬家时，我们买了一{blank}床。"
   },
   {
     "zh": "沙发",
@@ -5324,7 +5314,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}沙发。"
+    "sentence": "搬家时，我们买了一{blank}沙发。"
   },
   {
     "zh": "柜子",
@@ -5342,7 +5332,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}柜子。"
+    "sentence": "搬家时，我们买了一{blank}柜子。"
   },
   {
     "zh": "书架",
@@ -5360,7 +5350,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}书架。"
+    "sentence": "屋里摆着一{blank}书架。"
   },
   {
     "zh": "扇子",
@@ -5373,7 +5363,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}扇子。"
+    "sentence": "桌子上放着一{blank}扇子。"
   },
   {
     "zh": "镜子",
@@ -5391,7 +5381,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}镜子。"
+    "sentence": "架子上摆着一{blank}镜子。"
   },
   {
     "zh": "梳子",
@@ -5409,7 +5399,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}梳子。"
+    "sentence": "架子上摆着一{blank}梳子。"
   },
   {
     "zh": "毛巾",
@@ -5422,7 +5412,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}毛巾。"
+    "sentence": "这是谁的一{blank}毛巾？"
   },
   {
     "zh": "被子",
@@ -5440,7 +5430,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}被子。"
+    "sentence": "屋里摆着一{blank}被子。"
   },
   {
     "zh": "枕头",
@@ -5458,7 +5448,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}枕头。"
+    "sentence": "家里有一{blank}枕头。"
   },
   {
     "zh": "毯子",
@@ -5476,7 +5466,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}毯子。"
+    "sentence": "昨天刚送来一{blank}毯子。"
   },
   {
     "zh": "窗帘",
@@ -5494,7 +5484,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}窗帘。"
+    "sentence": "我家里新添了一{blank}窗帘。"
   },
   {
     "zh": "地毯",
@@ -5512,7 +5502,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "房间里有一{blank}地毯。"
+    "sentence": "家里有一{blank}地毯。"
   },
   {
     "zh": "布",
@@ -5530,7 +5520,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}布。"
+    "sentence": "她手里拿着一{blank}布。"
   },
   {
     "zh": "绳子",
@@ -5548,7 +5538,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}绳子。"
+    "sentence": "架子上摆着一{blank}绳子。"
   },
   {
     "zh": "线",
@@ -5566,7 +5556,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}线。"
+    "sentence": "你看见我的那一{blank}线了吗？"
   },
   {
     "zh": "针",
@@ -5584,7 +5574,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}针。"
+    "sentence": "她手里拿着一{blank}针。"
   },
   {
     "zh": "钉子",
@@ -5607,7 +5597,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}钉子。"
+    "sentence": "这是谁的一{blank}钉子？"
   },
   {
     "zh": "石头",
@@ -5625,7 +5615,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}石头。"
+    "sentence": "他从包里拿出一{blank}石头。"
   },
   {
     "zh": "砖",
@@ -5638,7 +5628,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}砖。"
+    "sentence": "架子上摆着一{blank}砖。"
   },
   {
     "zh": "木板",
@@ -5651,7 +5641,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}木板。"
+    "sentence": "我昨天刚买了一{blank}木板。"
   },
   {
     "zh": "木头",
@@ -5669,7 +5659,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}木头。"
+    "sentence": "他从包里拿出一{blank}木头。"
   },
   {
     "zh": "橡皮",
@@ -5682,7 +5672,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}橡皮。"
+    "sentence": "房间里有一{blank}橡皮。"
   },
   {
     "zh": "铅笔",
@@ -5700,7 +5690,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}铅笔。"
+    "sentence": "我昨天刚买了一{blank}铅笔。"
   },
   {
     "zh": "钢笔",
@@ -5713,7 +5703,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}钢笔。"
+    "sentence": "这是谁的一{blank}钢笔？"
   },
   {
     "zh": "笔",
@@ -5726,7 +5716,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}笔。"
+    "sentence": "他从包里拿出一{blank}笔。"
   },
   {
     "zh": "毛笔",
@@ -5739,7 +5729,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}毛笔。"
+    "sentence": "他从包里拿出一{blank}毛笔。"
   },
   {
     "zh": "画笔",
@@ -5757,7 +5747,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}画笔。"
+    "sentence": "你看见我的那一{blank}画笔了吗？"
   },
   {
     "zh": "粉笔",
@@ -5775,7 +5765,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}粉笔。"
+    "sentence": "他从包里拿出一{blank}粉笔。"
   },
   {
     "zh": "尺子",
@@ -5788,7 +5778,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}尺子。"
+    "sentence": "房间里有一{blank}尺子。"
   },
   {
     "zh": "书包",
@@ -5806,7 +5796,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}书包。"
+    "sentence": "我昨天刚买了一{blank}书包。"
   },
   {
     "zh": "铅笔盒",
@@ -5824,7 +5814,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}铅笔盒。"
+    "sentence": "我昨天刚买了一{blank}铅笔盒。"
   },
   {
     "zh": "卡片",
@@ -5837,7 +5827,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}卡片。"
+    "sentence": "架子上摆着一{blank}卡片。"
   },
   {
     "zh": "光盘",
@@ -5850,7 +5840,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}光盘。"
+    "sentence": "这是谁的一{blank}光盘？"
   },
   {
     "zh": "磁带",
@@ -5868,7 +5858,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}磁带。"
+    "sentence": "桌子上放着一{blank}磁带。"
   },
   {
     "zh": "电池",
@@ -5886,7 +5876,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}电池。"
+    "sentence": "她手里拿着一{blank}电池。"
   },
   {
     "zh": "灯泡",
@@ -5904,7 +5894,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}灯泡。"
+    "sentence": "桌子上放着一{blank}灯泡。"
   },
   {
     "zh": "火柴",
@@ -5922,7 +5912,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}火柴。"
+    "sentence": "她手里拿着一{blank}火柴。"
   },
   {
     "zh": "打火机",
@@ -5940,7 +5930,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}打火机。"
+    "sentence": "架子上摆着一{blank}打火机。"
   },
   {
     "zh": "香烟",
@@ -5963,7 +5953,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}香烟。"
+    "sentence": "她手里拿着一{blank}香烟。"
   },
   {
     "zh": "礼物",
@@ -5986,7 +5976,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}礼物。"
+    "sentence": "大家都在谈论这一{blank}礼物。"
   },
   {
     "zh": "红包",
@@ -5999,7 +5989,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}红包。"
+    "sentence": "桌子上放着一{blank}红包。"
   },
   {
     "zh": "钱",
@@ -6066,7 +6056,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}存款。"
+    "sentence": "你对这一{blank}存款有什么看法？"
   },
   {
     "zh": "债",
@@ -6079,7 +6069,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}债。"
+    "sentence": "这一{blank}债对他来说很重要。"
   },
   {
     "zh": "账",
@@ -6110,7 +6100,7 @@
         "formal": true
       }
     ],
-    "sentence": "我收到了一{blank}发票。"
+    "sentence": "请给我开一{blank}发票。"
   },
   {
     "zh": "票",
@@ -6123,7 +6113,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}票。"
+    "sentence": "架子上摆着一{blank}票。"
   },
   {
     "zh": "电影票",
@@ -6136,7 +6126,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}电影票。"
+    "sentence": "房间里有一{blank}电影票。"
   },
   {
     "zh": "机票",
@@ -6149,7 +6139,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}机票。"
+    "sentence": "他从包里拿出一{blank}机票。"
   },
   {
     "zh": "车票",
@@ -6162,7 +6152,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}车票。"
+    "sentence": "这是谁的一{blank}车票？"
   },
   {
     "zh": "门票",
@@ -6175,7 +6165,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}门票。"
+    "sentence": "他从包里拿出一{blank}门票。"
   },
   {
     "zh": "硬币",
@@ -6193,7 +6183,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}硬币。"
+    "sentence": "钱包里有一{blank}硬币。"
   },
   {
     "zh": "纸币",
@@ -6206,7 +6196,7 @@
         "formal": true
       }
     ],
-    "sentence": "桌子上有一{blank}纸币。"
+    "sentence": "钱包里有一{blank}纸币。"
   },
   {
     "zh": "钞票",
@@ -6224,7 +6214,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}钞票。"
+    "sentence": "她从包里拿出一{blank}钞票。"
   },
   {
     "zh": "房子",
@@ -6247,7 +6237,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}房子。"
+    "sentence": "地图上标着一{blank}房子。"
   },
   {
     "zh": "房间",
@@ -6355,7 +6345,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}公寓。"
+    "sentence": "附近有一{blank}公寓。"
   },
   {
     "zh": "楼",
@@ -6378,7 +6368,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}楼。"
+    "sentence": "地图上标着一{blank}楼。"
   },
   {
     "zh": "大楼",
@@ -6396,7 +6386,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}大楼。"
+    "sentence": "我从远处看到一{blank}大楼。"
   },
   {
     "zh": "学校",
@@ -6414,7 +6404,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}学校。"
+    "sentence": "我从远处看到一{blank}学校。"
   },
   {
     "zh": "大学",
@@ -6432,7 +6422,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}大学。"
+    "sentence": "这{blank}大学看上去很漂亮。"
   },
   {
     "zh": "医院",
@@ -6450,7 +6440,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}医院。"
+    "sentence": "附近有一{blank}医院。"
   },
   {
     "zh": "银行",
@@ -6476,7 +6466,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}公司。"
+    "sentence": "我从远处看到一{blank}公司。"
   },
   {
     "zh": "工厂",
@@ -6494,7 +6484,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}工厂。"
+    "sentence": "这{blank}工厂看上去很漂亮。"
   },
   {
     "zh": "商店",
@@ -6512,7 +6502,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}商店。"
+    "sentence": "地图上标着一{blank}商店。"
   },
   {
     "zh": "超市",
@@ -6525,7 +6515,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}超市。"
+    "sentence": "地图上标着一{blank}超市。"
   },
   {
     "zh": "饭店",
@@ -6538,7 +6528,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}饭店。"
+    "sentence": "附近有一{blank}饭店。"
   },
   {
     "zh": "酒店",
@@ -6556,7 +6546,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}酒店。"
+    "sentence": "照片里是一{blank}酒店。"
   },
   {
     "zh": "图书馆",
@@ -6574,7 +6564,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}图书馆。"
+    "sentence": "地图上标着一{blank}图书馆。"
   },
   {
     "zh": "博物馆",
@@ -6610,7 +6600,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}公园。"
+    "sentence": "这{blank}公园看上去很漂亮。"
   },
   {
     "zh": "机场",
@@ -6628,7 +6618,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}机场。"
+    "sentence": "附近有一{blank}机场。"
   },
   {
     "zh": "车站",
@@ -6646,7 +6636,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}车站。"
+    "sentence": "我从远处看到一{blank}车站。"
   },
   {
     "zh": "桥",
@@ -6664,7 +6654,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}桥。"
+    "sentence": "我从远处看到一{blank}桥。"
   },
   {
     "zh": "大门",
@@ -6716,7 +6706,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}塔。"
+    "sentence": "照片里是一{blank}塔。"
   },
   {
     "zh": "庙",
@@ -6729,7 +6719,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}庙。"
+    "sentence": "附近有一{blank}庙。"
   },
   {
     "zh": "教堂",
@@ -6742,7 +6732,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}教堂。"
+    "sentence": "我从远处看到一{blank}教堂。"
   },
   {
     "zh": "城堡",
@@ -6755,7 +6745,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}城堡。"
+    "sentence": "这{blank}城堡看上去很漂亮。"
   },
   {
     "zh": "城市",
@@ -6786,7 +6776,7 @@
         "formal": true
       }
     ],
-    "sentence": "我们城市里有一{blank}国家。"
+    "sentence": "附近有一{blank}国家。"
   },
   {
     "zh": "省",
@@ -6835,7 +6825,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}岛。"
+    "sentence": "我从远处看到一{blank}岛。"
   },
   {
     "zh": "山",
@@ -6853,7 +6843,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看见了一{blank}山。"
+    "sentence": "他指着一{blank}山让我看。"
   },
   {
     "zh": "河",
@@ -6866,7 +6856,7 @@
         "formal": true
       }
     ],
-    "sentence": "我看见了一{blank}河。"
+    "sentence": "远处有一{blank}河。"
   },
   {
     "zh": "江",
@@ -6879,7 +6869,7 @@
         "formal": true
       }
     ],
-    "sentence": "我看见了一{blank}江。"
+    "sentence": "他指着一{blank}江让我看。"
   },
   {
     "zh": "湖",
@@ -6897,7 +6887,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看见了一{blank}湖。"
+    "sentence": "他指着一{blank}湖让我看。"
   },
   {
     "zh": "海",
@@ -6910,7 +6900,7 @@
         "formal": true
       }
     ],
-    "sentence": "我看见了一{blank}海。"
+    "sentence": "他指着一{blank}海让我看。"
   },
   {
     "zh": "森林",
@@ -6923,7 +6913,7 @@
         "formal": true
       }
     ],
-    "sentence": "我看见了一{blank}森林。"
+    "sentence": "画上画着一{blank}森林。"
   },
   {
     "zh": "草原",
@@ -6949,7 +6939,7 @@
         "formal": true
       }
     ],
-    "sentence": "我看见了一{blank}沙漠。"
+    "sentence": "照片里有一{blank}沙漠。"
   },
   {
     "zh": "花园",
@@ -6985,7 +6975,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我们城市里有一{blank}广场。"
+    "sentence": "这{blank}广场看上去很漂亮。"
   },
   {
     "zh": "车",
@@ -6998,7 +6988,7 @@
         "formal": true
       }
     ],
-    "sentence": "路边停着一{blank}车。"
+    "sentence": "这{blank}车看起来很新。"
   },
   {
     "zh": "汽车",
@@ -7016,7 +7006,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "路边停着一{blank}汽车。"
+    "sentence": "他刚买了一{blank}汽车。"
   },
   {
     "zh": "自行车",
@@ -7029,7 +7019,7 @@
         "formal": true
       }
     ],
-    "sentence": "路边停着一{blank}自行车。"
+    "sentence": "这{blank}自行车看起来很新。"
   },
   {
     "zh": "摩托车",
@@ -7042,7 +7032,7 @@
         "formal": true
       }
     ],
-    "sentence": "路边停着一{blank}摩托车。"
+    "sentence": "路上有一{blank}摩托车正慢慢开过来。"
   },
   {
     "zh": "卡车",
@@ -7060,7 +7050,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "路边停着一{blank}卡车。"
+    "sentence": "我见过一{blank}卡车。"
   },
   {
     "zh": "公交车",
@@ -7091,7 +7081,7 @@
         "formal": true
       }
     ],
-    "sentence": "路边停着一{blank}出租车。"
+    "sentence": "路上有一{blank}出租车正慢慢开过来。"
   },
   {
     "zh": "火车",
@@ -7109,7 +7099,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "路边停着一{blank}火车。"
+    "sentence": "路上有一{blank}火车正慢慢开过来。"
   },
   {
     "zh": "飞机",
@@ -7122,7 +7112,7 @@
         "formal": true
       }
     ],
-    "sentence": "路边停着一{blank}飞机。"
+    "sentence": "路上有一{blank}飞机正慢慢开过来。"
   },
   {
     "zh": "船",
@@ -7140,7 +7130,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "路边停着一{blank}船。"
+    "sentence": "路上有一{blank}船正慢慢开过来。"
   },
   {
     "zh": "轮船",
@@ -7158,7 +7148,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "路边停着一{blank}轮船。"
+    "sentence": "这{blank}轮船看起来很新。"
   },
   {
     "zh": "帆船",
@@ -7176,7 +7166,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "路边停着一{blank}帆船。"
+    "sentence": "门口有一{blank}帆船。"
   },
   {
     "zh": "地铁",
@@ -7207,7 +7197,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "路边停着一{blank}拖拉机。"
+    "sentence": "我见过一{blank}拖拉机。"
   },
   {
     "zh": "衣服",
@@ -7225,7 +7215,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我买了一{blank}衣服。"
+    "sentence": "她试了一{blank}衣服，觉得很合适。"
   },
   {
     "zh": "衬衫",
@@ -7238,7 +7228,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}衬衫。"
+    "sentence": "出门前，他又检查了一{blank}衬衫。"
   },
   {
     "zh": "裤子",
@@ -7264,7 +7254,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}裙子。"
+    "sentence": "这{blank}裙子是新的。"
   },
   {
     "zh": "外套",
@@ -7290,7 +7280,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}大衣。"
+    "sentence": "这{blank}大衣是新的。"
   },
   {
     "zh": "毛衣",
@@ -7303,7 +7293,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}毛衣。"
+    "sentence": "出门前，他又检查了一{blank}毛衣。"
   },
   {
     "zh": "T恤",
@@ -7316,7 +7306,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}T恤。"
+    "sentence": "收拾行李时，我带了一{blank}T恤。"
   },
   {
     "zh": "帽子",
@@ -7352,7 +7342,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我买了一{blank}鞋。"
+    "sentence": "商店里挂着一{blank}鞋。"
   },
   {
     "zh": "袜子",
@@ -7370,7 +7360,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我买了一{blank}袜子。"
+    "sentence": "商店里挂着一{blank}袜子。"
   },
   {
     "zh": "手套",
@@ -7388,7 +7378,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我买了一{blank}手套。"
+    "sentence": "出门前，他又检查了一{blank}手套。"
   },
   {
     "zh": "眼镜",
@@ -7401,7 +7391,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}眼镜。"
+    "sentence": "出门前，他又检查了一{blank}眼镜。"
   },
   {
     "zh": "围巾",
@@ -7414,7 +7404,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}围巾。"
+    "sentence": "她试了一{blank}围巾，觉得很合适。"
   },
   {
     "zh": "领带",
@@ -7427,7 +7417,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}领带。"
+    "sentence": "收拾行李时，我带了一{blank}领带。"
   },
   {
     "zh": "腰带",
@@ -7440,7 +7430,7 @@
         "formal": true
       }
     ],
-    "sentence": "我买了一{blank}腰带。"
+    "sentence": "她试了一{blank}腰带，觉得很合适。"
   },
   {
     "zh": "背包",
@@ -7458,7 +7448,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}背包。"
+    "sentence": "这是谁的一{blank}背包？"
   },
   {
     "zh": "钱包",
@@ -7476,7 +7466,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}钱包。"
+    "sentence": "她手里拿着一{blank}钱包。"
   },
   {
     "zh": "行李箱",
@@ -7494,7 +7484,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}行李箱。"
+    "sentence": "我昨天刚买了一{blank}行李箱。"
   },
   {
     "zh": "袋子",
@@ -7512,7 +7502,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}袋子。"
+    "sentence": "我昨天刚买了一{blank}袋子。"
   },
   {
     "zh": "盒子",
@@ -7530,7 +7520,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}盒子。"
+    "sentence": "我昨天刚买了一{blank}盒子。"
   },
   {
     "zh": "瓶子",
@@ -7548,7 +7538,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}瓶子。"
+    "sentence": "架子上摆着一{blank}瓶子。"
   },
   {
     "zh": "杯子",
@@ -7566,7 +7556,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}杯子。"
+    "sentence": "桌子上放着一{blank}杯子。"
   },
   {
     "zh": "碗",
@@ -7584,7 +7574,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}碗。"
+    "sentence": "我昨天刚买了一{blank}碗。"
   },
   {
     "zh": "盘子",
@@ -7602,7 +7592,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}盘子。"
+    "sentence": "你看见我的那一{blank}盘子了吗？"
   },
   {
     "zh": "筷子",
@@ -7620,7 +7610,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}筷子。"
+    "sentence": "你看见我的那一{blank}筷子了吗？"
   },
   {
     "zh": "勺子",
@@ -7638,7 +7628,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}勺子。"
+    "sentence": "这是谁的一{blank}勺子？"
   },
   {
     "zh": "叉子",
@@ -7656,7 +7646,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}叉子。"
+    "sentence": "这是谁的一{blank}叉子？"
   },
   {
     "zh": "锅",
@@ -7674,7 +7664,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "厨房里有一{blank}锅。"
+    "sentence": "妈妈刚洗好一{blank}锅。"
   },
   {
     "zh": "壶",
@@ -7692,7 +7682,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}壶。"
+    "sentence": "架子上摆着一{blank}壶。"
   },
   {
     "zh": "桶",
@@ -7710,7 +7700,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}桶。"
+    "sentence": "这是谁的一{blank}桶？"
   },
   {
     "zh": "篮子",
@@ -7728,7 +7718,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}篮子。"
+    "sentence": "桌子上放着一{blank}篮子。"
   },
   {
     "zh": "云",
@@ -7782,7 +7772,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "外面下着一{blank}雪。"
+    "sentence": "窗外下着一{blank}雪。"
   },
   {
     "zh": "风",
@@ -7885,7 +7875,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看见了一{blank}太阳。"
+    "sentence": "远处有一{blank}太阳。"
   },
   {
     "zh": "彩虹",
@@ -7903,7 +7893,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看见了一{blank}彩虹。"
+    "sentence": "照片里有一{blank}彩虹。"
   },
   {
     "zh": "火",
@@ -7939,7 +7929,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看见了一{blank}烟。"
+    "sentence": "远处有一{blank}烟。"
   },
   {
     "zh": "雾",
@@ -7957,7 +7947,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看见了一{blank}雾。"
+    "sentence": "清晨，外面有一{blank}雾。"
   },
   {
     "zh": "波浪",
@@ -7975,7 +7965,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我看见了一{blank}波浪。"
+    "sentence": "海面上涌起一{blank}波浪。"
   },
   {
     "zh": "路",
@@ -8006,7 +7996,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}事。"
+    "sentence": "这一{blank}事对他来说很重要。"
   },
   {
     "zh": "事情",
@@ -8024,7 +8014,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}事情。"
+    "sentence": "你对这一{blank}事情有什么看法？"
   },
   {
     "zh": "东西",
@@ -8042,7 +8032,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}东西。"
+    "sentence": "关于这一{blank}东西，我们以后再谈。"
   },
   {
     "zh": "会议",
@@ -8096,7 +8086,7 @@
         "formal": true
       }
     ],
-    "sentence": "昨天有一{blank}比赛。"
+    "sentence": "这{blank}比赛给我留下了很深的印象。"
   },
   {
     "zh": "考试",
@@ -8114,7 +8104,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}考试。"
+    "sentence": "听说下个月有一{blank}考试。"
   },
   {
     "zh": "课",
@@ -8186,7 +8176,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}手术。"
+    "sentence": "这{blank}手术给我留下了很深的印象。"
   },
   {
     "zh": "旅行",
@@ -8204,7 +8194,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}旅行。"
+    "sentence": "大家聊起了一{blank}旅行。"
   },
   {
     "zh": "假期",
@@ -8266,7 +8256,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}派对。"
+    "sentence": "这{blank}派对给我留下了很深的印象。"
   },
   {
     "zh": "婚礼",
@@ -8292,7 +8282,7 @@
         "formal": true
       }
     ],
-    "sentence": "昨天有一{blank}葬礼。"
+    "sentence": "听说下个月有一{blank}葬礼。"
   },
   {
     "zh": "演出",
@@ -8305,7 +8295,7 @@
         "formal": true
       }
     ],
-    "sentence": "昨天有一{blank}演出。"
+    "sentence": "这{blank}演出真让人难忘。"
   },
   {
     "zh": "音乐会",
@@ -8318,7 +8308,7 @@
         "formal": true
       }
     ],
-    "sentence": "昨天有一{blank}音乐会。"
+    "sentence": "这{blank}音乐会真让人难忘。"
   },
   {
     "zh": "展览",
@@ -8336,7 +8326,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}展览。"
+    "sentence": "听说下个月有一{blank}展览。"
   },
   {
     "zh": "战争",
@@ -8354,7 +8344,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}战争。"
+    "sentence": "听说下个月有一{blank}战争。"
   },
   {
     "zh": "战斗",
@@ -8372,7 +8362,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}战斗。"
+    "sentence": "大家聊起了一{blank}战斗。"
   },
   {
     "zh": "机会",
@@ -8390,7 +8380,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}机会。"
+    "sentence": "这一{blank}机会对他来说很重要。"
   },
   {
     "zh": "访问",
@@ -8403,7 +8393,7 @@
         "formal": true
       }
     ],
-    "sentence": "昨天有一{blank}访问。"
+    "sentence": "这{blank}访问给我留下了很深的印象。"
   },
   {
     "zh": "实验",
@@ -8421,7 +8411,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "昨天有一{blank}实验。"
+    "sentence": "这{blank}实验对他来说很重要。"
   },
   {
     "zh": "梦",
@@ -8475,7 +8465,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}话。"
+    "sentence": "这一{blank}话对他来说很重要。"
   },
   {
     "zh": "语言",
@@ -8493,7 +8483,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}语言。"
+    "sentence": "老师向我们介绍了一{blank}语言。"
   },
   {
     "zh": "外语",
@@ -8511,7 +8501,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}外语。"
+    "sentence": "老师向我们介绍了一{blank}外语。"
   },
   {
     "zh": "课程",
@@ -8529,7 +8519,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}课程。"
+    "sentence": "我对这一{blank}课程很感兴趣。"
   },
   {
     "zh": "学科",
@@ -8542,7 +8532,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}学科。"
+    "sentence": "老师向我们介绍了一{blank}学科。"
   },
   {
     "zh": "技术",
@@ -8560,7 +8550,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}技术。"
+    "sentence": "我对这一{blank}技术很感兴趣。"
   },
   {
     "zh": "手艺",
@@ -8573,7 +8563,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}手艺。"
+    "sentence": "这一{blank}手艺需要时间练习。"
   },
   {
     "zh": "专业",
@@ -8591,7 +8581,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}专业。"
+    "sentence": "老师向我们介绍了一{blank}专业。"
   },
   {
     "zh": "学问",
@@ -8622,7 +8612,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}艺术。"
+    "sentence": "我对这一{blank}艺术很感兴趣。"
   },
   {
     "zh": "文化",
@@ -8635,7 +8625,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}文化。"
+    "sentence": "这一{blank}文化对他来说很重要。"
   },
   {
     "zh": "传统",
@@ -8653,7 +8643,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}传统。"
+    "sentence": "这{blank}传统让我想了很久。"
   },
   {
     "zh": "风俗",
@@ -8671,7 +8661,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}风俗。"
+    "sentence": "你对这一{blank}风俗有什么看法？"
   },
   {
     "zh": "习惯",
@@ -8689,7 +8679,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}习惯。"
+    "sentence": "大家都在谈论这一{blank}习惯。"
   },
   {
     "zh": "方法",
@@ -8707,7 +8697,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}方法。"
+    "sentence": "这一{blank}方法对他来说很重要。"
   },
   {
     "zh": "政策",
@@ -8725,7 +8715,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}政策。"
+    "sentence": "关于这一{blank}政策，我们以后再谈。"
   },
   {
     "zh": "法律",
@@ -8743,7 +8733,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}法律。"
+    "sentence": "大家都在谈论这一{blank}法律。"
   },
   {
     "zh": "规定",
@@ -8761,7 +8751,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}规定。"
+    "sentence": "这{blank}规定让我想了很久。"
   },
   {
     "zh": "规则",
@@ -8797,7 +8787,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}合同。"
+    "sentence": "桌上放着一{blank}合同。"
   },
   {
     "zh": "文件",
@@ -8815,7 +8805,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}文件。"
+    "sentence": "桌上放着一{blank}文件。"
   },
   {
     "zh": "报告",
@@ -8851,7 +8841,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}表格。"
+    "sentence": "请填好一{blank}表格。"
   },
   {
     "zh": "名单",
@@ -8869,7 +8859,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}名单。"
+    "sentence": "老师贴出了一{blank}名单。"
   },
   {
     "zh": "清单",
@@ -8887,7 +8877,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}清单。"
+    "sentence": "我列了一{blank}清单。"
   },
   {
     "zh": "简历",
@@ -8905,7 +8895,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}简历。"
+    "sentence": "我投了一{blank}简历。"
   },
   {
     "zh": "证明",
@@ -8923,7 +8913,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}证明。"
+    "sentence": "公司给我开了一{blank}证明。"
   },
   {
     "zh": "证书",
@@ -8941,7 +8931,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我收到了一{blank}证书。"
+    "sentence": "我拿到了一{blank}证书。"
   },
   {
     "zh": "奖状",
@@ -8954,7 +8944,7 @@
         "formal": true
       }
     ],
-    "sentence": "我收到了一{blank}奖状。"
+    "sentence": "他获得了一{blank}奖状。"
   },
   {
     "zh": "奖杯",
@@ -8972,7 +8962,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}奖杯。"
+    "sentence": "我昨天刚买了一{blank}奖杯。"
   },
   {
     "zh": "奖牌",
@@ -8990,7 +8980,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "桌子上有一{blank}奖牌。"
+    "sentence": "他从包里拿出一{blank}奖牌。"
   },
   {
     "zh": "理想",
@@ -9003,7 +8993,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}理想。"
+    "sentence": "这一{blank}理想对他来说很重要。"
   },
   {
     "zh": "目标",
@@ -9021,7 +9011,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}目标。"
+    "sentence": "你对这一{blank}目标有什么看法？"
   },
   {
     "zh": "要求",
@@ -9044,7 +9034,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}要求。"
+    "sentence": "关于这一{blank}要求，我们以后再谈。"
   },
   {
     "zh": "条件",
@@ -9062,7 +9052,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}条件。"
+    "sentence": "这一{blank}条件对他来说很重要。"
   },
   {
     "zh": "理由",
@@ -9080,7 +9070,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}理由。"
+    "sentence": "大家都在谈论这一{blank}理由。"
   },
   {
     "zh": "原因",
@@ -9098,7 +9088,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}原因。"
+    "sentence": "这{blank}原因让我想了很久。"
   },
   {
     "zh": "结果",
@@ -9116,7 +9106,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}结果。"
+    "sentence": "关于这一{blank}结果，我们以后再谈。"
   },
   {
     "zh": "好处",
@@ -9134,7 +9124,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}好处。"
+    "sentence": "这一{blank}好处对他来说很重要。"
   },
   {
     "zh": "坏处",
@@ -9152,7 +9142,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}坏处。"
+    "sentence": "你对这一{blank}坏处有什么看法？"
   },
   {
     "zh": "优点",
@@ -9170,7 +9160,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}优点。"
+    "sentence": "关于这一{blank}优点，我们以后再谈。"
   },
   {
     "zh": "缺点",
@@ -9188,7 +9178,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}缺点。"
+    "sentence": "大家都在谈论这一{blank}缺点。"
   },
   {
     "zh": "特点",
@@ -9206,7 +9196,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}特点。"
+    "sentence": "大家都在谈论这一{blank}特点。"
   },
   {
     "zh": "区别",
@@ -9224,7 +9214,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}区别。"
+    "sentence": "大家都在谈论这一{blank}区别。"
   },
   {
     "zh": "关系",
@@ -9309,7 +9299,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}感情。"
+    "sentence": "这{blank}感情让我想了很久。"
   },
   {
     "zh": "爱情",
@@ -9327,7 +9317,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}爱情。"
+    "sentence": "关于这一{blank}爱情，我们以后再谈。"
   },
   {
     "zh": "友谊",
@@ -9345,7 +9335,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}友谊。"
+    "sentence": "这一{blank}友谊对他来说很重要。"
   },
   {
     "zh": "回忆",
@@ -9363,7 +9353,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}回忆。"
+    "sentence": "这{blank}回忆让我想了很久。"
   },
   {
     "zh": "经历",
@@ -9381,7 +9371,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}经历。"
+    "sentence": "大家都在谈论这一{blank}经历。"
   },
   {
     "zh": "梦想",
@@ -9394,7 +9384,7 @@
         "formal": true
       }
     ],
-    "sentence": "这是一{blank}梦想。"
+    "sentence": "这{blank}梦想让我想了很久。"
   },
   {
     "zh": "希望",
@@ -9484,7 +9474,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我感受到一{blank}力量。"
+    "sentence": "他的话给了我一{blank}力量。"
   },
   {
     "zh": "能力",
@@ -9502,7 +9492,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}能力。"
+    "sentence": "关于这一{blank}能力，我们以后再谈。"
   },
   {
     "zh": "力气",
@@ -9538,7 +9528,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "我感受到一{blank}精神。"
+    "sentence": "生活里需要一{blank}精神。"
   },
   {
     "zh": "心情",
@@ -9574,7 +9564,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}态度。"
+    "sentence": "你对这一{blank}态度有什么看法？"
   },
   {
     "zh": "性格",
@@ -9592,7 +9582,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}性格。"
+    "sentence": "大家都在谈论这一{blank}性格。"
   },
   {
     "zh": "脾气",
@@ -9610,7 +9600,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}脾气。"
+    "sentence": "大家都在谈论这一{blank}脾气。"
   },
   {
     "zh": "兴趣",
@@ -9646,7 +9636,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}爱好。"
+    "sentence": "关于这一{blank}爱好，我们以后再谈。"
   },
   {
     "zh": "才能",
@@ -9664,7 +9654,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}才能。"
+    "sentence": "这一{blank}才能对他来说很重要。"
   },
   {
     "zh": "天赋",
@@ -9682,7 +9672,7 @@
         "note": "also correct"
       }
     ],
-    "sentence": "这是一{blank}天赋。"
+    "sentence": "你对这一{blank}天赋有什么看法？"
   }
 ],
   };

@@ -70,6 +70,11 @@
   ]);
   const FIXED_GLOSSES = {
     话: { noun: 'words / speech / talk' },
+    会: {
+      noun: 'meeting / gathering',
+      auxiliary: 'can / will',
+      verb: 'to know how to; to be able to',
+    },
     名: { classifier: 'measure word for people (also ranks/places)' },
     座: { classifier: 'classifier for large immovable objects (mountains, buildings, bridges, cities)' },
     没: {

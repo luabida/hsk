@@ -1951,86 +1951,29 @@
     }
   }
 
-  const EN_IRREGULAR = {
-    is: 'be', are: 'be', am: 'be', was: 'be', were: 'be', been: 'be', being: 'be',
-    has: 'have', had: 'have', does: 'do', did: 'do', done: 'do',
-    went: 'go', gone: 'go', saw: 'see', seen: 'see', took: 'take', taken: 'take',
-    made: 'make', came: 'come', ate: 'eat', eaten: 'eat', said: 'say',
-    knew: 'know', known: 'know', got: 'get', gotten: 'get', gave: 'give',
-    given: 'give', thought: 'think', found: 'find', told: 'tell', became: 'become',
-    left: 'leave', felt: 'feel', brought: 'bring', began: 'begin', begun: 'begin',
-    wrote: 'write', written: 'write', spoke: 'speak', spoken: 'speak', ran: 'run',
-    bought: 'buy', slept: 'sleep', taught: 'teach', caught: 'catch', drank: 'drink',
-    drunk: 'drink', sang: 'sing', sung: 'sing', swam: 'swim', swum: 'swim',
-    flew: 'fly', flown: 'fly', drew: 'draw', drawn: 'draw', wore: 'wear',
-    worn: 'wear', won: 'win', lost: 'lose', sat: 'sit', stood: 'stand', met: 'meet',
-    paid: 'pay', sent: 'send', built: 'build', kept: 'keep', held: 'hold',
-    heard: 'hear', chose: 'choose', chosen: 'choose', fell: 'fall', fallen: 'fall',
-    sold: 'sell', drove: 'drive', driven: 'drive', rode: 'ride', ridden: 'ride',
-    rose: 'rise', risen: 'rise', people: 'person', children: 'child', men: 'man',
-    women: 'woman', feet: 'foot', teeth: 'tooth', mice: 'mouse', geese: 'goose',
-    oxen: 'ox', lives: 'life', leaves: 'leaf', knives: 'knife', wives: 'wife',
-  };
-
-  function normalizeEnglishWord(word) {
-    let value = String(word || '').toLowerCase().replace(/[^a-z']/g, '');
-    if (!value) return '';
-    if (EN_IRREGULAR[value]) return EN_IRREGULAR[value];
-    if (value.length > 4 && value.endsWith('ies')) value = value.slice(0, -3) + 'y';
-    else if (value.length > 3 && value.endsWith('s') && !value.endsWith('ss')) value = value.slice(0, -1);
-    if (value.length > 5 && value.endsWith('ing')) value = value.slice(0, -3);
-    else if (value.length > 4 && value.endsWith('ed')) value = value.slice(0, -2);
-    return value;
-  }
-
-  function glossEnglishKeys(meaning) {
-    const keys = new Set();
-    for (const raw of String(meaning || '').toLowerCase().split(/[^a-z']+/)) {
-      const key = normalizeEnglishWord(raw);
-      if (key) keys.add(key);
-    }
-    return keys;
-  }
-
   function renderPracticeTranslation(container, text, tokens) {
     if (!container) return;
     container.replaceChildren();
     const source = String(text || '');
     if (!source) return;
-    if (!tokens || !tokens.length) {
+    const api = window.SentenceTranslation;
+    if (!api || !tokens || !tokens.length) {
       container.textContent = source;
       return;
     }
-    const roleByKey = new Map();
-    for (const token of tokens) {
-      for (const key of glossEnglishKeys(token.meaning)) {
-        if (!roleByKey.has(key)) roleByKey.set(key, token.role || 'unknown');
-      }
-    }
+    const segments = api.annotate(tokens, source);
     const fragment = document.createDocumentFragment();
-    const re = /[A-Za-z]+(?:'[A-Za-z]+)?/g;
-    let cursor = 0;
-    let match;
-    while ((match = re.exec(source))) {
-      if (match.index > cursor) {
-        fragment.append(document.createTextNode(source.slice(cursor, match.index)));
+    for (const segment of segments) {
+      if (!segment.role) {
+        fragment.append(document.createTextNode(segment.text));
+        continue;
       }
-      const word = match[0];
-      const key = normalizeEnglishWord(word);
-      const role = key ? roleByKey.get(key) : null;
-      if (role) {
-        const span = document.createElement('span');
-        span.className = 'translation-word role-' + String(role).replace(/\s+/g, '-');
-        span.textContent = word;
-        span.title = sentenceRoleLabel(role);
-        fragment.append(span);
-      } else {
-        fragment.append(document.createTextNode(word));
-      }
-      cursor = match.index + word.length;
-    }
-    if (cursor < source.length) {
-      fragment.append(document.createTextNode(source.slice(cursor)));
+      const span = document.createElement('span');
+      span.className =
+        'translation-word role-' + String(segment.role).replace(/\s+/g, '-');
+      span.textContent = segment.text;
+      span.title = sentenceRoleLabel(segment.role);
+      fragment.append(span);
     }
     container.append(fragment);
   }

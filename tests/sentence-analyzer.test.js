@@ -70,6 +70,10 @@ const daily = A.analyze('他每天骑自行车去上班。').tokens;
 assert.strictEqual(daily.find((t) => t.text === '每天').role, 'time word');
 assert.strictEqual(daily.find((t) => t.text === '上班').role, 'verb');
 
+assert.deepStrictEqual(
+  A.analyze('我用 iPhone 15 看 3 本书。').tokens.map((t) => t.text),
+  ['我', '用', '看', '本', '书']
+);
 assert.strictEqual(A.analyze('我很好的。').tokens.length, 4);
 assert.ok(A.analyze('我𠀀很好。').tokens.some((t) => t.role === 'unknown'));
 

@@ -265,31 +265,9 @@
         }
         continue;
       }
-      // Non-Hanzi run: keep numbers and Latin letters as tokens; skip punctuation/space.
-      let j = i;
-      while (j < chars.length && !isHanzi(chars[j])) j++;
-      const chunk = chars.slice(i, j).join('').trim();
-      if (chunk) {
-        if (/\d/.test(chunk)) {
-          tokens.push({
-            text: chunk,
-            pinyin: chunk,
-            codes: ['m'],
-            definition: chunk,
-            known: true,
-          });
-        } else if (/[A-Za-z]/.test(chunk)) {
-          tokens.push({
-            text: chunk,
-            pinyin: chunk,
-            codes: [],
-            definition: chunk,
-            known: true,
-            foreign: true,
-          });
-        }
-      }
-      i = j;
+      // Only Chinese words are broken down; skip punctuation, spaces,
+      // numbers, and Latin text.
+      i += 1;
     }
     return tokens;
   }
@@ -523,7 +501,6 @@
     if (hasCode(token, ['k'])) return 'suffix';
     if (hasCode(token, ['h'])) return 'prefix';
     if (hasCode(token, ['g'])) return 'morpheme';
-    if (token.foreign) return 'proper noun';
     if (!token.known) return 'unknown';
     return directRole(token);
   }

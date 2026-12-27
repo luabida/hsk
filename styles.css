@@ -7193,16 +7193,6 @@ kbd {
 
 /* ---------- Sentence audio controls ---------- */
 
-.sentence-audio-btn {
-  width: 28px;
-  height: 28px;
-}
-
-.sentence-audio-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
 .dictionary-sentence-panel > .sentence-audio-btn {
   align-self: flex-end;
 }
@@ -7301,14 +7291,7 @@ kbd {
 /* ---------- Word audio buttons and mood option wrappers ---------- */
 
 .word-audio-btn {
-  width: 28px;
-  height: 28px;
   vertical-align: middle;
-}
-
-.word-audio-btn svg {
-  width: 14px;
-  height: 14px;
 }
 
 .origin-title .word-audio-btn,
@@ -7320,9 +7303,9 @@ kbd {
 
 .adverb-entry-head .word-audio-btn {
   margin-left: auto;
-  width: 26px;
-  height: 26px;
 }
+
+
 
 .mood-option-wrap {
   position: relative;
@@ -7332,12 +7315,6 @@ kbd {
 
 .mood-option-wrap .mood-option {
   width: 100%;
-}
-
-.mood-option-audio,
-.mood-ladder-option-audio {
-  width: 26px;
-  height: 26px;
 }
 
 .mood-option-audio {

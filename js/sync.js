@@ -14,9 +14,19 @@
   const RESET_TOKEN_RE = /^[A-Za-z0-9_-]{8,128}$/;
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
+  const LEARNING_STORAGE_KEY = 'hskwriter:learning';
   const MAX_MOOD_PATTERNS = 100;
   const MAX_MOOD_ATTEMPTS = 500;
   const MAX_MOOD_COUNT = 1000000;
+  const MAX_LEARNING_EVENTS = 1000;
+  const LEARNING_DIFFICULTY_WEIGHTS = { 1: 0.6, 2: 0.8, 3: 1.0, 4: 1.3, 5: 1.6 };
+  const LEARNING_BASE_POINTS = {
+    practice: { correct: 8, wrong: 2 },
+    measure: { correct: 10, wrong: 2 },
+    mood: { correct: 10, wrong: 2 },
+    adverb: { correct: 4, wrong: 1 },
+    component: { correct: 4, wrong: 1 },
+  };
   const PATTERN_ID_RE = /^P\d{2}_[a-z_]+$/;
   const MOOD_DIMENSIONS = new Set([
     'force',
@@ -482,12 +492,102 @@
     };
   }
 
+  function normalizeLearningEvent(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const id = String(raw.id || '').trim().slice(0, 120);
+    const feature = String(raw.feature || '').trim().slice(0, 32);
+    const skillId = String(raw.skillId || '').trim().slice(0, 120);
+    if (!id || !feature || !skillId) return null;
+    const atValue = Number(raw.at);
+    const at = Number.isFinite(atValue) && atValue >= 0
+      ? Math.min(Math.floor(atValue), 9007199254740991)
+      : 0;
+    const difficultyRaw = Math.round(Number(raw.difficulty));
+    const difficulty = Number.isFinite(difficultyRaw)
+      ? Math.min(5, Math.max(1, difficultyRaw))
+      : 3;
+    const correct = !!raw.correct;
+    const diffWeight = LEARNING_DIFFICULTY_WEIGHTS[difficulty] || 1;
+    const weightRaw = Number(raw.weight);
+    const weight =
+      Number.isFinite(weightRaw) && weightRaw >= 0 && weightRaw <= 20
+        ? Math.round(weightRaw * 1000) / 1000
+        : Math.round(diffWeight * (correct ? 1 : 1.3) * 1000) / 1000;
+    const responseRaw = Number(raw.responseMs);
+    const responseMs = Number.isFinite(responseRaw) && responseRaw >= 0
+      ? Math.min(Math.floor(responseRaw), 3600000)
+      : 0;
+    const base = LEARNING_BASE_POINTS[feature] || LEARNING_BASE_POINTS.measure;
+    let pointsValue = Number(raw.points);
+    if (!Number.isFinite(pointsValue) || pointsValue < 0) {
+      pointsValue = (correct ? base.correct : base.wrong) * diffWeight;
+      if (correct && responseMs > 0 && responseMs <= 3500 && feature !== 'practice') {
+        pointsValue += 2;
+      }
+    }
+    return {
+      id,
+      at,
+      feature,
+      skillId,
+      label: String(raw.label || skillId).trim().slice(0, 160) || skillId,
+      group: String(raw.group || feature).trim().slice(0, 64) || feature,
+      correct,
+      difficulty,
+      weight,
+      points: Math.min(1000, Math.floor(pointsValue)),
+      responseMs,
+      detail: String(raw.detail || '').trim().slice(0, 240),
+    };
+  }
+
+  function normalizeLearningState(raw) {
+    const state = { version: 1, generation: 0, points: 0, events: [], updatedAt: 0 };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return state;
+    state.generation = cleanExerciseCount(raw.generation, 1000000000);
+    const source = Array.isArray(raw.events) ? raw.events.slice(-2000) : [];
+    const byId = new Map();
+    for (const row of source) {
+      const event = normalizeLearningEvent(row);
+      if (!event) continue;
+      const existing = byId.get(event.id);
+      if (!existing || JSON.stringify(event) >= JSON.stringify(existing)) {
+        byId.set(event.id, event);
+      }
+    }
+    const events = Array.from(byId.values())
+      .sort((a, b) => (a.at !== b.at ? a.at - b.at : a.id.localeCompare(b.id)))
+      .slice(-MAX_LEARNING_EVENTS);
+    state.events = events;
+    state.points = events.reduce((sum, event) => sum + event.points, 0);
+    state.updatedAt = Math.max(
+      cleanExerciseUpdatedAt(raw.updatedAt),
+      events.reduce((max, event) => Math.max(max, event.at), 0)
+    );
+    return state;
+  }
+
+  function mergeLearningStates(leftInput, rightInput) {
+    const left = normalizeLearningState(leftInput);
+    const right = normalizeLearningState(rightInput);
+    if (left.generation !== right.generation) {
+      return left.generation > right.generation ? left : right;
+    }
+    return normalizeLearningState({
+      version: 1,
+      generation: left.generation,
+      events: [...left.events, ...right.events],
+      updatedAt: Math.max(left.updatedAt, right.updatedAt),
+    });
+  }
+
   function normalizeExercises(raw) {
     const source =
       raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     return {
       measure: normalizeMeasureState(source.measure),
       mood: normalizeMoodState(source.mood),
+      learning: normalizeLearningState(source.learning),
     };
   }
 
@@ -504,6 +604,7 @@
     return normalizeExercises({
       measure: readJson(MEASURE_STORAGE_KEY, null),
       mood: readJson(MOOD_STORAGE_KEY, null),
+      learning: readJson(LEARNING_STORAGE_KEY, null),
     });
   }
 
@@ -540,10 +641,20 @@
         updatedAt: mergedMood.updatedAt,
       });
     }
+    const localLearning = normalizeLearningState(
+      readJson(LEARNING_STORAGE_KEY, null)
+    );
+    const mergedLearning = mergeLearningStates(localLearning, remote.learning);
+    const learningChanged =
+      JSON.stringify(mergedLearning) !== JSON.stringify(localLearning);
+    if (learningChanged) {
+      writeJson(LEARNING_STORAGE_KEY, mergedLearning);
+    }
     return {
       measureChanged,
       moodChanged,
-      changed: measureChanged || moodChanged,
+      learningChanged,
+      changed: measureChanged || moodChanged || learningChanged,
     };
   }
 
@@ -776,6 +887,7 @@
       exercisesChanged: exerciseResult.changed,
       measureChanged: exerciseResult.measureChanged,
       moodChanged: exerciseResult.moodChanged,
+      learningChanged: exerciseResult.learningChanged,
     };
   }
 
@@ -895,6 +1007,7 @@
                 exercisesChanged: applied.exercisesChanged,
                 measureChanged: applied.measureChanged,
                 moodChanged: applied.moodChanged,
+                learningChanged: applied.learningChanged,
               },
             })
           );

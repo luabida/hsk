@@ -464,7 +464,34 @@
   </main>
 
   <main id="progressPage" class="progress-page hidden" aria-label="Progress" data-i18n-aria-label="Progress">
-    <section class="panel progress-summary-panel">
+    <section class="panel learning-profile-panel" aria-label="Learning profile" data-i18n-aria-label="Learning profile">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Learning profile">Learning profile</h2>
+        <span id="learningProfileMeta" class="dictionary-results-meta"></span>
+      </div>
+      <p class="learning-profile-hint" data-i18n="Mastery is weighted by recency, difficulty, and mistakes; weak skills return more often.">Mastery is weighted by recency, difficulty, and mistakes; weak skills return more often.</p>
+      <div id="learningSummaryCards" class="learning-summary-cards"></div>
+      <div class="learning-profile-grid">
+        <div class="learning-profile-block">
+          <h3 data-i18n="Feature mastery">Feature mastery</h3>
+          <div id="learningFeatureStats" class="learning-feature-stats"></div>
+        </div>
+        <div class="learning-profile-block">
+          <h3 data-i18n="Strengths">Strengths</h3>
+          <div id="learningStrengths" class="learning-skill-list"></div>
+        </div>
+        <div class="learning-profile-block">
+          <h3 data-i18n="Needs work">Needs work</h3>
+          <div id="learningDifficulties" class="learning-skill-list"></div>
+        </div>
+      </div>
+      <div class="learning-profile-block learning-mistakes-block">
+        <h3 data-i18n="Recent mistakes">Recent mistakes</h3>
+        <div id="learningMistakes" class="learning-mistakes"></div>
+      </div>
+    </section>
+
+    <section id="progressSummaryPanel" class="panel progress-summary-panel">
       <div class="progress-panel-head">
         <h2 data-i18n="Daily progress">Daily progress</h2>
         <span id="cardCounter" class="counter" data-i18n="Today 0 / 0">Today 0 / 0</span>
@@ -746,6 +773,7 @@
   <script src="data/hanzi-decomposition.js"></script>
   <script src="js/hanzi-decomposition.js"></script>
   <script src="js/component-input.js"></script>
+  <script src="js/learning-profile.js"></script>
   <script src="data/adverb-registry.js"></script>
   <script src="data/adverbs.js"></script>
   <script src="js/adverb-builder.js"></script>

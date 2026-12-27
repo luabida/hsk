@@ -47,7 +47,7 @@ PORT=8080 HOST=0.0.0.0 npm run dev
 npm test
 ```
 
-This runs the component-graph, decomposition, component-input, adverb-builder, measure-word, and mood-word checks with Node's built-in test assertions.
+This runs the component-graph, decomposition, component-input, learning-profile, adverb-builder, measure-word, mood-word, and sync checks with Node's built-in test assertions.
 
 ## Character component graph
 
@@ -157,11 +157,26 @@ MoodWords.computeStats(state);
 
 The page includes three modes: **Reverse cloze** (choose the ending for a social context), **Contrast** (identify what shifted between two minimal pairs), and **Escalation ladder** (build neutral, soft, and urgent versions of a sentence). Sessions interleave target patterns (up to two frames per pattern, never back-to-back), unlock up to three new patterns in the first session and one per day after three patterns are active, schedule due reviews, boost previously confused pairs, and persist progress locally under `hskwriter:mood-words`. A side panel shows accuracy by pragmatic dimension, top confusions, and mastery for all 15 patterns. Keyboard shortcuts: `1`–`5` select options, `Enter` submits/advances, and `R` replays audio.
 
+## Learning profile and adaptive practice
+
+The **Progress** page includes a unified **Learning profile** that gathers activity from every exercise: Practice cards, Measure words, Mood words, Adverbs builders, and Dictionary component typing. Each answer records a compact event in `hskwriter:learning` (feature, skill, correctness, difficulty, response time, points, weight, detail) and is merged through shared sync under `exercises.learning`.
+
+The model follows common mastery-learning and spaced-repetition guidance (difficulty weights, recency decay, asymmetric error weighting, and evidence thresholds):
+
+- **Difficulty weights**: 1 → 0.6, 2 → 0.8, 3 → 1.0, 4 → 1.3, 5 → 1.6.
+- **Recency decay**: 30-day half-life; the latest 20 attempts per skill determine weighted accuracy.
+- **Error asymmetry**: correct answers weigh 1.0, mistakes weigh 1.3.
+- **Evidence factor**: confidence grows with attempts (`0.5 + 0.5 × min(1, attempts / 6)`), so one lucky answer is not treated as mastery.
+- **Mastery bands**: Needs work <50%, Developing 50–69%, Proficient 70–84%, Mastered 85%+.
+- **Points**: base points per feature (Practice 8, Measure words 10, Mood words 10, Adverbs 4, Components 4) scaled by difficulty; mistakes still earn a small effort score; fast correct answers get a +2 speed bonus.
+- **Adaptive practice**: Measure-word questions use weighted random selection — weak/recently missed nouns appear more often, while mastered nouns fade back. Mood words use SRS due dates and confusion-pair boosting.
+- The profile shows total points, mastery, accuracy, daily streak, feature mastery bars, strengths, current difficulties with quick practice links, and recent mistakes with chosen → expected detail.
+
 ## Progress sync
 
 Progress can be synced across devices without accounts or logins. The sync button in the top bar opens a dialog where you create a sync code or link another device by entering its code (or open a copied `#sync=CODE` link). The same Anki `.apkg` deck must be imported on each device: decks are matched by a SHA-256 fingerprint of their Anki card IDs, while deck files and media stay local.
 
-- Synced data: completed card IDs and daily learning history per deck fingerprint, measure-word exercise stats, and mood-word SRS progress and attempt history. Daily queue state, device preferences, imported decks, and media stay local.
+- Synced data: completed card IDs and daily learning history per deck fingerprint, measure-word exercise stats, mood-word SRS progress and attempt history, and the unified learning-profile event log (points, difficulty weights, mastery inputs). Daily queue state, device preferences, imported decks, and media stay local.
 - Privacy: the sync code is generated locally with 128 bits of randomness. The client sends only its SHA-256 hash to `/api/sync`; anyone with the code can access that progress, so treat it as a secret.
 - Offline-first: changes save locally immediately and sync automatically after edits, when returning online or focusing the app, and on a visibility-aware polling interval. Failed requests retry automatically.
 - Concurrent merges: completions and daily history are grow-only sets merged by union, so concurrent devices cannot lose each other's completions. Resetting progress uses server-assigned generations plus idempotent reset tokens; stale offline progress from an older generation cannot resurrect after a reset. The API updates rows with an optimistic revision check and retry loop, and the client serializes its own sync requests.

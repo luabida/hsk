@@ -18,6 +18,7 @@
   const MEASURE_LIST_LIMIT = 60;
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
+  const LEARNING_STORAGE_KEY = 'hskwriter:learning';
   const MOOD_PREFS_KEY = 'hskwriter:mood-words:prefs';
 
   const state = {
@@ -48,6 +49,9 @@
     measureChoice: null,
     measureAnswered: false,
     measureStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
+    measureQuestionStartedAt: 0,
+    learningState: null,
+    learningSummary: null,
     measureNounQuery: '',
     measureClassifierQuery: '',
     measureNounsVisible: MEASURE_LIST_LIMIT,
@@ -144,6 +148,77 @@
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (err) {}
+  }
+
+  function loadLearningState() {
+    const api = window.LearningProfile;
+    if (!api) return null;
+    state.learningState = api.normalizeState(
+      storeGet(LEARNING_STORAGE_KEY, null)
+    );
+    state.learningSummary = null;
+    return state.learningState;
+  }
+
+  function persistLearningState() {
+    if (!state.learningState) return;
+    storeSet(LEARNING_STORAGE_KEY, state.learningState);
+    if (window.ProgressSync) window.ProgressSync.schedule();
+  }
+
+  function getLearningSummary() {
+    if (state.learningSummary) return state.learningSummary;
+    const api = window.LearningProfile;
+    if (!api) return null;
+    if (!state.learningState) loadLearningState();
+    state.learningSummary = api.summarize(state.learningState, {
+      now: Date.now(),
+    });
+    return state.learningSummary;
+  }
+
+  function recordLearningEvent(input) {
+    const api = window.LearningProfile;
+    if (!api) return null;
+    if (!state.learningState) loadLearningState();
+    const event = api.recordEvent(state.learningState, input, Date.now());
+    if (!event) return null;
+    state.learningSummary = null;
+    persistLearningState();
+    if (state.page === 'progress') renderLearningProfile();
+    return event;
+  }
+
+  function pickMeasureNoun(excludeZh) {
+    const api = window.MeasureWords;
+    if (!api) return null;
+    const pool = api
+      .listNouns('')
+      .filter((noun) => noun.zh !== excludeZh);
+    if (!pool.length) return api.randomNoun(excludeZh);
+    const profileApi = window.LearningProfile;
+    if (!profileApi) {
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    const summary = getLearningSummary();
+    const now = Date.now();
+    const weighted = [];
+    let total = 0;
+    for (const noun of pool) {
+      const skill =
+        summary && summary.skillMap.get('measure:' + noun.zh);
+      const weight = skill
+        ? profileApi.weightForSkill(skill, now)
+        : 1.4;
+      weighted.push([noun, weight]);
+      total += weight;
+    }
+    let roll = Math.random() * total;
+    for (const [noun, weight] of weighted) {
+      roll -= weight;
+      if (roll <= 0) return noun;
+    }
+    return weighted[weighted.length - 1][0];
   }
 
   const progressKey = (deckId) => 'hskwriter:progress:' + deckId;
@@ -541,30 +616,172 @@
 
   const sentencePinyinCache = new Map();
 
+  const pinyinProseCache = new Map();
+  const PINYIN_NEUTRAL_BASES = new Set([
+    'zi',
+    'men',
+    'de',
+    'le',
+    'ma',
+    'ne',
+    'ba',
+    'a',
+    'ya',
+    'la',
+    'me',
+    'ge',
+    'tou',
+    'er',
+    'jie',
+    'li',
+    'zhe',
+    'guo',
+  ]);
+
+  function pinyinHasToneMark(syllable) {
+    return /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(String(syllable || ''));
+  }
+
+  function pinyinToneBase(syllable) {
+    return String(syllable || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ü/g, 'v')
+      .replace(/[0-5]/g, '');
+  }
+
+  function formatPinyinProse(text) {
+    const source = String(text || '');
+    if (!source) return '';
+    if (pinyinProseCache.has(source)) return pinyinProseCache.get(source);
+    const api = window.pinyinPro;
+    if (!api || typeof api.pinyin !== 'function') return '';
+
+    let pieces = null;
+    try {
+      if (typeof api.segment === 'function') {
+        pieces = api.segment(source, { type: 'array' });
+      }
+    } catch (err) {
+      pieces = null;
+    }
+    if (!Array.isArray(pieces) || !pieces.length) {
+      pieces = Array.from(source).map((char) => {
+        if (!HAN_RE.test(char)) return { origin: char, result: char };
+        let reading = '';
+        try {
+          reading = String(
+            api.pinyin(char, { toneType: 'symbol', type: 'string' }) || ''
+          );
+        } catch (err) {
+          reading = '';
+        }
+        return { origin: char, result: reading };
+      });
+    }
+
+    const words = [];
+    for (const piece of pieces) {
+      const origin = String(piece && piece.origin != null ? piece.origin : '');
+      let result = String(piece && piece.result != null ? piece.result : '');
+      if (!origin) continue;
+      if (!HAN_RE.test(origin)) {
+        words.push({ text: result || origin, isHan: false });
+        continue;
+      }
+      const originChars = Array.from(origin);
+      let readings = [];
+      if (originChars.length === 1 && result) {
+        readings = [result];
+      } else {
+        try {
+          readings = api.pinyin(origin, {
+            toneType: 'symbol',
+            type: 'array',
+          });
+        } catch (err) {
+          readings = [];
+        }
+      }
+      if (!Array.isArray(readings) || readings.length !== originChars.length) {
+        readings = originChars.map((char, index) => {
+          try {
+            if (originChars.length === 1 && result) return result;
+            return String(
+              api.pinyin(char, { toneType: 'symbol', type: 'string' }) || ''
+            );
+          } catch (err) {
+            return '';
+          }
+        });
+      }
+      readings = readings.map((reading, index) => {
+        const syllable = String(reading || '');
+        if (!syllable || pinyinHasToneMark(syllable)) return syllable;
+        const base = pinyinToneBase(syllable);
+        if (!base || PINYIN_NEUTRAL_BASES.has(base)) return syllable;
+        let single = '';
+        try {
+          single = String(
+            api.pinyin(originChars[index], {
+              toneType: 'symbol',
+              type: 'string',
+            }) || ''
+          );
+        } catch (err) {
+          single = '';
+        }
+        if (
+          single &&
+          pinyinToneBase(single) === base &&
+          pinyinHasToneMark(single)
+        ) {
+          return single;
+        }
+        return syllable;
+      });
+      const pinyinWord = readings.join('');
+      if (!pinyinWord) {
+        words.push({ text: result || origin, isHan: true });
+        continue;
+      }
+      if (origin === '了' && words.length && words[words.length - 1].isHan) {
+        words[words.length - 1].text += pinyinWord;
+        continue;
+      }
+      words.push({ text: pinyinWord, isHan: true });
+    }
+
+    let output = '';
+    for (const word of words) {
+      if (!word.isHan) {
+        output += word.text;
+      } else {
+        if (output && !/\s[\(\u3000（【「『《]$/.test(output.slice(-1))) {
+          output += ' ';
+        }
+        output += word.text;
+      }
+    }
+    output = output
+      .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
+      .trim()
+      .replace(/^([^A-Za-zÀ-ÿ]*)([a-zà-ÿ])/, (match, prefix, letter) =>
+        prefix + letter.toUpperCase()
+      );
+    if (pinyinProseCache.size >= 200) pinyinProseCache.clear();
+    pinyinProseCache.set(source, output);
+    return output;
+  }
+
   function sentencePinyinFor(card) {
     if (!card) return '';
     if (card.sentencePinyin) return card.sentencePinyin;
     const sentence = (card.sentence || '').trim();
     if (!sentence) return '';
     if (sentencePinyinCache.has(sentence)) return sentencePinyinCache.get(sentence);
-
-    let converted = '';
-    try {
-      const api = window.pinyinPro;
-      if (api && typeof api.pinyin === 'function') {
-        converted = String(
-          api.pinyin(sentence, {
-            toneType: 'symbol',
-            type: 'string',
-            nonZh: 'consecutive',
-          }) || ''
-        )
-          .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
-          .trim();
-      }
-    } catch (err) {
-      converted = '';
-    }
+    const converted = formatPinyinProse(sentence);
     sentencePinyinCache.set(sentence, converted);
     return converted;
   }
@@ -970,7 +1187,6 @@
   }
 
   function updateNavUI() {
-    const hasDeck = !!(state.currentDeck && state.cards.length);
     const isStudy = state.page === 'study';
     if (els.topbar) els.topbar.classList.toggle('hide-deck', !isStudy);
     if (els.deckPicker) els.deckPicker.classList.toggle('hidden', !isStudy);
@@ -980,7 +1196,6 @@
       btn.classList.toggle('active', active);
       if (active) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
-      if (btn.dataset.page === 'progress') btn.disabled = !hasDeck;
     });
   }
 
@@ -995,7 +1210,6 @@
     ) {
       return;
     }
-    if (page === 'progress' && (!state.currentDeck || !state.cards.length)) return;
     if (state.page === page) {
       if (window.scrollY > 0) window.scrollTo({ top: 0, left: 0 });
       return;
@@ -2177,9 +2391,20 @@
 
   function acceptDictionaryComposition() {
     if (!els.dictionarySearch) return false;
-    const result = searchDictionary(state.dictionaryQuery);
+    const query = state.dictionaryQuery;
+    const result = searchDictionary(query);
     if (!result.composition || !result.entries.length) return false;
     const guess = result.entries[0].char;
+    recordLearningEvent({
+      feature: 'component',
+      skillId: 'component:' + guess,
+      label: guess,
+      group: 'components',
+      correct: true,
+      difficulty: 3,
+      responseMs: 0,
+      detail: query + ' → ' + guess,
+    });
     state.dictionaryQuery = guess;
     els.dictionarySearch.value = guess;
     if (els.dictionaryClearBtn) els.dictionaryClearBtn.classList.remove('hidden');
@@ -2346,6 +2571,19 @@
     const api = window.AdverbBuilder;
     const variant = api && api.getVariant(id);
     if (!variant) return;
+    const builder = api.getBuilder(variant.builderId);
+    if (builder) {
+      recordLearningEvent({
+        feature: 'adverb',
+        skillId: 'adverb:' + builder.id,
+        label: builder.verb + ' · ' + t(builder.label),
+        group: 'adverbs',
+        correct: true,
+        difficulty: 2,
+        responseMs: 0,
+        detail: variant.id,
+      });
+    }
     state.adverbBuilderId = variant.builderId;
     state.adverbVariantId = variant.id;
     renderAdverbsPage();
@@ -2763,23 +3001,7 @@
     const source = String(text || '');
     if (!source) return '';
     if (measurePinyinCache.has(source)) return measurePinyinCache.get(source);
-    let converted = '';
-    try {
-      const api = window.pinyinPro;
-      if (api && typeof api.pinyin === 'function') {
-        converted = String(
-          api.pinyin(source, {
-            toneType: 'symbol',
-            type: 'string',
-            nonZh: 'consecutive',
-          }) || ''
-        )
-          .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
-          .trim();
-      }
-    } catch (err) {
-      converted = '';
-    }
+    const converted = formatPinyinProse(source);
     measurePinyinCache.set(source, converted);
     return converted;
   }
@@ -2798,11 +3020,12 @@
       state.measureQuestion.noun.zh !== state.measureNounZh
     ) {
       let noun = state.measureNounZh ? api.getNoun(state.measureNounZh) : null;
-      if (!noun) noun = api.randomNoun(null);
+      if (!noun) noun = pickMeasureNoun() || api.randomNoun(null);
       state.measureNounZh = noun.zh;
       state.measureQuestion = api.buildQuestion(noun);
       state.measureChoice = null;
       state.measureAnswered = false;
+      state.measureQuestionStartedAt = Date.now();
     }
     return state.measureQuestion;
   }
@@ -2815,6 +3038,7 @@
     state.measureQuestion = api.buildQuestion(noun);
     state.measureChoice = null;
     state.measureAnswered = false;
+    state.measureQuestionStartedAt = Date.now();
     if (options && options.scroll && isMeasureNarrowLayout()) {
       window.scrollTo({ top: 0, left: 0 });
     }
@@ -2825,7 +3049,7 @@
   function nextMeasureNoun() {
     const api = window.MeasureWords;
     if (!api) return;
-    const noun = api.randomNoun(state.measureNounZh);
+    const noun = pickMeasureNoun(state.measureNounZh) || api.randomNoun(state.measureNounZh);
     startMeasureNoun(noun.zh);
   }
 
@@ -2835,6 +3059,17 @@
     const api = window.MeasureWords;
     if (!question || !api) return;
     const result = api.checkAnswer(question, zh);
+    const responseMs = Math.max(0, Date.now() - (state.measureQuestionStartedAt || Date.now()));
+    recordLearningEvent({
+      feature: 'measure',
+      skillId: 'measure:' + question.noun.zh,
+      label: question.noun.zh + ' · ' + question.noun.en,
+      group: 'classifier',
+      correct: result.correct,
+      difficulty: question.noun.answers.length > 1 ? 4 : 3,
+      responseMs,
+      detail: zh + ' → ' + question.formal,
+    });
     state.measureChoice = zh;
     state.measureAnswered = true;
     state.measureStats.total += 1;
@@ -3319,23 +3554,7 @@
     const source = String(text || '');
     if (!source) return '';
     if (moodPinyinCache.has(source)) return moodPinyinCache.get(source);
-    let converted = '';
-    try {
-      const api = window.pinyinPro;
-      if (api && typeof api.pinyin === 'function') {
-        converted = String(
-          api.pinyin(source, {
-            toneType: 'symbol',
-            type: 'string',
-            nonZh: 'consecutive',
-          }) || ''
-        )
-          .replace(/\s+([，。！？；：、,.!?;:])/g, '$1')
-          .trim();
-      }
-    } catch (err) {
-      converted = '';
-    }
+    const converted = formatPinyinProse(source);
     moodPinyinCache.set(source, converted);
     return converted;
   }
@@ -3546,11 +3765,12 @@
     const frame = currentMoodFrame();
     if (!api || !frame) return;
     const now = new Date();
+    const responseMs = Math.max(0, Date.now() - state.moodQuestionStartedAt);
     const result = api.recordAttempt(
       state.moodState,
       frame.id,
       slotId,
-      Math.max(0, Date.now() - state.moodQuestionStartedAt),
+      responseMs,
       now.toISOString(),
       api.localDateKeyFromDate(now)
     );
@@ -3560,6 +3780,21 @@
     state.moodSessionScore.total += 1;
     if (result.correct) state.moodSessionScore.correct += 1;
     const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    const selectedSlot = api.getSlot(frame, slotId);
+    const targetPattern = api.getPattern(targetSlot.patternId);
+    recordLearningEvent({
+      feature: 'mood',
+      skillId: 'mood:' + targetSlot.patternId,
+      label: targetPattern ? targetPattern.label : targetSlot.patternId,
+      group: targetSlot.dimension,
+      correct: result.correct,
+      difficulty: targetPattern && targetPattern.registerWarning ? 4 : 3,
+      responseMs,
+      detail:
+        (selectedSlot ? selectedSlot.particle : '—') +
+        ' → ' +
+        targetSlot.particle,
+    });
     state.moodLastAudio = { text: api.sentenceFor(frame, targetSlot) };
     persistMoodState();
     renderMoodPage();
@@ -3576,11 +3811,12 @@
       ? frame.targetSlotId
       : contrast.contrastSlotId;
     const now = new Date();
+    const responseMs = Math.max(0, Date.now() - state.moodQuestionStartedAt);
     const result = api.recordAttempt(
       state.moodState,
       frame.id,
       selectedSlotId,
-      Math.max(0, Date.now() - state.moodQuestionStartedAt),
+      responseMs,
       now.toISOString(),
       api.localDateKeyFromDate(now)
     );
@@ -3590,6 +3826,25 @@
     state.moodSessionScore.total += 1;
     if (result.correct) state.moodSessionScore.correct += 1;
     const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    const targetPattern = api.getPattern(targetSlot.patternId);
+    const baseSlot = api.getSlot(frame, contrast.contrastSlotId);
+    recordLearningEvent({
+      feature: 'mood',
+      skillId: 'mood:' + targetSlot.patternId,
+      label: targetPattern ? targetPattern.label : targetSlot.patternId,
+      group: targetSlot.dimension,
+      correct: result.correct,
+      difficulty: targetPattern && targetPattern.registerWarning ? 4 : 3,
+      responseMs,
+      detail:
+        (baseSlot ? baseSlot.particle : '—') +
+        ' → ' +
+        (result.correct
+          ? t(MOOD_SHIFT_KEYS[shift] || shift)
+          : t(MOOD_SHIFT_KEYS[shift] || shift) +
+            ' ≠ ' +
+            t(MOOD_SHIFT_KEYS[contrast.correctShift] || contrast.correctShift)),
+    });
     state.moodLastAudio = { text: api.sentenceFor(frame, targetSlot) };
     persistMoodState();
     renderMoodPage();
@@ -3630,11 +3885,12 @@
       }
     }
     const now = new Date();
-    api.recordAttempt(
+    const responseMs = Math.max(0, Date.now() - state.moodQuestionStartedAt);
+    const attemptResult = api.recordAttempt(
       state.moodState,
       frame.id,
       selectedSlotId,
-      Math.max(0, Date.now() - state.moodQuestionStartedAt),
+      responseMs,
       now.toISOString(),
       api.localDateKeyFromDate(now)
     );
@@ -3642,6 +3898,25 @@
     state.moodSessionScore.total += 1;
     if (allCorrect) state.moodSessionScore.correct += 1;
     const steps = ladder.steps;
+    const targetSlot = api.getSlot(frame, frame.targetSlotId);
+    const targetPattern = targetSlot
+      ? api.getPattern(targetSlot.patternId)
+      : null;
+    if (attemptResult && targetSlot) {
+      recordLearningEvent({
+        feature: 'mood',
+        skillId: 'mood:' + targetSlot.patternId,
+        label: targetPattern ? targetPattern.label : targetSlot.patternId,
+        group: targetSlot.dimension,
+        correct: allCorrect,
+        difficulty: targetPattern && targetPattern.registerWarning ? 5 : 4,
+        responseMs,
+        detail:
+          allCorrect
+            ? t('All three match!')
+            : t('Not quite. Check the highlighted endings.'),
+      });
+    }
     state.moodLastAudio = {
       text: api.sentenceFor(frame, api.getSlot(frame, steps[2].expectedSlotId)),
     };
@@ -3761,7 +4036,7 @@
       zh.textContent = frame.baseProposition;
       const pinyin = document.createElement('span');
       pinyin.className = 'mood-prompt-pinyin-inline';
-      pinyin.textContent = frame.basePinyin;
+      pinyin.textContent = moodPinyin(frame.baseProposition) || frame.basePinyin;
       prompt.append(zh, pinyin);
       const instruction = document.createElement('p');
       instruction.className = 'mood-instruction';
@@ -3845,7 +4120,7 @@
       const selectedSlot = api.getSlot(frame, state.moodSelection) || targetSlot;
       pinyin.textContent = moodPinyin(api.utteranceFor(frame, selectedSlot));
     } else {
-      pinyin.textContent = frame.basePinyin;
+      pinyin.textContent = moodPinyin(frame.baseProposition) || frame.basePinyin;
     }
     const gloss = document.createElement('div');
     gloss.className = 'mood-gloss';
@@ -4477,11 +4752,258 @@
     renderMonthlyProgress();
   }
 
+  const LEARNING_FEATURE_KEYS = {
+    practice: 'Practice',
+    measure: 'Measure words',
+    mood: 'Mood words',
+    adverb: 'Adverbs',
+    component: 'Components',
+  };
+
+  const LEARNING_STATUS_KEYS = {
+    needs_work: 'Needs work',
+    developing: 'Developing',
+    proficient: 'Proficient',
+    mastered: 'Mastered',
+  };
+
+  function learningFeatureLabel(feature) {
+    return t(LEARNING_FEATURE_KEYS[feature] || feature);
+  }
+
+  function learningStatusLabel(status) {
+    return t(LEARNING_STATUS_KEYS[status] || status);
+  }
+
+  function learningDateLabel(ms) {
+    const lang = window.I18N && window.I18N.lang === 'pt-BR' ? 'pt-BR' : 'en-US';
+    try {
+      return new Date(ms).toLocaleString(lang, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function renderLearningProfile() {
+    const container = els.learningSummaryCards;
+    if (!container) return;
+    const api = window.LearningProfile;
+    if (!api) return;
+    const summary = getLearningSummary();
+    if (!summary) return;
+
+    if (els.learningProfileMeta) {
+      els.learningProfileMeta.textContent = t(
+        '{points} points · {correct}/{total} correct · {streak}-day streak',
+        {
+          points: numberLabel(summary.points),
+          correct: summary.correct,
+          total: summary.totalAttempts,
+          streak: summary.currentDayStreak,
+        }
+      );
+    }
+
+    container.replaceChildren();
+    const cards = [
+      {
+        label: t('Points'),
+        value: numberLabel(summary.points),
+        sub: summary.totalAttempts
+          ? t('{attempts} attempts', { attempts: summary.totalAttempts })
+          : t('No learning activity yet.'),
+      },
+      {
+        label: t('Mastery'),
+        value: summary.totalAttempts ? summary.overallMastery + '%' : '—',
+        sub: summary.totalAttempts
+          ? t('Weighted by recency and mistakes')
+          : t('No learning activity yet.'),
+      },
+      {
+        label: t('Accuracy'),
+        value: summary.totalAttempts
+          ? Math.round(summary.accuracy * 100) + '%'
+          : '—',
+        sub: summary.totalAttempts
+          ? t('{correct}/{total} correct', {
+              correct: summary.correct,
+              total: summary.totalAttempts,
+            })
+          : '',
+      },
+      {
+        label: t('Day streak'),
+        value: String(summary.currentDayStreak),
+        sub: summary.currentDayStreak
+          ? t('Days in a row')
+          : t('Practice a little today'),
+      },
+    ];
+    for (const card of cards) {
+      const node = document.createElement('div');
+      node.className = 'learning-summary-card';
+      const label = document.createElement('span');
+      label.className = 'learning-summary-label';
+      label.textContent = card.label;
+      const value = document.createElement('strong');
+      value.textContent = card.value;
+      const sub = document.createElement('small');
+      sub.textContent = card.sub;
+      node.append(label, value, sub);
+      container.append(node);
+    }
+
+    if (els.learningFeatureStats) {
+      els.learningFeatureStats.replaceChildren();
+      for (const feature of api.featureOrder()) {
+        const stats = summary.features[feature];
+        const row = document.createElement('div');
+        row.className = 'learning-feature-row';
+        const label = document.createElement('span');
+        label.className = 'learning-feature-label';
+        label.textContent = learningFeatureLabel(feature);
+        const track = document.createElement('div');
+        track.className = 'learning-feature-track';
+        const fill = document.createElement('span');
+        fill.className = 'learning-feature-fill';
+        const mastery = stats ? stats.mastery : 0;
+        fill.style.width = mastery + '%';
+        if (stats) {
+          if (stats.status === 'mastered') fill.classList.add('is-high');
+          else if (stats.status === 'needs_work') fill.classList.add('is-low');
+        }
+        track.append(fill);
+        const value = document.createElement('span');
+        value.className = 'learning-feature-value';
+        value.textContent = stats
+          ? stats.mastery + '% · ' + stats.correct + '/' + stats.attempts
+          : '—';
+        row.append(label, track, value);
+        els.learningFeatureStats.append(row);
+      }
+    }
+
+    function renderSkillList(target, skills, emptyKey) {
+      if (!target) return;
+      target.replaceChildren();
+      if (!skills.length) {
+        const empty = document.createElement('p');
+        empty.className = 'learning-empty';
+        empty.textContent = t(emptyKey);
+        target.append(empty);
+        return;
+      }
+      for (const skill of skills.slice(0, 5)) {
+        const row = document.createElement('div');
+        row.className = 'learning-skill-row';
+        const head = document.createElement('div');
+        head.className = 'learning-skill-head';
+        const label = document.createElement('span');
+        label.className = 'learning-skill-label';
+        label.textContent = skill.label;
+        const status = document.createElement('span');
+        status.className = 'learning-skill-status is-' + skill.status;
+        status.textContent = learningStatusLabel(skill.status);
+        head.append(label, status);
+        const meta = document.createElement('div');
+        meta.className = 'learning-skill-meta';
+        const feature = document.createElement('span');
+        feature.textContent = learningFeatureLabel(skill.feature);
+        const attempts = document.createElement('span');
+        attempts.textContent = t('{attempts} attempts', {
+          attempts: skill.attempts,
+        });
+        const accuracy = document.createElement('span');
+        accuracy.textContent = Math.round(skill.accuracy * 100) + '%';
+        meta.append(feature, attempts, accuracy);
+        const bar = document.createElement('div');
+        bar.className = 'learning-skill-track';
+        const fill = document.createElement('span');
+        fill.className = 'learning-skill-fill is-' + skill.status;
+        fill.style.width = Math.min(100, skill.mastery) + '%';
+        bar.append(fill);
+        row.append(head, meta, bar);
+        if (skill.feature === 'measure') {
+          const practice = document.createElement('button');
+          practice.type = 'button';
+          practice.className = 'btn btn-small learning-practice-btn';
+          practice.textContent = t('Practice');
+          practice.addEventListener('click', () => {
+            const noun = skill.skillId.slice('measure:'.length);
+            setPage('measure');
+            startMeasureNoun(noun);
+          });
+          row.append(practice);
+        } else if (
+          ['mood', 'adverb', 'component', 'practice'].includes(skill.feature)
+        ) {
+          const practice = document.createElement('button');
+          practice.type = 'button';
+          practice.className = 'btn btn-small learning-practice-btn';
+          practice.textContent = t('Practice');
+          practice.addEventListener('click', () => {
+            if (skill.feature === 'mood') setPage('mood');
+            else if (skill.feature === 'adverb') setPage('adverbs');
+            else if (skill.feature === 'component') setPage('dictionary');
+            else setPage('study');
+          });
+          row.append(practice);
+        }
+        target.append(row);
+      }
+    }
+
+    renderSkillList(
+      els.learningStrengths,
+      summary.strengths.slice().sort((a, b) => b.mastery - a.mastery),
+      'No strengths yet.'
+    );
+    renderSkillList(
+      els.learningDifficulties,
+      summary.difficulties,
+      'No weak skills yet.'
+    );
+
+    if (els.learningMistakes) {
+      els.learningMistakes.replaceChildren();
+      if (!summary.mistakes.length) {
+        const empty = document.createElement('p');
+        empty.className = 'learning-empty';
+        empty.textContent = t('No mistakes recorded yet.');
+        els.learningMistakes.append(empty);
+      } else {
+        for (const mistake of summary.mistakes.slice(0, 8)) {
+          const row = document.createElement('div');
+          row.className = 'learning-mistake-row';
+          const main = document.createElement('div');
+          main.className = 'learning-mistake-main';
+          const label = document.createElement('strong');
+          label.textContent = mistake.label;
+          const feature = document.createElement('span');
+          feature.className = 'learning-mistake-feature';
+          feature.textContent = learningFeatureLabel(mistake.feature);
+          main.append(label, feature);
+          const detail = document.createElement('span');
+          detail.className = 'learning-mistake-detail';
+          detail.textContent = mistake.detail || '—';
+          const when = document.createElement('span');
+          when.className = 'learning-mistake-time';
+          when.textContent = learningDateLabel(mistake.at);
+          row.append(main, detail, when);
+          els.learningMistakes.append(row);
+        }
+      }
+    }
+  }
+
   function renderCard() {
     ensureDailyForToday();
-    if (state.page === 'progress' && (!state.currentDeck || !state.cards.length)) {
-      state.page = 'study';
-    }
     updateModeUI();
     updateNavUI();
     const card = currentCard();
@@ -4548,11 +5070,23 @@
       els.actionDock.classList.add('hidden');
       els.typingPanel.classList.add('hidden');
       els.originPanel.classList.add('hidden');
-      updateDailyProgress();
-      document.title = t('写字 · Progress · {deck}', {
-        deck: state.currentDeck.name,
-      });
-      renderMonthlyProgress();
+      const hasDeck = !!(state.currentDeck && state.cards.length);
+      if (els.progressSummaryPanel) {
+        els.progressSummaryPanel.classList.toggle('hidden', !hasDeck);
+      }
+      if (els.progressArea) {
+        els.progressArea.classList.toggle('hidden', !hasDeck);
+      }
+      if (hasDeck) {
+        updateDailyProgress();
+        document.title = t('写字 · Progress · {deck}', {
+          deck: state.currentDeck.name,
+        });
+        renderMonthlyProgress();
+      } else {
+        document.title = t('写字 · Progress');
+      }
+      renderLearningProfile();
       return;
     }
     els.progressPage.classList.add('hidden');
@@ -4767,6 +5301,18 @@
     state.completed.add(id);
     saveCompleted();
     recordLearned(id);
+    if (state.currentDeck) {
+      recordLearningEvent({
+        feature: 'practice',
+        skillId: 'practice:' + state.currentDeck.id,
+        label: state.currentDeck.name || 'Deck',
+        group: 'vocabulary',
+        correct: true,
+        difficulty: 2,
+        responseMs: 0,
+        detail: card.simplified || card.meaning || id,
+      });
+    }
 
     if (idx !== -1) daily.queue.splice(idx, 1);
     else daily.queue = daily.queue.filter((item) => item !== id);
@@ -4976,6 +5522,10 @@
     if (detail.moodChanged) {
       state.moodState = null;
       if (state.page === 'mood') renderMoodPage();
+    }
+    if (detail.learningChanged) {
+      loadLearningState();
+      if (state.page === 'progress') renderLearningProfile();
     }
   }
 
@@ -5326,6 +5876,13 @@
     els.moodPatterns = $('moodPatterns');
     els.moodResetBtn = $('moodResetBtn');
     els.progressPage = $('progressPage');
+    els.progressSummaryPanel = $('progressSummaryPanel');
+    els.learningProfileMeta = $('learningProfileMeta');
+    els.learningSummaryCards = $('learningSummaryCards');
+    els.learningFeatureStats = $('learningFeatureStats');
+    els.learningStrengths = $('learningStrengths');
+    els.learningDifficulties = $('learningDifficulties');
+    els.learningMistakes = $('learningMistakes');
     els.navButtons = Array.from(document.querySelectorAll('.nav-link'));
     els.busy = $('busy');
     els.busyText = $('busyText');
@@ -5847,6 +6404,7 @@
     loadPrefs();
     loadMoodPrefs();
     loadMeasureStats();
+    loadLearningState();
     initPad();
     bindEvents();
     if (window.ProgressSync) window.ProgressSync.init();

@@ -376,6 +376,78 @@ const assert = require('assert');
     0
   );
 
+  const learningEventA = {
+    id: 'evt-a',
+    at: 1766740800000,
+    feature: 'measure',
+    skillId: 'measure:书',
+    label: '书 · book',
+    group: 'classifier',
+    correct: false,
+    difficulty: 4,
+    weight: 1.69,
+    points: 3,
+    responseMs: 3000,
+    detail: '个 → 本',
+  };
+  const learningFirst = core.mergeWorkspaces(
+    core.normalizeStoredWorkspace({}),
+    core.normalizeIncomingWorkspace({
+      exercises: { learning: { events: [learningEventA], updatedAt: 100 } },
+    })
+  );
+  assert.strictEqual(learningFirst.exercises.learning.events.length, 1);
+  assert.strictEqual(learningFirst.exercises.learning.points, 3);
+  const learningSecond = core.mergeWorkspaces(
+    learningFirst,
+    core.normalizeIncomingWorkspace({
+      exercises: {
+        learning: {
+          events: [
+            learningEventA,
+            {
+              id: 'evt-b',
+              at: 1766740900000,
+              feature: 'mood',
+              skillId: 'mood:P01_question_flip',
+              label: 'Question flip',
+              group: 'force',
+              correct: true,
+              difficulty: 3,
+              weight: 1,
+              points: 12,
+              responseMs: 2000,
+              detail: '吗 → 吗',
+            },
+          ],
+          updatedAt: 200,
+        },
+      },
+    })
+  );
+  assert.strictEqual(learningSecond.exercises.learning.events.length, 2);
+  assert.strictEqual(learningSecond.exercises.learning.points, 15);
+  assert.deepStrictEqual(
+    learningSecond.exercises.learning.events.map((e) => e.id),
+    ['evt-a', 'evt-b']
+  );
+  const learningReset = core.mergeWorkspaces(
+    learningSecond,
+    core.normalizeIncomingWorkspace({
+      exercises: { learning: { generation: 1, events: [], updatedAt: 300 } },
+    })
+  );
+  assert.strictEqual(learningReset.exercises.learning.generation, 1);
+  assert.strictEqual(learningReset.exercises.learning.events.length, 0);
+  assert.strictEqual(learningReset.exercises.learning.points, 0);
+  const learningStale = core.mergeWorkspaces(
+    learningReset,
+    core.normalizeIncomingWorkspace({
+      exercises: { learning: { generation: 0, events: [learningEventA] } },
+    })
+  );
+  assert.strictEqual(learningStale.exercises.learning.events.length, 0);
+
   const cleanedExercises = core.normalizeExercises({
     measure: { correct: 999, total: 2, streak: -1, bestStreak: 5, updatedAt: 'bad' },
     mood: {

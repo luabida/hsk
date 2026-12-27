@@ -7224,13 +7224,15 @@ kbd {
 }
 
 .sentence-char {
-  text-decoration-thickness: 1.5px;
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
 .translation-word {
   text-decoration: underline;
-  text-decoration-thickness: 1.5px;
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
   text-underline-offset: 3px;
   text-decoration-color: var(--line-strong);
 }

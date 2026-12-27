@@ -1344,6 +1344,11 @@
     button.title = t('Show details for {char}', { char: text });
     button.setAttribute('aria-label', t('Show details for {char}', { char: text }));
     linkIdeogram(button, text);
+    if (options && options.contextRole) {
+      button.classList.add(
+        'role-' + String(options.contextRole).replace(/\s+/g, '-')
+      );
+    }
     if (state.selectedChar === text) button.classList.add('is-active');
     button.addEventListener('click', () => showCharDetails(text, button, options));
     return button;
@@ -1923,38 +1928,6 @@
     return { word, pinyin, definition, roles };
   }
 
-  function practiceTokenContainers() {
-    return [els.sentenceTokens].filter(Boolean);
-  }
-
-  function hidePracticeTokens() {
-    for (const container of practiceTokenContainers()) {
-      container.classList.add('hidden');
-      container.replaceChildren();
-    }
-    if (els.practiceTokenLegend) {
-      els.practiceTokenLegend.classList.add('hidden');
-      els.practiceTokenLegend.replaceChildren();
-    }
-  }
-
-  function createPracticeTokenCard(token) {
-    const card = document.createElement('div');
-    const slug = String(token.role || 'unknown').replace(/\s+/g, '-');
-    card.className = 'sentence-token practice-token role-' + slug;
-    if (!token.known) card.classList.add('is-unknown');
-    card.setAttribute('role', 'listitem');
-    card.setAttribute('aria-label', token.text + ' · ' + sentenceRoleLabel(token.role));
-    const text = document.createElement('span');
-    text.className = 'sentence-token-text';
-    text.textContent = token.text;
-    card.append(text);
-    card.title = [token.text, sentenceRoleLabel(token.role)]
-      .filter(Boolean)
-      .join(' · ');
-    return card;
-  }
-
   function renderPracticeTokenLegend(tokens) {
     if (!els.practiceTokenLegend) return;
     els.practiceTokenLegend.replaceChildren();
@@ -1970,32 +1943,96 @@
       item.textContent = sentenceRoleLabel(role);
       fragment.append(item);
     }
-    if (els.practiceTokenLegend.childElementCount || fragment.childElementCount) {
+    if (fragment.childElementCount) {
       els.practiceTokenLegend.append(fragment);
       els.practiceTokenLegend.classList.remove('hidden');
+    } else {
+      els.practiceTokenLegend.classList.add('hidden');
     }
   }
 
-  function renderPracticeTokens() {
-    const containers = practiceTokenContainers();
-    if (!containers.length) return;
-    hidePracticeTokens();
-    if (state.page !== 'study') return;
-    const card = currentCard();
-    if (!card || !card.sentence || !state.revealed) return;
-    const target = els.sentenceTokens;
-    if (!target) return;
-    const api = window.SentenceAnalyzer;
-    if (!api || typeof api.analyze !== 'function') return;
-    const result = api.analyze(String(card.sentence || '').trim());
-    if (!result.tokens.length) return;
-    const fragment = document.createDocumentFragment();
-    for (const token of result.tokens) {
-      fragment.append(createPracticeTokenCard(token));
+  const EN_IRREGULAR = {
+    is: 'be', are: 'be', am: 'be', was: 'be', were: 'be', been: 'be', being: 'be',
+    has: 'have', had: 'have', does: 'do', did: 'do', done: 'do',
+    went: 'go', gone: 'go', saw: 'see', seen: 'see', took: 'take', taken: 'take',
+    made: 'make', came: 'come', ate: 'eat', eaten: 'eat', said: 'say',
+    knew: 'know', known: 'know', got: 'get', gotten: 'get', gave: 'give',
+    given: 'give', thought: 'think', found: 'find', told: 'tell', became: 'become',
+    left: 'leave', felt: 'feel', brought: 'bring', began: 'begin', begun: 'begin',
+    wrote: 'write', written: 'write', spoke: 'speak', spoken: 'speak', ran: 'run',
+    bought: 'buy', slept: 'sleep', taught: 'teach', caught: 'catch', drank: 'drink',
+    drunk: 'drink', sang: 'sing', sung: 'sing', swam: 'swim', swum: 'swim',
+    flew: 'fly', flown: 'fly', drew: 'draw', drawn: 'draw', wore: 'wear',
+    worn: 'wear', won: 'win', lost: 'lose', sat: 'sit', stood: 'stand', met: 'meet',
+    paid: 'pay', sent: 'send', built: 'build', kept: 'keep', held: 'hold',
+    heard: 'hear', chose: 'choose', chosen: 'choose', fell: 'fall', fallen: 'fall',
+    sold: 'sell', drove: 'drive', driven: 'drive', rode: 'ride', ridden: 'ride',
+    rose: 'rise', risen: 'rise', people: 'person', children: 'child', men: 'man',
+    women: 'woman', feet: 'foot', teeth: 'tooth', mice: 'mouse', geese: 'goose',
+    oxen: 'ox', lives: 'life', leaves: 'leaf', knives: 'knife', wives: 'wife',
+  };
+
+  function normalizeEnglishWord(word) {
+    let value = String(word || '').toLowerCase().replace(/[^a-z']/g, '');
+    if (!value) return '';
+    if (EN_IRREGULAR[value]) return EN_IRREGULAR[value];
+    if (value.length > 4 && value.endsWith('ies')) value = value.slice(0, -3) + 'y';
+    else if (value.length > 3 && value.endsWith('s') && !value.endsWith('ss')) value = value.slice(0, -1);
+    if (value.length > 5 && value.endsWith('ing')) value = value.slice(0, -3);
+    else if (value.length > 4 && value.endsWith('ed')) value = value.slice(0, -2);
+    return value;
+  }
+
+  function glossEnglishKeys(meaning) {
+    const keys = new Set();
+    for (const raw of String(meaning || '').toLowerCase().split(/[^a-z']+/)) {
+      const key = normalizeEnglishWord(raw);
+      if (key) keys.add(key);
     }
-    renderPracticeTokenLegend(result.tokens);
-    target.replaceChildren(fragment);
-    target.classList.remove('hidden');
+    return keys;
+  }
+
+  function renderPracticeTranslation(container, text, tokens) {
+    if (!container) return;
+    container.replaceChildren();
+    const source = String(text || '');
+    if (!source) return;
+    if (!tokens || !tokens.length) {
+      container.textContent = source;
+      return;
+    }
+    const roleByKey = new Map();
+    for (const token of tokens) {
+      for (const key of glossEnglishKeys(token.meaning)) {
+        if (!roleByKey.has(key)) roleByKey.set(key, token.role || 'unknown');
+      }
+    }
+    const fragment = document.createDocumentFragment();
+    const re = /[A-Za-z]+(?:'[A-Za-z]+)?/g;
+    let cursor = 0;
+    let match;
+    while ((match = re.exec(source))) {
+      if (match.index > cursor) {
+        fragment.append(document.createTextNode(source.slice(cursor, match.index)));
+      }
+      const word = match[0];
+      const key = normalizeEnglishWord(word);
+      const role = key ? roleByKey.get(key) : null;
+      if (role) {
+        const span = document.createElement('span');
+        span.className = 'translation-word role-' + String(role).replace(/\s+/g, '-');
+        span.textContent = word;
+        span.title = sentenceRoleLabel(role);
+        fragment.append(span);
+      } else {
+        fragment.append(document.createTextNode(word));
+      }
+      cursor = match.index + word.length;
+    }
+    if (cursor < source.length) {
+      fragment.append(document.createTextNode(source.slice(cursor)));
+    }
+    container.append(fragment);
   }
 
   function showCharDetails(char, sourceButton, options) {
@@ -5647,7 +5684,6 @@
     updateModeUI();
     updateNavUI();
     const card = currentCard();
-    hidePracticeTokens();
 
     if (state.page === 'dictionary') {
       els.studyPage.classList.add('hidden');
@@ -5822,7 +5858,13 @@
     els.sentenceBlock.classList.toggle('hidden', !hasSentence);
     renderClickableSentence(els.sentenceZh, card.sentence || '');
     els.sentencePinyin.textContent = sentencePinyinFor(card);
-    els.sentenceEn.textContent = card.sentenceMeaning || '';
+    const sentenceApi = window.SentenceAnalyzer;
+    const sentenceTokens =
+      sentenceApi && card.sentence
+        ? sentenceApi.analyze(card.sentence).tokens
+        : [];
+    renderPracticeTranslation(els.sentenceEn, card.sentenceMeaning || '', sentenceTokens);
+    renderPracticeTokenLegend(sentenceTokens);
 
     els.extraFields.replaceChildren();
     for (const item of card.extra || []) {
@@ -5864,7 +5906,6 @@
       guideVisible ? 'true' : 'false'
     );
     pad.setGuide(card.simplified || '', guideVisible);
-    renderPracticeTokens();
   }
 
   /* ---------- navigation & progress ---------- */
@@ -6604,7 +6645,6 @@
     els.typeClearBtn = $('typeClearBtn');
     els.originPanel = $('originPanel');
     els.originList = $('originList');
-    els.sentenceTokens = $('sentenceTokens');
     els.practiceTokenLegend = $('practiceTokenLegend');
     els.typePreview = $('typePreview');
     els.pad = $('pad');

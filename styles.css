@@ -7163,3 +7163,74 @@ kbd {
   background: #eaf2f6;
   color: #3b6172;
 }
+
+/* ---------- Colored word-class underlines ---------- */
+
+.sentence-char.role-noun,
+.sentence-char.role-proper-noun,
+.sentence-char.role-place-word,
+.translation-word.role-noun,
+.translation-word.role-proper-noun,
+.translation-word.role-place-word {
+  text-decoration-color: var(--jade);
+}
+
+.sentence-char.role-verb,
+.sentence-char.role-auxiliary,
+.translation-word.role-verb,
+.translation-word.role-auxiliary {
+  text-decoration-color: var(--accent);
+}
+
+.sentence-char.role-pronoun,
+.translation-word.role-pronoun {
+  text-decoration-color: #5577a0;
+}
+
+.sentence-char.role-adjective,
+.translation-word.role-adjective {
+  text-decoration-color: #b07a1c;
+}
+
+.sentence-char.role-adverb,
+.translation-word.role-adverb {
+  text-decoration-color: #7a5b94;
+}
+
+.sentence-char.role-classifier,
+.translation-word.role-classifier {
+  text-decoration-color: #2a8a72;
+}
+
+.sentence-char.role-numeral,
+.translation-word.role-numeral {
+  text-decoration-color: #7c857c;
+}
+
+.sentence-char.role-particle,
+.sentence-char.role-preposition,
+.sentence-char.role-conjunction,
+.translation-word.role-particle,
+.translation-word.role-preposition,
+.translation-word.role-conjunction {
+  text-decoration-color: #948a78;
+}
+
+.sentence-char.role-time-word,
+.sentence-char.role-locative,
+.translation-word.role-time-word,
+.translation-word.role-locative {
+  text-decoration-color: #4d7e91;
+}
+
+.sentence-char {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.translation-word {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}

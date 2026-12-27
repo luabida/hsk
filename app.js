@@ -8,6 +8,7 @@
   let dragDepth = 0;
   let voices = [];
   let dictionaryIndex = null;
+  let dictionaryWordIndex = null;
   let dictionarySearchCache = new Map();
   let dictionarySearchTimer = null;
   let learnedCharCache = null;
@@ -1609,6 +1610,33 @@
     return section.childElementCount ? section : null;
   }
 
+  function originPosTags(char, selection) {
+    const roles = [];
+    const add = (role) => {
+      if (role && !roles.includes(role)) roles.push(role);
+    };
+    if (selection && Array.isArray(selection.roles)) {
+      selection.roles.forEach(add);
+    } else if (state.page === 'study') {
+      const card = currentCard();
+      const api = window.SentenceAnalyzer;
+      if (card && api) {
+        const word = card.simplified || '';
+        if (word && word.includes(char) && api.posTags) {
+          api.posTags(word).forEach(add);
+        }
+        if (card.sentence) {
+          for (const token of api.analyze(card.sentence).tokens) {
+            if (token.text.includes(char)) add(token.role);
+          }
+        }
+      }
+    }
+    const api = window.SentenceAnalyzer;
+    if (api && api.posTags) api.posTags(char).forEach(add);
+    return roles;
+  }
+
   function createOriginEntry(char, details, selection) {
     const activeChar = selection ? selection.selectedChar : state.selectedChar;
     const onSelect = selection && selection.onSelect ? selection.onSelect : showCharDetails;
@@ -1644,6 +1672,20 @@
         title.append(definition);
       }
       body.append(title);
+    }
+
+    const posRoles = originPosTags(char, selection);
+    if (posRoles.length) {
+      const tags = document.createElement('div');
+      tags.className = 'origin-tags';
+      for (const role of posRoles) {
+        const tag = document.createElement('span');
+        tag.className =
+          'origin-tag role-' + String(role).replace(/\s+/g, '-');
+        tag.textContent = sentenceRoleLabel(role);
+        tags.append(tag);
+      }
+      body.append(tags);
     }
 
     if (details.notes) {
@@ -1821,8 +1863,13 @@
     return learned;
   }
 
-  function markLearnedClass(element, char) {
-    if (getLearnedCharacters().has(char)) {
+  function markLearnedClass(element, text) {
+    const learned = getLearnedCharacters();
+    const chars = Array.from(String(text || ''));
+    if (
+      chars.length &&
+      chars.every((char) => !HAN_RE.test(char) || learned.has(char))
+    ) {
       element.classList.add('is-learned');
     }
     return element;
@@ -1836,6 +1883,62 @@
       .normalize('NFC')
       .replace(/\s+/g, '')
       .trim();
+  }
+
+  function getWordIndex() {
+    if (dictionaryWordIndex) return dictionaryWordIndex;
+    const lexicon = window.WORD_LEXICON || {};
+    const entries = [];
+    const byWord = new Map();
+    const byChar = new Map();
+    let order = 0;
+    for (const word of Object.keys(lexicon)) {
+      const raw = lexicon[word];
+      if (!Array.isArray(raw)) continue;
+      const chars = Array.from(word);
+      if (!chars.length) continue;
+      const pinyin = String(raw[0] || '');
+      const posCodes = String(raw[1] || '');
+      const definition = String(raw[2] || '');
+      const normalizedPinyin = normalizeDictionaryText(pinyin);
+      const compactPinyin = normalizedPinyin.replace(/\s+/g, '');
+      const roles =
+        window.SentenceAnalyzer && window.SentenceAnalyzer.posTags
+          ? window.SentenceAnalyzer.posTags(word)
+          : [];
+      const entry = {
+        word,
+        chars,
+        length: chars.length,
+        pinyin,
+        posCodes,
+        definition,
+        roles,
+        pinyinNormalized: compactPinyin,
+        pinyinTokensText: ' ' + normalizedPinyin + ' ',
+        definitionWords:
+          ' ' +
+          normalizeDictionaryText(definition)
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim() +
+          ' ',
+        order: order++,
+      };
+      entries.push(entry);
+      byWord.set(word, entry);
+      if (chars.length > 1) {
+        for (const char of new Set(chars)) {
+          if (!byChar.has(char)) byChar.set(char, []);
+          byChar.get(char).push(entry);
+        }
+      }
+    }
+    dictionaryWordIndex = { entries, byWord, byChar };
+    return dictionaryWordIndex;
+  }
+
+  function getWordsForChar(char) {
+    return (getWordIndex().byChar.get(char) || []).slice();
   }
 
   function getDictionaryIndex() {
@@ -1978,8 +2081,10 @@
     }
 
     const matches = [];
+    const wordIndex = getWordIndex();
     if (HAN_RE.test(raw)) {
       const queryChars = Array.from(raw);
+      const cleanQuery = raw.replace(/\s+/g, '');
       for (const entry of index.entries) {
         let score = 0;
         if (entry.char === raw) score = 1000;
@@ -1989,11 +2094,22 @@
         }
         if (score) matches.push({ entry, score });
       }
+      if (cleanQuery.length > 1) {
+        for (const entry of wordIndex.entries) {
+          if (entry.length < 2) continue;
+          let score = 0;
+          if (entry.word === cleanQuery) score = 1600;
+          else if (entry.word.startsWith(cleanQuery)) score = 900;
+          else if (entry.word.includes(cleanQuery)) score = 700;
+          if (score) matches.push({ entry, score });
+        }
+      }
     } else {
       const normalized = normalizeDictionaryText(raw);
       const compact = normalized.replace(/\s+/g, '');
       const tokens = normalized.split(/\s+/).filter(Boolean);
-      for (const entry of index.entries) {
+      const searchPool = index.entries.concat(wordIndex.entries);
+      for (const entry of searchPool) {
         let score = 0;
         if (compact) {
           if (entry.pinyinTokensText.includes(' ' + compact + ' ')) {
@@ -2056,18 +2172,6 @@
           ? t('Common characters')
           : t('Search results');
     }
-    if (els.dictionaryHint) {
-      const hasComposition = !!(result.composition && result.entries.length);
-      els.dictionaryHint.classList.toggle('is-composition', hasComposition);
-      els.dictionaryHint.textContent = hasComposition
-        ? t('Components: {parts} → {char} · press Enter to use it.', {
-            parts: result.composition.expression,
-            char: result.composition.guess,
-          })
-        : t(
-            'Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.'
-          );
-    }
     if (els.dictionaryResultsMeta) {
       if (!result.total) {
         els.dictionaryResultsMeta.textContent = t('No matches');
@@ -2105,19 +2209,21 @@
 
     const fragment = document.createDocumentFragment();
     for (const entry of result.entries) {
+      const text = entry.word || entry.char;
+      const isWord = !!entry.word && entry.length > 1;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'dictionary-result';
+      button.className = 'dictionary-result' + (isWord ? ' is-word' : '');
       button.setAttribute('role', 'option');
-      const active = state.dictionarySelected === entry.char;
+      const active = state.dictionarySelected === text;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-selected', active ? 'true' : 'false');
-      button.dataset.hanzi = entry.char;
-      markLearnedClass(button, entry.char);
+      button.dataset.hanzi = text;
+      markLearnedClass(button, text);
 
       const glyph = document.createElement('span');
-      glyph.className = 'dictionary-result-char';
-      glyph.textContent = entry.char;
+      glyph.className = 'dictionary-result-char' + (isWord ? ' is-word' : '');
+      glyph.textContent = text;
       const body = document.createElement('span');
       body.className = 'dictionary-result-body';
       const pinyin = document.createElement('span');
@@ -2128,11 +2234,11 @@
       definition.textContent = entry.definition || t('No definition');
       body.append(pinyin, definition);
       button.append(glyph, body);
-      button.title = [entry.char, entry.pinyin, entry.definition]
+      button.title = [text, entry.pinyin, entry.definition]
         .filter(Boolean)
         .join(' · ');
       button.addEventListener('click', () =>
-        showDictionaryEntry(entry.char, { scroll: true })
+        showDictionaryEntry(text, { scroll: true })
       );
       fragment.append(button);
     }
@@ -2148,34 +2254,38 @@
     }
   }
 
-  function createDictionaryWordTile(entry, char, active, pinyinOverride) {
+  function createDictionaryWordTile(entry, text, active, pinyinOverride) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'word-tile';
-    button.dataset.hanzi = char;
+    const isMulti = Array.from(String(text || '')).length > 1;
+    button.className = 'word-tile' + (isMulti ? ' is-word' : '');
+    button.dataset.hanzi = text;
     button.setAttribute('role', 'option');
     button.classList.toggle('is-active', !!active);
     button.setAttribute('aria-selected', active ? 'true' : 'false');
     const glyph = document.createElement('b');
-    glyph.textContent = char;
+    glyph.textContent = text;
     const pinyin = document.createElement('span');
-    pinyin.textContent =
+    const displayPinyin =
       pinyinOverride ||
-      (entry && entry.pinyin ? entry.pinyin.split(';')[0].trim() : '');
+      (entry && entry.pinyin
+        ? entry.pinyin.split(';')[0].replace(/\s+/g, '').trim()
+        : '');
+    pinyin.textContent = displayPinyin;
     button.append(glyph, pinyin);
     const label = [
-      char,
+      text,
       pinyinOverride || (entry && entry.pinyin),
       entry && entry.definition,
     ]
       .filter(Boolean)
       .join(' · ');
-    button.title = label || char;
+    button.title = label || text;
     button.setAttribute(
       'aria-label',
-      t('Show details for {char}', { char: label || char })
+      t('Show details for {char}', { char: label || text })
     );
-    button.addEventListener('click', () => showDictionaryEntry(char));
+    button.addEventListener('click', () => showDictionaryEntry(text));
     return button;
   }
 
@@ -2183,8 +2293,8 @@
     const panel = els.dictionaryWordsPanel;
     const container = els.dictionaryWords;
     if (!panel || !container) return;
-    const char = state.dictionarySelected;
-    if (!char) {
+    const selected = state.dictionarySelected;
+    if (!selected || Array.from(selected).length !== 1) {
       panel.classList.add('hidden');
       container.replaceChildren();
       if (els.dictionaryWordsTitle) {
@@ -2194,20 +2304,18 @@
       return;
     }
 
-    const graph = window.HanziGraph;
-    let words = [];
-    if (graph && graph.has(char)) {
-      words = graph.charactersWithComponent(char, {
-        recursive: true,
-        includeSelf: true,
-      });
+    const words = getWordsForChar(selected);
+    if (!words.length) {
+      panel.classList.add('hidden');
+      container.replaceChildren();
+      if (els.dictionaryWordsMeta) els.dictionaryWordsMeta.textContent = '';
+      return;
     }
-    if (!words.length) words = [char];
 
     panel.classList.remove('hidden');
     if (els.dictionaryWordsTitle) {
       els.dictionaryWordsTitle.textContent = t('Words containing {char}', {
-        char,
+        char: selected,
       });
     }
     if (els.dictionaryWordsMeta) {
@@ -2215,11 +2323,10 @@
     }
     container.replaceChildren();
 
-    const index = getDictionaryIndex();
     const fragment = document.createDocumentFragment();
-    for (const word of words) {
+    for (const entry of words) {
       fragment.append(
-        createDictionaryWordTile(index.byChar.get(word), word, word === char)
+        createDictionaryWordTile(entry, entry.word, entry.word === selected)
       );
     }
     container.append(fragment);
@@ -2230,7 +2337,7 @@
     const container = els.dictionaryHomophones;
     if (!panel || !container) return;
     const char = state.dictionarySelected;
-    if (!char) {
+    if (!char || Array.from(char).length !== 1) {
       panel.classList.add('hidden');
       container.replaceChildren();
       if (els.dictionaryHomophonesMeta) {
@@ -2313,12 +2420,73 @@
     container.append(fragment);
   }
 
+  function createDictionaryWordEntry(word, entry) {
+    const wrap = document.createElement('div');
+    wrap.className = 'origin-entry dictionary-word-entry';
+
+    const badge = document.createElement('div');
+    badge.className = 'origin-char is-word';
+    badge.textContent = word;
+
+    const body = document.createElement('div');
+    body.className = 'origin-body';
+
+    const title = document.createElement('div');
+    title.className = 'origin-title';
+    const pinyin = document.createElement('span');
+    pinyin.className = 'origin-pinyin';
+    pinyin.textContent = sentenceTokenPinyin({
+      text: word,
+      pinyin: entry.pinyin,
+    });
+    const definition = document.createElement('span');
+    definition.className = 'origin-definition';
+    definition.textContent = entry.definition || t('No definition');
+    title.append(pinyin, definition);
+    body.append(title);
+
+    if (entry.roles && entry.roles.length) {
+      const tags = document.createElement('div');
+      tags.className = 'origin-tags';
+      for (const role of entry.roles) {
+        const tag = document.createElement('span');
+        tag.className =
+          'origin-tag role-' + String(role).replace(/\s+/g, '-');
+        tag.textContent = sentenceRoleLabel(role);
+        tags.append(tag);
+      }
+      body.append(tags);
+    }
+
+    const chars = document.createElement('div');
+    chars.className = 'origin-components';
+    for (const char of Array.from(word)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'origin-chip is-meaning';
+      const glyph = document.createElement('b');
+      glyph.textContent = char;
+      const label = document.createElement('span');
+      const charDetails = getCharDetails(char);
+      label.textContent = charDetails.pinyin || '';
+      button.append(glyph, label);
+      button.title = t('Show details for {char}', { char });
+      button.setAttribute('aria-label', t('Show details for {char}', { char }));
+      button.addEventListener('click', () => showDictionaryEntry(char));
+      chars.append(button);
+    }
+    body.append(chars);
+
+    wrap.append(badge, body);
+    return wrap;
+  }
+
   function renderDictionaryDetail() {
     const container = els.dictionaryDetail;
     if (!container) return;
     container.replaceChildren();
-    const char = state.dictionarySelected;
-    if (!char) {
+    const selected = state.dictionarySelected;
+    if (!selected) {
       const empty = document.createElement('p');
       empty.className = 'dictionary-empty';
       empty.textContent = t(
@@ -2328,10 +2496,18 @@
       return;
     }
 
-    const details = getCharDetails(char);
-    if (hasCharacterContent(char, details)) {
+    if (Array.from(selected).length > 1) {
+      const wordEntry = getWordIndex().byWord.get(selected);
+      if (wordEntry) {
+        container.append(createDictionaryWordEntry(selected, wordEntry));
+        return;
+      }
+    }
+
+    const details = getCharDetails(selected);
+    if (hasCharacterContent(selected, details)) {
       container.append(
-        createOriginEntry(char, details, {
+        createOriginEntry(selected, details, {
           selectedChar: state.dictionarySelected,
           onSelect: showDictionaryEntry,
         })
@@ -2469,11 +2645,6 @@
       return;
     }
     els.dictionarySentencePanel.classList.remove('hidden');
-    if (els.dictionarySentenceMeta) {
-      els.dictionarySentenceMeta.textContent = t('{count} words', {
-        count: result.tokens.length,
-      });
-    }
     const fragment = document.createDocumentFragment();
     for (const token of result.tokens) {
       const card = document.createElement('div');
@@ -3334,9 +3505,16 @@
             }
           );
         } else {
+          const chosen = result.chosen;
           line.textContent = t(
-            'Not quite. The most formal choice is {formal} ({formalPinyin}).',
-            { formal: formal.zh, formalPinyin: formal.pinyin }
+            'Not quite. {chosen} ({chosenPinyin}) does not fit here. The correct choice is {formal} ({formalPinyin}) — meaning: {formalMeaning}.',
+            {
+              chosen: chosen ? chosen.zh : chosenZh,
+              chosenPinyin: chosen ? chosen.pinyin : '',
+              formal: formal.zh,
+              formalPinyin: formal.pinyin,
+              formalMeaning: formal.en,
+            }
           );
         }
         els.measureFeedback.append(line);
@@ -6079,9 +6257,7 @@
     els.dictionaryPage = $('dictionaryPage');
     els.dictionarySearch = $('dictionarySearch');
     els.dictionaryClearBtn = $('dictionaryClearBtn');
-    els.dictionaryHint = $('dictionaryHint');
     els.dictionarySentencePanel = $('dictionarySentencePanel');
-    els.dictionarySentenceMeta = $('dictionarySentenceMeta');
     els.dictionarySentenceTokens = $('dictionarySentenceTokens');
     els.dictionaryResultsTitle = $('dictionaryResultsTitle');
     els.dictionaryResultsMeta = $('dictionaryResultsMeta');

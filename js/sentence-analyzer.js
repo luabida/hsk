@@ -611,8 +611,26 @@
     return { sentence: source, tokens };
   }
 
+  function posTags(text) {
+    const key = String(text == null ? '' : text).trim();
+    const lexicon = root.WORD_LEXICON;
+    if (!key || !lexicon || !Object.prototype.hasOwnProperty.call(lexicon, key)) {
+      return [];
+    }
+    const entry = lexicon[key];
+    const codeText = Array.isArray(entry) ? entry[1] : '';
+    const roles = [];
+    for (const rawCode of String(codeText || '').split(',')) {
+      const code = rawCode.trim().toLowerCase();
+      const role = CODE_ROLES[code];
+      if (role && !roles.includes(role)) roles.push(role);
+    }
+    return roles;
+  }
+
   root.SentenceAnalyzer = {
     analyze,
     tokenize,
+    posTags,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

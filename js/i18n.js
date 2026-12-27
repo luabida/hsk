@@ -84,8 +84,6 @@
     'Search Hanzi, pinyin, or English': 'Pesquise hanzi, pinyin ou inglês',
     'Search Hanzi, pinyin, English, or components':
       'Pesquise hanzi, pinyin, inglês ou componentes',
-    'Try a Hanzi, pinyin, English, or components like 女 子 / nv zi — press Enter to turn components into the character.':
-      'Tente um hanzi, pinyin, inglês ou componentes como 女 子 / nv zi — pressione Enter para transformar os componentes no caractere.',
     'Component matches': 'Correspondências de componentes',
     'Components: {parts} → {char} · press Enter to use it.':
       'Componentes: {parts} → {char} · pressione Enter para usar.',
@@ -457,6 +455,8 @@
       'Correto! {word} ({pinyin}) é aceito, mas a opção mais formal é {formal} ({formalPinyin}).',
     'Not quite. The most formal choice is {formal} ({formalPinyin}).':
       'Não foi dessa vez. A opção mais formal é {formal} ({formalPinyin}).',
+    'Not quite. {chosen} ({chosenPinyin}) does not fit here. The correct choice is {formal} ({formalPinyin}) — meaning: {formalMeaning}.':
+      'Não foi dessa vez. {chosen} ({chosenPinyin}) não se encaixa aqui. A opção correta é {formal} ({formalPinyin}) — significado: {formalMeaning}.',
     'Also accepted: {words}.': 'Também aceito: {words}.',
     '写字 · Measure words': '写字 · Classificadores',
     'Mood word practice': 'Prática de palavras de entonação',
@@ -560,9 +560,6 @@
     '{done} of {total} tasks done':
       '{done} de {total} tarefas concluídas',
     'Sentence breakdown': 'Decomposição da frase',
-    'Each word is shown with its role and meaning in this sentence.':
-      'Cada palavra aparece com sua função e significado nesta frase.',
-    '{count} words': '{count} palavras',
     Noun: 'Substantivo',
     'Proper noun': 'Nome próprio',
     'Place word': 'Palavra de lugar',

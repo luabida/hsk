@@ -165,7 +165,7 @@ const examples = [
       ['上', 'locative', 'on'],
       ['车', 'noun', 'vehicle'],
       ['很', 'adverb', 'very'],
-      ['多', 'pronoun', 'many'],
+      ['多', 'adjective', 'many'],
     ],
   },
   {
@@ -178,7 +178,7 @@ const examples = [
       ['学会', 'verb', 'to learn'],
       ['了', 'particle', 'completed'],
       ['很', 'adverb', 'very'],
-      ['多', 'pronoun', 'many'],
+      ['多', 'adjective', 'many'],
     ],
   },
   {
@@ -244,6 +244,18 @@ const examples = [
       ['下午', 'time word', 'afternoon'],
       ['没有', 'verb', 'not to have'],
       ['课', 'noun', 'class'],
+    ],
+  },
+  {
+    zh: '公园里有很多人。',
+    en: 'There are many people in the park.',
+    tokens: [
+      ['公园', 'noun', 'park'],
+      ['里', 'locative', 'inside'],
+      ['有', 'verb', 'to have'],
+      ['很', 'adverb', 'very'],
+      ['多', 'adjective', 'many'],
+      ['人', 'noun', 'person'],
     ],
   },
   {

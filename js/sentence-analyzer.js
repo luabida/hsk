@@ -620,6 +620,19 @@
     ) {
       if (!(text === '只' && !classifierContext)) return 'classifier';
     }
+    if (text === '多') {
+      if (prev && (DEGREE_WORDS.has(prev.text) || prev.text === '的')) {
+        return 'adjective';
+      }
+      if (
+        next &&
+        (hasVerbCode(next) || hasAdjectiveCode(next)) &&
+        !hasNounCode(next)
+      ) {
+        return 'adverb';
+      }
+      return 'adjective';
+    }
     if (hasCode(token, ['r'])) {
       if (next && next.codes.includes('q') && (text === '这' || text === '那' || text === '哪')) {
         return 'pronoun';

@@ -1268,8 +1268,7 @@
     state.selectedChar = null;
     if (els.originPanel) els.originPanel.classList.add('hidden');
     if (els.originList) els.originList.replaceChildren();
-    if (els.practiceTokensSection) els.practiceTokensSection.classList.add('hidden');
-    if (els.practiceTokens) els.practiceTokens.replaceChildren();
+    hidePracticeTokens();
     for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
     }
@@ -1925,45 +1924,38 @@
     return { word, pinyin, definition, roles };
   }
 
+  function practiceTokenContainers() {
+    return [els.frontSentenceTokens, els.sentenceTokens].filter(Boolean);
+  }
+
   function hidePracticeTokens() {
-    if (els.practiceTokensSection) {
-      els.practiceTokensSection.classList.add('hidden');
+    for (const container of practiceTokenContainers()) {
+      container.classList.add('hidden');
+      container.replaceChildren();
     }
-    if (els.practiceTokens) els.practiceTokens.replaceChildren();
   }
 
   function renderPracticeTokens() {
-    if (!els.practiceTokensSection || !els.practiceTokens) return;
-    if (state.page !== 'study') {
-      hidePracticeTokens();
-      return;
-    }
+    const containers = practiceTokenContainers();
+    if (!containers.length) return;
+    hidePracticeTokens();
+    if (state.page !== 'study') return;
     const card = currentCard();
-    if (!card) {
-      hidePracticeTokens();
+    if (!card || !card.sentence || (state.mode === 'listen' && !state.revealed)) {
       return;
     }
+    const target = state.revealed ? els.sentenceTokens : els.frontSentenceTokens;
+    if (!target) return;
     const api = window.SentenceAnalyzer;
-    if (!api || typeof api.analyze !== 'function') {
-      hidePracticeTokens();
-      return;
-    }
-    const source = String(card.sentence || card.simplified || '').trim();
-    if (!source) {
-      hidePracticeTokens();
-      return;
-    }
-    const result = api.analyze(source);
-    if (!result.tokens.length) {
-      hidePracticeTokens();
-      return;
-    }
+    if (!api || typeof api.analyze !== 'function') return;
+    const result = api.analyze(String(card.sentence || '').trim());
+    if (!result.tokens.length) return;
     const fragment = document.createDocumentFragment();
     for (const token of result.tokens) {
       fragment.append(createSentenceTokenCard(token));
     }
-    els.practiceTokens.replaceChildren(fragment);
-    els.practiceTokensSection.classList.remove('hidden');
+    target.replaceChildren(fragment);
+    target.classList.remove('hidden');
   }
 
   function showCharDetails(char, sourceButton, options) {
@@ -5617,6 +5609,7 @@
     updateModeUI();
     updateNavUI();
     const card = currentCard();
+    hidePracticeTokens();
 
     if (state.page === 'dictionary') {
       els.studyPage.classList.add('hidden');
@@ -6572,8 +6565,8 @@
     els.typeClearBtn = $('typeClearBtn');
     els.originPanel = $('originPanel');
     els.originList = $('originList');
-    els.practiceTokensSection = $('practiceTokensSection');
-    els.practiceTokens = $('practiceTokens');
+    els.frontSentenceTokens = $('frontSentenceTokens');
+    els.sentenceTokens = $('sentenceTokens');
     els.typePreview = $('typePreview');
     els.pad = $('pad');
     els.dropOverlay = $('dropOverlay');

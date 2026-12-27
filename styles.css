@@ -7038,8 +7038,14 @@ kbd {
   }
 }
 
-.practice-tokens-section {
-  margin-top: 12px;
+.practice-tokens {
+  justify-content: center;
+  max-width: min(520px, 100%);
+  margin: 12px auto 0;
   padding-top: 12px;
   border-top: 1px dashed var(--line);
+}
+
+.sentence-block .practice-tokens {
+  max-width: none;
 }

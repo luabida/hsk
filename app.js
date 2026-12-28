@@ -14,6 +14,7 @@
   let learnedCharCache = null;
 
   const DICTIONARY_RESULTS_LIMIT = 120;
+  const DICTIONARY_WORDS_LIMIT = 60;
   const DICTIONARY_DEFAULT_LIMIT = 60;
   const ADVERB_DIRECTORY_LIMIT = 120;
   const MEASURE_LIST_LIMIT = 60;
@@ -75,6 +76,7 @@
     selectedChar: null,
     dictionaryQuery: '',
     dictionarySelected: null,
+    dictionaryWordsVisible: DICTIONARY_WORDS_LIMIT,
     dictionaryHistory: [],
     dictionaryHistoryIndex: -1,
     adverbBuilderId: null,
@@ -2136,6 +2138,44 @@
         }
       }
     }
+    const extraWords = window.DICTIONARY_WORDS || {};
+    for (const word of Object.keys(extraWords)) {
+      if (byWord.has(word)) continue;
+      const raw = extraWords[word];
+      if (!Array.isArray(raw)) continue;
+      const chars = Array.from(word);
+      if (!chars.length) continue;
+      const pinyin = String(raw[0] || '');
+      const definition = String(raw[1] || '');
+      if (!pinyin && !definition) continue;
+      const normalizedPinyin = normalizeDictionaryText(pinyin);
+      const entry = {
+        word,
+        chars,
+        length: chars.length,
+        pinyin,
+        posCodes: '',
+        definition,
+        roles: [],
+        pinyinNormalized: normalizedPinyin.replace(/\s+/g, ''),
+        pinyinTokensText: ' ' + normalizedPinyin + ' ',
+        definitionWords:
+          ' ' +
+          normalizeDictionaryText(definition)
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim() +
+          ' ',
+        order: order++,
+      };
+      entries.push(entry);
+      byWord.set(word, entry);
+      if (chars.length > 1) {
+        for (const char of new Set(chars)) {
+          if (!byChar.has(char)) byChar.set(char, []);
+          byChar.get(char).push(entry);
+        }
+      }
+    }
     dictionaryWordIndex = { entries, byWord, byChar };
     return dictionaryWordIndex;
   }
@@ -2512,9 +2552,13 @@
       panel.classList.add('hidden');
       container.replaceChildren();
       if (els.dictionaryWordsMeta) els.dictionaryWordsMeta.textContent = '';
+      if (els.dictionaryWordsMoreBtn) {
+        els.dictionaryWordsMoreBtn.classList.add('hidden');
+      }
       return;
     }
 
+    const visibleWords = words.slice(0, state.dictionaryWordsVisible);
     panel.classList.remove('hidden');
     if (els.dictionaryWordsTitle) {
       els.dictionaryWordsTitle.textContent = t('Words containing {char}', {
@@ -2527,12 +2571,18 @@
     container.replaceChildren();
 
     const fragment = document.createDocumentFragment();
-    for (const entry of words) {
+    for (const entry of visibleWords) {
       fragment.append(
         createDictionaryWordTile(entry, entry.word, entry.word === selected)
       );
     }
     container.append(fragment);
+    if (els.dictionaryWordsMoreBtn) {
+      els.dictionaryWordsMoreBtn.classList.toggle(
+        'hidden',
+        visibleWords.length >= words.length
+      );
+    }
   }
 
   function renderDictionaryHomophones() {
@@ -2756,6 +2806,9 @@
 
   function showDictionaryEntry(char, options) {
     const settings = options || {};
+    if (state.dictionarySelected !== char) {
+      state.dictionaryWordsVisible = DICTIONARY_WORDS_LIMIT;
+    }
     state.dictionarySelected = char;
     if (!settings.fromHistory) recordDictionaryHistory(char);
     if (els.dictionaryPage) {
@@ -6763,6 +6816,7 @@
     els.dictionaryWordsTitle = $('dictionaryWordsTitle');
     els.dictionaryWordsMeta = $('dictionaryWordsMeta');
     els.dictionaryWords = $('dictionaryWords');
+    els.dictionaryWordsMoreBtn = $('dictionaryWordsMoreBtn');
     els.dictionaryHomophonesPanel = $('dictionaryHomophonesPanel');
     els.dictionaryHomophonesMeta = $('dictionaryHomophonesMeta');
     els.dictionaryHomophones = $('dictionaryHomophones');
@@ -6930,7 +6984,13 @@
       btn.addEventListener('click', () => setPage(btn.dataset.page));
     });
     if (els.dictionarySearch) {
-      els.dictionarySearch.addEventListener('input', () => {
+      if (els.dictionaryWordsMoreBtn) {
+      els.dictionaryWordsMoreBtn.addEventListener('click', () => {
+        state.dictionaryWordsVisible += DICTIONARY_WORDS_LIMIT;
+        renderDictionaryWords();
+      });
+    }
+    els.dictionarySearch.addEventListener('input', () => {
         scheduleDictionaryQuery(els.dictionarySearch.value);
       });
       els.dictionarySearch.addEventListener('keydown', (event) => {

@@ -1,6 +1,7 @@
 const assert = require('assert');
 global.window = global;
 require('../data/word-lexicon.js');
+require('../data/dictionary-words.js');
 require('../data/measure-words.js');
 require('../js/sentence-analyzer.js');
 
@@ -91,5 +92,11 @@ assert.deepStrictEqual(
   ]
 );
 assert.strictEqual(A.analyze('他看了一出戏。').tokens.find((t) => t.text === '出').role, 'classifier');
+
+const extraWords = global.DICTIONARY_WORDS || {};
+assert.ok(Object.keys(extraWords).length > 90000, 'extended CC-CEDICT word index should be present');
+for (const sample of ['把守', '把戏', '拖把', '扫把', '火把', '把脉', '门把手']) {
+  assert.ok(Array.isArray(extraWords[sample]) && extraWords[sample][1], 'missing extended word ' + sample);
+}
 
 console.log(`lexicon audit passed for ${words.length} dictionary words.`);

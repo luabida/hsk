@@ -9,6 +9,15 @@
 - Changes: merged definitions, pinyin and part-of-speech tags into the app's
   lexicon format; cleaned English glosses; combined with legacy HSK entries.
 
+
+## Extended dictionary words
+
+- Source: CC-CEDICT <https://www.mdbg.net/chinese/dictionary?page=cc-cedict>
+- Licence: CC BY-SA 4.0
+- Changes: multi-character entries (2–4 Hanzi) extracted to
+  `data/dictionary-words.js` for extended word search and "Words containing"
+  lists; numbered pinyin converted to tone marks.
+
 ## Legacy HSK word lists
 
 ## HSK word lists

@@ -5418,7 +5418,6 @@ kbd {
   box-shadow: 0 1px 3px rgba(25, 28, 24, 0.08);
 }
 
-.radicals-instruction,
 .radicals-hint {
   margin: 0 0 12px;
   color: var(--muted);
@@ -8818,11 +8817,6 @@ button.adverbs-adverb {
 
 /* ---------- Guided radical decoding ---------- */
 
-.radicals-instruction {
-  margin: 12px 0 0;
-  color: var(--ink-soft);
-  text-align: center;
-}
 
 .radical-decode-slots {
   display: flex;
@@ -9070,11 +9064,6 @@ button.adverbs-adverb {
 }
 
 @media (max-width: 640px) {
-  .radicals-instruction {
-    margin-top: 10px;
-    font-size: 12px;
-  }
-
   .radical-slot {
     min-height: 64px;
     padding: 8px;

@@ -45,22 +45,22 @@
     'Decoded structure': 'Estrutura decodificada',
     'Meaning clue': 'Dica de significado',
     'Sound clue': 'Dica sonora',
-    'Step 1 of 2: choose the component that suggests “{meaning}”.':
-      'Passo 1 de 2: escolha o componente que sugere “{meaning}”.',
+    'Step 1 of 2: choose the component that gives the meaning clue for {char}.':
+      'Passo 1 de 2: escolha o componente que dá a dica de significado para {char}.',
     'Step 2 of 2: choose the component that hints the reading {pinyin}.':
       'Passo 2 de 2: escolha o componente que indica a leitura {pinyin}.',
     'Decoded! {char} is built from a meaning clue and a sound clue.':
       'Decodificado! {char} é formado por uma dica de significado e uma dica sonora.',
     'Decoded! {char} = {meaning} (meaning) + {sound} (sound).':
       'Decodificado! {char} = {meaning} (significado) + {sound} (som).',
-    '{component} means “{meaning}”. That does not match “{target}”. Try another component.':
-      '{component} significa “{meaning}”. Isso não corresponde a “{target}”. Tente outro componente.',
+    '{component} means “{meaning}”. That is not the meaning clue for {char}. Try another component.':
+      '{component} significa “{meaning}”. Essa não é a dica de significado para {char}. Tente outro componente.',
     '{component} reads {pinyin}, which does not hint {char} ({charPinyin}). Try another component.':
       '{component} se lê {pinyin}, o que não indica {char} ({charPinyin}). Tente outro componente.',
     '{component} does not hint the sound of {char} ({charPinyin}). Try another component.':
       '{component} não indica o som de {char} ({charPinyin}). Tente outro componente.',
-    'Meaning clue placed: {component} relates to “{meaning}”. Now find the sound clue.':
-      'Dica de significado colocada: {component} se relaciona com “{meaning}”. Agora encontre a dica sonora.',
+    'Meaning clue placed: {component} ({meaning}). Now find the sound clue.':
+      'Dica de significado colocada: {component} ({meaning}). Agora encontre a dica sonora.',
     'Sound family: {component}': 'Família sonora: {component}',
     '{count} characters share this sound clue.':
       '{count} caracteres compartilham esta dica sonora.',

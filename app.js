@@ -5281,7 +5281,8 @@
     const enEl = document.createElement('span');
     enEl.className = 'measure-noun-en';
     enEl.textContent = shortGloss;
-    info.append(pinyinEl, enEl);
+    info.append(pinyinEl);
+    if (state.radicalAnswered) info.append(enEl);
     els.radicalPrompt.append(wrap, info);
 
     const meaningInfo = componentTileInfo(
@@ -5310,25 +5311,6 @@
       state.radicalStep === 'sound',
       soundPlaced
     );
-
-    if (els.radicalInstruction) {
-      if (state.radicalStep === 'meaning') {
-        els.radicalInstruction.textContent = t(
-          'Step 1 of 2: choose the component that suggests “{meaning}”.',
-          { meaning: shortGloss }
-        );
-      } else if (state.radicalStep === 'sound') {
-        els.radicalInstruction.textContent = t(
-          'Step 2 of 2: choose the component that hints the reading {pinyin}.',
-          { pinyin: displayPinyin || '—' }
-        );
-      } else {
-        els.radicalInstruction.textContent = t(
-          'Decoded! {char} is built from a meaning clue and a sound clue.',
-          { char: question.char }
-        );
-      }
-    }
 
     if (els.radicalOptions) {
       els.radicalOptions.replaceChildren();
@@ -5381,13 +5363,13 @@
         const p = document.createElement('p');
         p.className = 'radical-try-feedback';
         p.textContent = t(
-          '{component} means “{meaning}”. That does not match “{target}”. Try another component.',
+          '{component} means “{meaning}”. That is not the meaning clue for {char}. Try another component.',
           {
             component:
               wrongInfo.glyph +
               (wrongInfo.pinyin ? ' (' + wrongInfo.pinyin + ')' : ''),
             meaning: wrongInfo.meaning || '—',
-            target: shortGloss,
+            char: question.char,
           }
         );
         els.radicalFeedback.append(p);
@@ -5429,10 +5411,10 @@
         const p = document.createElement('p');
         p.className = 'radical-step-confirm';
         p.textContent = t(
-          'Meaning clue placed: {component} relates to “{meaning}”. Now find the sound clue.',
+          'Meaning clue placed: {component} ({meaning}). Now find the sound clue.',
           {
             component: question.meaningComponent.glyph,
-            meaning: shortGloss,
+            meaning: meaningInfo.meaning || '—',
           }
         );
         els.radicalFeedback.append(p);
@@ -8284,7 +8266,6 @@
     els.measureDirectoryMoreBtn = $('measureDirectoryMoreBtn');
     els.radicalsPage = $('radicalsPage');
     els.radicalsStats = $('radicalsStats');
-    els.radicalInstruction = $('radicalInstruction');
     els.radicalPrompt = $('radicalPrompt');
     els.radicalMeaningSlot = $('radicalMeaningSlot');
     els.radicalMeaningValue = $('radicalMeaningValue');

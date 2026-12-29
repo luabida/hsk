@@ -2182,13 +2182,22 @@
     } else {
       const history = state.floatingHistory;
       const index = state.floatingHistoryIndex;
-      if (history[index] && history[index].text === value) {
-        history[index].options = savedOptions;
-      } else {
-        history.splice(index + 1);
-        history.push({ text: value, options: savedOptions });
-        state.floatingHistoryIndex = history.length - 1;
+      if (
+        history[index] &&
+        history[index].text === value &&
+        els.floatingDictionary &&
+        !els.floatingDictionary.classList.contains('hidden')
+      ) {
+        closeFloatingDictionary();
+        state.selectedChar = null;
+        for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
+          btn.classList.remove('is-active');
+        }
+        return;
       }
+      history.splice(index + 1);
+      history.push({ text: value, options: savedOptions });
+      state.floatingHistoryIndex = history.length - 1;
       renderFloatingDictionary();
     }
     if (els.floatingDictionary) {

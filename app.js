@@ -2979,10 +2979,23 @@
     if (els.dictionaryPage) {
       els.dictionaryPage.classList.add('has-dictionary-selection');
     }
+    closeFloatingDictionary();
+    renderDictionaryDetail();
     renderDictionaryWords();
     renderDictionaryHomophones();
     updateDictionaryResultSelection();
-    openFloatingDictionary(char);
+    updateDictionaryHistoryButtons();
+    if (
+      settings.scroll &&
+      els.dictionaryDetailPanel &&
+      window.matchMedia &&
+      window.matchMedia('(max-width: 900px)').matches
+    ) {
+      els.dictionaryDetailPanel.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
   }
 
   const SENTENCE_ROLE_KEYS = {
@@ -3263,13 +3276,18 @@
       .join(' · ');
     card.classList.add('is-clickable');
     card.tabIndex = 0;
-    const openToken = () =>
-      openFloatingDictionary(token.text, {
-        pinyin: token.pinyin,
-        definition: token.meaning,
-        roles: [token.role],
-        contextRole: token.role,
-      });
+    const openToken = () => {
+      if (state.page === 'dictionary') {
+        showDictionaryEntry(token.text);
+      } else {
+        openFloatingDictionary(token.text, {
+          pinyin: token.pinyin,
+          definition: token.meaning,
+          roles: [token.role],
+          contextRole: token.role,
+        });
+      }
+    };
     card.addEventListener('click', (event) => {
       if (event.target.closest('[data-color-group]')) return;
       openToken();
@@ -7186,6 +7204,7 @@
     els.floatingDictionaryBackBtn = $('floatingDictionaryBackBtn');
     els.floatingDictionaryForwardBtn = $('floatingDictionaryForwardBtn');
     els.floatingDictionaryCloseBtn = $('floatingDictionaryCloseBtn');
+    els.dictionaryDetailPanel = $('dictionaryDetailPanel');
     els.dictionaryDetail = $('dictionaryDetail');
     els.dictionaryBackBtn = $('dictionaryBackBtn');
     els.dictionaryForwardBtn = $('dictionaryForwardBtn');
@@ -7391,6 +7410,16 @@
     }
     if (els.dictionaryClearBtn) {
       els.dictionaryClearBtn.addEventListener('click', clearDictionarySearch);
+    }
+    if (els.dictionaryBackBtn) {
+      els.dictionaryBackBtn.addEventListener('click', () =>
+        navigateDictionaryHistory(-1)
+      );
+    }
+    if (els.dictionaryForwardBtn) {
+      els.dictionaryForwardBtn.addEventListener('click', () =>
+        navigateDictionaryHistory(1)
+      );
     }
     if (els.floatingDictionaryBackBtn) {
       els.floatingDictionaryBackBtn.addEventListener('click', () =>

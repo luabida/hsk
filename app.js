@@ -18,8 +18,10 @@
   const DICTIONARY_DEFAULT_LIMIT = 60;
   const ADVERB_DIRECTORY_LIMIT = 120;
   const MEASURE_LIST_LIMIT = 60;
+  const RADICAL_DIRECTORY_LIMIT = 48;
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
+  const RADICAL_STORAGE_KEY = 'hskwriter:radicals';
   const ADVERB_STORAGE_KEY = 'hskwriter:adverb-practice';
   const LEARNING_STORAGE_KEY = 'hskwriter:learning';
   const ROLE_COLORS_STORAGE_KEY = 'hskwriter:role-colors';
@@ -98,6 +100,13 @@
     measureAnswered: false,
     measureStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     measureQuestionStartedAt: 0,
+    radicalQuestion: null,
+    radicalChoice: null,
+    radicalAnswered: false,
+    radicalStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
+    radicalQuestionStartedAt: 0,
+    radicalQuery: '',
+    radicalDirectoryVisible: RADICAL_DIRECTORY_LIMIT,
     learningState: null,
     learningSummary: null,
     measureNounQuery: '',
@@ -1244,7 +1253,8 @@
       page !== 'dictionary' &&
       page !== 'adverbs' &&
       page !== 'measure' &&
-      page !== 'mood'
+      page !== 'mood' &&
+      page !== 'radicals'
     ) {
       return;
     }
@@ -4704,6 +4714,306 @@
   }
 
 
+  function normalizeRadicalStats(raw) {
+    const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const total = Math.max(0, Math.floor(Number(source.total) || 0));
+    const correct = Math.min(total, Math.max(0, Math.floor(Number(source.correct) || 0)));
+    const streak = Math.max(0, Math.floor(Number(source.streak) || 0));
+    return {
+      correct,
+      total,
+      streak,
+      bestStreak: Math.max(
+        streak,
+        Math.max(0, Math.floor(Number(source.bestStreak) || 0))
+      ),
+      updatedAt: Math.max(0, Math.floor(Number(source.updatedAt) || 0)),
+    };
+  }
+
+  function loadRadicalStats() {
+    state.radicalStats = normalizeRadicalStats(storeGet(RADICAL_STORAGE_KEY, null));
+  }
+
+  function saveRadicalStats() {
+    state.radicalStats.updatedAt = Date.now();
+    storeSet(RADICAL_STORAGE_KEY, state.radicalStats);
+    if (window.ProgressSync) window.ProgressSync.schedule();
+  }
+
+  function getRadicalQuestion() {
+    const api = window.Radicals;
+    if (!api) return null;
+    if (!state.radicalQuestion) {
+      state.radicalQuestion = api.buildQuestion(null);
+      state.radicalChoice = null;
+      state.radicalAnswered = false;
+      state.radicalQuestionStartedAt = Date.now();
+    }
+    return state.radicalQuestion;
+  }
+
+  function startRadicalQuestion(char) {
+    const api = window.Radicals;
+    if (!api) return;
+    state.radicalQuestion = api.buildQuestion(char || null);
+    state.radicalChoice = null;
+    state.radicalAnswered = false;
+    state.radicalQuestionStartedAt = Date.now();
+    renderRadicalQuiz();
+  }
+
+  function nextRadicalQuestion() {
+    const current = state.radicalQuestion;
+    startRadicalQuestion(current ? current.char : null);
+  }
+
+  function answerRadical(glyph) {
+    if (state.radicalAnswered) return;
+    const question = getRadicalQuestion();
+    const api = window.Radicals;
+    if (!question || !api) return;
+    const result = api.checkAnswer(question, glyph);
+    const responseMs = Math.max(
+      0,
+      Date.now() - (state.radicalQuestionStartedAt || Date.now())
+    );
+    const radical = question.radical;
+    recordLearningEvent({
+      feature: 'radical',
+      skillId: 'radical:' + radical.id,
+      label: radical.glyph + ' · ' + radical.meaning,
+      group: 'radical',
+      correct: result.correct,
+      difficulty: 3,
+      responseMs,
+      detail: question.char + ' → ' + radical.glyph,
+    });
+    state.radicalChoice = glyph;
+    state.radicalAnswered = true;
+    state.radicalStats.total += 1;
+    if (result.correct) {
+      state.radicalStats.correct += 1;
+      state.radicalStats.streak += 1;
+      if (state.radicalStats.streak > (state.radicalStats.bestStreak || 0)) {
+        state.radicalStats.bestStreak = state.radicalStats.streak;
+      }
+    } else {
+      state.radicalStats.streak = 0;
+    }
+    saveRadicalStats();
+    renderRadicalQuiz();
+  }
+
+  function renderRadicalQuiz() {
+    if (!els.radicalPrompt) return;
+    const api = window.Radicals;
+    const question = getRadicalQuestion();
+    if (!api || !question) return;
+    const answered = state.radicalAnswered;
+    const result = answered
+      ? api.checkAnswer(question, state.radicalChoice)
+      : null;
+    const radical = question.radical;
+
+    if (els.radicalsStats) {
+      els.radicalsStats.textContent = t(
+        '{correct}/{total} correct · {streak} streak',
+        {
+          correct: state.radicalStats.correct,
+          total: state.radicalStats.total,
+          streak: state.radicalStats.streak,
+        }
+      );
+    }
+
+    els.radicalPrompt.replaceChildren();
+    const wrap = document.createElement('div');
+    wrap.className = 'radical-prompt-char-wrap';
+    const charEl = document.createElement('div');
+    charEl.className = 'radical-prompt-char';
+    charEl.textContent = question.char;
+    wrap.append(charEl, createWordAudioButton(question.char));
+    els.radicalPrompt.append(wrap);
+
+    if (answered) {
+      const details = getCharDetails(question.char);
+      const info = document.createElement('div');
+      info.className = 'radical-prompt-info';
+      const pinyinEl = document.createElement('span');
+      pinyinEl.className = 'measure-noun-pinyin';
+      pinyinEl.textContent = details.pinyin || '';
+      const enEl = document.createElement('span');
+      enEl.className = 'measure-noun-en';
+      enEl.textContent = details.definition || '';
+      info.append(pinyinEl, enEl);
+      els.radicalPrompt.append(info);
+    }
+
+    if (els.radicalOptions) {
+      els.radicalOptions.replaceChildren();
+      for (const option of question.options) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'radical-option';
+        button.dataset.glyph = option.glyph;
+        const glyphEl = document.createElement('span');
+        glyphEl.className = 'radical-option-glyph';
+        glyphEl.textContent = option.glyph;
+        const pinyinEl = document.createElement('span');
+        pinyinEl.className = 'radical-option-pinyin';
+        pinyinEl.textContent = option.pinyin || '';
+        const meaningEl = document.createElement('span');
+        meaningEl.className = 'radical-option-meaning';
+        meaningEl.textContent = option.meaning || '';
+        button.append(glyphEl, pinyinEl, meaningEl);
+        if (answered) {
+          if (option.glyph === radical.glyph) button.classList.add('is-correct');
+          if (
+            option.glyph === state.radicalChoice &&
+            option.glyph !== radical.glyph
+          ) {
+            button.classList.add('is-wrong');
+          }
+          button.disabled = true;
+          button.setAttribute('aria-disabled', 'true');
+        }
+        button.addEventListener('click', () => answerRadical(option.glyph));
+        els.radicalOptions.append(button);
+      }
+    }
+
+    if (els.radicalFeedback) {
+      els.radicalFeedback.replaceChildren();
+      if (answered && result) {
+        const radicalText = t('{radical} ({pinyin}) — {meaning}', {
+          radical: radical.glyph,
+          pinyin: radical.pinyin || '',
+          meaning: radical.meaning,
+        });
+        const line = document.createElement('p');
+        line.className =
+          'measure-feedback-line ' +
+          (result.correct ? 'is-correct' : 'is-wrong');
+        line.textContent = result.correct
+          ? t('Correct! {char} uses the radical {radical}.', {
+              char: question.char,
+              radical: radicalText,
+            })
+          : t('Not quite. {char} uses the radical {radical}.', {
+              char: question.char,
+              radical: radicalText,
+            });
+        els.radicalFeedback.append(line);
+        if (!result.correct && result.chosen) {
+          const chosenLine = document.createElement('p');
+          chosenLine.className = 'radical-chosen-line';
+          chosenLine.textContent = t('You chose {radical}.', {
+            radical: t('{radical} ({pinyin}) — {meaning}', {
+              radical: result.chosen.glyph,
+              pinyin: result.chosen.pinyin || '',
+              meaning: result.chosen.meaning || '',
+            }),
+          });
+          els.radicalFeedback.append(chosenLine);
+        }
+        const examples = document.createElement('p');
+        examples.className = 'radical-examples';
+        examples.textContent = t('Examples: {examples}', {
+          examples: radical.examples.slice(0, 8).join(' '),
+        });
+        els.radicalFeedback.append(examples);
+      }
+    }
+  }
+
+  function renderRadicalsDirectory() {
+    if (!els.radicalsDirectory) return;
+    const api = window.Radicals;
+    if (!api) return;
+    if (els.radicalsClearBtn) {
+      els.radicalsClearBtn.classList.toggle('hidden', !state.radicalQuery);
+    }
+    const query = String(state.radicalQuery || '').trim().toLowerCase();
+    const all = api.listRadicals();
+    const matched = all.filter((radical) => {
+      if (!query) return true;
+      const haystack = [
+        radical.glyph,
+        radical.pinyin,
+        radical.meaning,
+        radical.examples.slice(0, 8).join(' '),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+    const visible = matched.slice(0, state.radicalDirectoryVisible);
+    els.radicalsDirectory.replaceChildren();
+    for (const radical of visible) {
+      const card = document.createElement('div');
+      card.className = 'radical-card';
+      card.setAttribute('role', 'listitem');
+      const glyph = document.createElement('span');
+      glyph.className = 'radical-card-glyph';
+      glyph.textContent = radical.glyph;
+      const body = document.createElement('div');
+      body.className = 'radical-card-body';
+      const head = document.createElement('div');
+      head.className = 'radical-card-head';
+      const pinyin = document.createElement('span');
+      pinyin.className = 'radical-card-pinyin';
+      pinyin.textContent = radical.pinyin || '';
+      const meaning = document.createElement('span');
+      meaning.className = 'radical-card-meaning';
+      meaning.textContent = radical.meaning;
+      head.append(pinyin, meaning);
+      const examples = document.createElement('div');
+      examples.className = 'radical-card-examples';
+      examples.textContent = radical.examples.slice(0, 8).join(' ');
+      body.append(head, examples);
+      card.append(glyph, body);
+      els.radicalsDirectory.append(card);
+    }
+    if (els.radicalsDirectoryMeta) {
+      els.radicalsDirectoryMeta.textContent = matched.length
+        ? t('{shown} of {total} radicals', {
+            shown: visible.length,
+            total: matched.length,
+          })
+        : t('No matches');
+    }
+    if (els.radicalsMoreBtn) {
+      els.radicalsMoreBtn.classList.toggle(
+        'hidden',
+        visible.length >= matched.length
+      );
+    }
+  }
+
+  function renderRadicalsPage() {
+    if (!els.radicalsPage) return;
+    getRadicalQuestion();
+    renderRadicalQuiz();
+    renderRadicalsDirectory();
+  }
+
+  function updateRadicalsQuery(value) {
+    state.radicalQuery = String(value || '');
+    state.radicalDirectoryVisible = RADICAL_DIRECTORY_LIMIT;
+    renderRadicalsDirectory();
+  }
+
+  function clearRadicalsSearch() {
+    state.radicalQuery = '';
+    state.radicalDirectoryVisible = RADICAL_DIRECTORY_LIMIT;
+    if (els.radicalsSearch) {
+      els.radicalsSearch.value = '';
+      els.radicalsSearch.focus();
+    }
+    renderRadicalsDirectory();
+  }
+
   const moodPinyinCache = new Map();
   const MOOD_DIMENSION_KEYS = {
     force: 'Force / speech act',
@@ -6013,6 +6323,7 @@
   const LEARNING_FEATURE_KEYS = {
     practice: 'Practice',
     measure: 'Measure words',
+    radical: 'Radicals',
     mood: 'Mood words',
     adverb: 'Adverbs',
     component: 'Components',
@@ -6066,6 +6377,7 @@
   const LEARNING_TASK_TITLE_KEYS = {
     practice: 'Practice deck',
     measure: 'Measure words',
+    radical: 'Radicals',
     mood: 'Mood words',
     component: 'Component typing',
     adverb: 'Adverb builders',
@@ -6078,6 +6390,8 @@
       if (task.focusSkillId && task.focusSkillId.indexOf('measure:') === 0) {
         startMeasureNoun(task.focusSkillId.slice('measure:'.length));
       }
+    } else if (task.feature === 'radical') {
+      setPage('radicals');
     } else if (task.feature === 'mood') {
       setPage('mood');
     } else if (task.feature === 'component') {
@@ -6398,6 +6712,8 @@
     updateNavUI();
     const card = currentCard();
 
+    if (els.radicalsPage) els.radicalsPage.classList.add('hidden');
+
     if (state.page === 'dictionary') {
       els.studyPage.classList.add('hidden');
       els.progressPage.classList.add('hidden');
@@ -6434,6 +6750,20 @@
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Measure words');
       renderMeasurePage();
+      return;
+    }
+
+    if (state.page === 'radicals') {
+      els.studyPage.classList.add('hidden');
+      els.progressPage.classList.add('hidden');
+      els.dictionaryPage.classList.add('hidden');
+      els.adverbsPage.classList.add('hidden');
+      els.measurePage.classList.add('hidden');
+      els.moodPage.classList.add('hidden');
+      els.radicalsPage.classList.remove('hidden');
+      els.actionDock.classList.add('hidden');
+      document.title = t('写字 · Radicals');
+      renderRadicalsPage();
       return;
     }
 
@@ -7277,6 +7607,18 @@
     els.measureClassifierClearBtn = $('measureClassifierClearBtn');
     els.measureDirectory = $('measureDirectory');
     els.measureDirectoryMoreBtn = $('measureDirectoryMoreBtn');
+    els.radicalsPage = $('radicalsPage');
+    els.radicalsStats = $('radicalsStats');
+    els.radicalPrompt = $('radicalPrompt');
+    els.radicalOptions = $('radicalOptions');
+    els.radicalFeedback = $('radicalFeedback');
+    els.radicalNextBtn = $('radicalNextBtn');
+    els.radicalSkipBtn = $('radicalSkipBtn');
+    els.radicalsDirectoryMeta = $('radicalsDirectoryMeta');
+    els.radicalsSearch = $('radicalsSearch');
+    els.radicalsClearBtn = $('radicalsClearBtn');
+    els.radicalsDirectory = $('radicalsDirectory');
+    els.radicalsMoreBtn = $('radicalsMoreBtn');
     els.moodPage = $('moodPage');
     els.moodSessionMeta = $('moodSessionMeta');
     els.moodModeTabs = $('moodModeTabs');
@@ -7588,6 +7930,36 @@
         speak(sentence);
       });
     }
+    if (els.radicalNextBtn) {
+      els.radicalNextBtn.addEventListener('click', nextRadicalQuestion);
+    }
+    if (els.radicalSkipBtn) {
+      els.radicalSkipBtn.addEventListener('click', nextRadicalQuestion);
+    }
+    if (els.radicalsSearch) {
+      els.radicalsSearch.addEventListener('input', () => {
+        updateRadicalsQuery(els.radicalsSearch.value);
+      });
+      els.radicalsSearch.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && state.radicalQuery) {
+          event.preventDefault();
+          clearRadicalsSearch();
+        }
+      });
+    }
+    if (els.radicalsClearBtn) {
+      els.radicalsClearBtn.addEventListener('click', clearRadicalsSearch);
+    }
+    if (els.radicalsMoreBtn) {
+      els.radicalsMoreBtn.addEventListener('click', () => {
+        state.radicalDirectoryVisible =
+          Math.max(
+            RADICAL_DIRECTORY_LIMIT,
+            Number(state.radicalDirectoryVisible) || RADICAL_DIRECTORY_LIMIT
+          ) + RADICAL_DIRECTORY_LIMIT;
+        renderRadicalsDirectory();
+      });
+    }
     if (els.moodModeTabs) {
       els.moodModeTabs.addEventListener('click', (event) => {
         const button =
@@ -7896,6 +8268,7 @@
     loadPrefs();
     loadMoodPrefs();
     loadMeasureStats();
+    loadRadicalStats();
     loadLearningState();
     initPad();
     bindEvents();

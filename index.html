@@ -35,6 +35,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M4 12h7M4 17h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 5v14M19 8v8M22 10v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span class="nav-label" data-i18n="Measure words">Measure words</span>
         </button>
+        <button id="navRadicalsBtn" class="nav-link" data-page="radicals" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <span class="nav-label" data-i18n="Radicals">Radicals</span>
+        </button>
         <button id="navMoodBtn" class="nav-link" data-page="mood" type="button">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v11H9l-5 4V6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 10.5h6M9 13.5h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="5.5" r="1.6" fill="currentColor"/></svg>
           <span class="nav-label" data-i18n="Mood">Mood</span>
@@ -436,6 +440,50 @@
     </section>
   </main>
 
+  <main id="radicalsPage" class="radicals-page hidden" aria-label="Radicals" data-i18n-aria-label="Radicals">
+    <section class="panel radicals-quiz-panel" aria-label="Radical practice" data-i18n-aria-label="Radical practice">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Guess the radical">Guess the radical</h2>
+        <span id="radicalsStats" class="dictionary-results-meta"></span>
+      </div>
+      <p class="radicals-instruction" data-i18n="Which radical is used in this character?">Which radical is used in this character?</p>
+      <div id="radicalPrompt" class="radical-prompt" aria-live="polite"></div>
+      <div id="radicalOptions" class="radicals-options" role="group" aria-label="Radical options" data-i18n-aria-label="Radical options"></div>
+      <div id="radicalFeedback" class="radicals-feedback" aria-live="polite"></div>
+      <div class="radicals-actions">
+        <button id="radicalNextBtn" class="btn btn-primary" type="button" data-i18n="Next character">Next character</button>
+        <button id="radicalSkipBtn" class="btn" type="button" data-i18n="Skip">Skip</button>
+      </div>
+    </section>
+
+    <section class="panel radicals-directory-panel" aria-label="Radical directory" data-i18n-aria-label="Radical directory">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Radical directory">Radical directory</h2>
+        <span id="radicalsDirectoryMeta" class="dictionary-results-meta"></span>
+      </div>
+      <div class="dictionary-search radicals-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input
+          id="radicalsSearch"
+          type="search"
+          placeholder="Search radicals by Hanzi, pinyin, meaning, or example"
+          aria-label="Search radicals"
+          data-i18n-placeholder="Search radicals by Hanzi, pinyin, meaning, or example"
+          data-i18n-aria-label="Search radicals"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+        <button id="radicalsClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="radicalsDirectory" class="radicals-directory" role="list" aria-label="Radical directory list" data-i18n-aria-label="Radical directory list"></div>
+      <button id="radicalsMoreBtn" class="btn radicals-more hidden" type="button" data-i18n="Show more">Show more</button>
+    </section>
+  </main>
+
   <main id="moodPage" class="mood-page hidden" aria-label="Mood words" data-i18n-aria-label="Mood words">
     <div class="mood-layout">
       <section class="panel mood-quiz-panel" aria-label="Mood word practice" data-i18n-aria-label="Mood word practice">
@@ -697,6 +745,14 @@
         the answer.
       </p>
 
+      <h3 data-i18n="Radicals">Radicals</h3>
+      <p class="help-note" data-i18n-html="help.radicals">
+        The <strong>Radicals</strong> page trains identifying the semantic
+        radical of common characters. Each question shows a character and four
+        radical choices with pinyin and meaning; the directory lists radicals
+        with example characters.
+      </p>
+
       <h3 data-i18n="Mood words">Mood words</h3>
       <p class="help-note" data-i18n-html="help.mood">
         The <strong>Mood words</strong> page trains sentence-final particles
@@ -832,6 +888,7 @@
   <script src="js/adverb-builder.js"></script>
   <script src="data/measure-words.js"></script>
   <script src="js/measure-words.js"></script>
+  <script src="js/radicals.js"></script>
   <script src="data/mood-frames.js"></script>
   <script src="js/mood-words.js"></script>
   <script src="js/i18n.js"></script>

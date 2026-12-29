@@ -22,6 +22,8 @@
       'The <strong>Adverbs</strong> page offers reviewed sentence builders and a categorized, searchable directory of adverbs. Pick a builder, then choose another compatible adverb to change the sentence’s meaning while keeping every other word fixed; the directory filters to that builder’s category. The adverb may move to a different allowed position in the sentence.',
     'help.measure':
       'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
+    'help.radicals':
+      'The <strong>Radicals</strong> page trains identifying the semantic radical of common characters. Each question shows a character and four radical choices with pinyin and meaning; the directory lists radicals with example characters.',
     'help.mood':
       'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
     'help.origin':
@@ -36,6 +38,29 @@
     Dictionary: 'Dicionário',
     Adverbs: 'Advérbios',
     'Measure words': 'Classificadores',
+    Radicals: 'Radicais',
+    'Radical practice': 'Prática de radicais',
+    'Guess the radical': 'Adivinhe o radical',
+    'Which radical is used in this character?':
+      'Qual radical é usado neste caractere?',
+    'Radical options': 'Opções de radicais',
+    'Next character': 'Próximo caractere',
+    'Radical directory': 'Diretório de radicais',
+    'Search radicals by Hanzi, pinyin, meaning, or example':
+      'Pesquise radicais por hanzi, pinyin, significado ou exemplo',
+    'Search radicals': 'Pesquisar radicais',
+    'Radical directory list': 'Lista de radicais',
+    '{shown} of {total} radicals': '{shown} de {total} radicais',
+    'Correct! {char} uses the radical {radical}.':
+      'Correto! {char} usa o radical {radical}.',
+    'Not quite. {char} uses the radical {radical}.':
+      'Não foi dessa vez. {char} usa o radical {radical}.',
+    '{radical} ({pinyin}) — {meaning}': '{radical} ({pinyin}) — {meaning}',
+    'You chose {radical}.': 'Você escolheu {radical}.',
+    'Examples: {examples}': 'Exemplos: {examples}',
+    '写字 · Radicals': '写字 · Radicais',
+    'help.radicals':
+      'A página <strong>Radicais</strong> treina a identificação do radical semântico de caracteres comuns. Cada pergunta mostra um caractere e quatro opções de radicais com pinyin e significado; o diretório lista radicais com caracteres de exemplo.',
     Mood: 'Entonação',
     'Mood words': 'Palavras de entonação',
     Progress: 'Progresso',

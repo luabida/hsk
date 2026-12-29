@@ -129,7 +129,8 @@ const plan = LP.buildDailyPlan(state, {
   deckTask: { target: 4, progress: 1, label: 'HSK 3' },
 });
 assert.strictEqual(plan.date, '2026-12-26');
-assert.strictEqual(plan.tasks.length, 5);
+assert.strictEqual(plan.tasks.length, 6);
+assert.ok(plan.tasks.some((task) => task.feature === 'radical'));
 assert.ok(plan.pointsToday > 0);
 assert.ok(plan.goalProgress > 0 && plan.goalProgress <= 1);
 const practiceTask = plan.tasks.find((task) => task.feature === 'practice');

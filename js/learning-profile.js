@@ -28,14 +28,16 @@
   const BASE_POINTS = {
     practice: { correct: 8, wrong: 2 },
     measure: { correct: 10, wrong: 2 },
+    radical: { correct: 10, wrong: 2 },
     mood: { correct: 10, wrong: 2 },
     adverb: { correct: 4, wrong: 1 },
     component: { correct: 4, wrong: 1 },
   };
-  const FEATURE_ORDER = ['practice', 'measure', 'mood', 'adverb', 'component'];
-  const TASK_ORDER = ['measure', 'mood', 'practice', 'component', 'adverb'];
+  const FEATURE_ORDER = ['practice', 'measure', 'radical', 'mood', 'adverb', 'component'];
+  const TASK_ORDER = ['measure', 'radical', 'mood', 'practice', 'component', 'adverb'];
   const DEFAULT_TASK_TARGETS = {
     measure: 5,
+    radical: 3,
     mood: 3,
     practice: 1,
     component: 2,
@@ -484,7 +486,7 @@
     }
 
     const tasks = [];
-    for (const feature of ['measure', 'mood', 'component', 'adverb']) {
+    for (const feature of ['measure', 'radical', 'mood', 'component', 'adverb']) {
       const weak = topWeakSkill(feature);
       const target = DEFAULT_TASK_TARGETS[feature] || 3;
       const progress = progressByFeature[feature] || 0;

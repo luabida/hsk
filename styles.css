@@ -7996,3 +7996,19 @@ button.adverbs-adverb {
     padding: 6px 4px;
   }
 }
+
+/* ---------- Fixed-size floating dictionary card ---------- */
+
+.floating-dictionary {
+  width: min(560px, calc(100vw - 24px));
+  height: min(340px, calc(100vh - 32px));
+  max-height: none;
+}
+
+@media (max-width: 700px) {
+  .floating-dictionary {
+    width: calc(100vw - 16px);
+    height: min(340px, calc(100vh - 24px));
+    max-height: none;
+  }
+}

@@ -4362,7 +4362,7 @@
       blank.textContent = shownAnswer;
       blank.classList.add('is-correct');
     } else {
-      blank.textContent = '＿＿';
+      blank.textContent = '';
       blank.classList.add('is-empty');
     }
     els.measureSentence.append(blank);
@@ -4397,6 +4397,10 @@
 
     if (els.measureSentenceAudioBtn) {
       els.measureSentenceAudioBtn.classList.toggle('hidden', !answered);
+      const sentenceBox = els.measureSentenceAudioBtn.closest(
+        '.measure-sentence-box'
+      );
+      if (sentenceBox) sentenceBox.classList.toggle('has-audio', answered);
     }
 
     if (els.measureOptions) {

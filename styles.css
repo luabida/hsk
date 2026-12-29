@@ -4822,30 +4822,38 @@ kbd {
 }
 
 .measure-blank {
-  display: inline-block;
-  min-width: 2.2em;
-  margin: 0 0.1em;
-  padding: 0 0.18em;
-  border-bottom: 2px dashed var(--line-strong);
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9em;
+  height: 1.25em;
+  margin: 0 0.12em;
+  padding: 0 0.22em;
+  border: 1px dashed var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
   color: var(--accent-dark);
   font-weight: 600;
+  line-height: 1;
   text-align: center;
+  vertical-align: -0.12em;
+  white-space: nowrap;
 }
 
 .measure-blank.is-empty {
-  color: var(--muted);
-  letter-spacing: 0.04em;
+  color: transparent;
 }
 
 .measure-blank.is-correct {
-  border-bottom-color: var(--jade);
+  border-color: var(--jade);
+  border-style: solid;
   background: var(--jade-soft);
   color: var(--jade);
 }
 
 .measure-blank.is-wrong {
-  border-bottom-color: var(--accent);
+  border-color: var(--accent);
+  border-style: solid;
   background: var(--accent-soft);
   color: var(--accent-dark);
   text-decoration: line-through;
@@ -8719,4 +8727,91 @@ button.adverbs-adverb {
 .floating-dictionary .decomp-section {
   padding: 7px 8px 6px;
   border-radius: 8px;
+}
+
+
+/* ---------- Measure quiz mobile refinements ---------- */
+
+@media (max-width: 640px) {
+  .measure-page .measure-quiz-panel {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .measure-page .measure-quiz-panel .dictionary-section-head {
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  .measure-page .measure-quiz-panel .dictionary-results-meta {
+    font-size: 11px;
+  }
+
+  .measure-page .measure-sentence-box .measure-sentence {
+    margin-top: 4px;
+    padding: 12px;
+    font-size: 23px;
+    line-height: 1.6;
+  }
+
+  .measure-page .measure-sentence-box.has-audio .measure-sentence {
+    padding-right: 38px;
+  }
+
+  .measure-page .measure-sentence-audio {
+    top: 5px;
+    right: 5px;
+  }
+
+  .measure-page .measure-noun-info {
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .measure-page .measure-noun-zh {
+    font-size: 20px;
+  }
+
+  .measure-page .measure-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .measure-page .measure-option {
+    min-height: 58px;
+    padding: 7px 3px;
+    border-radius: 10px;
+    gap: 1px;
+  }
+
+  .measure-page .measure-option-zh {
+    font-size: 23px;
+  }
+
+  .measure-page .measure-option-pinyin {
+    font-size: 10px;
+  }
+
+  .measure-page .measure-option-tag {
+    max-width: 100%;
+    margin-top: 1px;
+    padding: 1px 4px;
+    overflow: hidden;
+    font-size: 8px;
+    text-overflow: ellipsis;
+  }
+
+  .measure-page .measure-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .measure-page .measure-actions .btn {
+    width: 100%;
+    min-height: 42px;
+  }
 }

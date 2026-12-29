@@ -80,6 +80,8 @@
     dictionaryWordsVisible: DICTIONARY_WORDS_LIMIT,
     dictionaryHistory: [],
     dictionaryHistoryIndex: -1,
+    floatingHistory: [],
+    floatingHistoryIndex: -1,
     adverbBuilderId: null,
     adverbVariantId: null,
     adverbCategory: 'all',
@@ -1293,6 +1295,7 @@
     state.selectedChar = null;
     if (els.originPanel) els.originPanel.classList.add('hidden');
     if (els.originList) els.originList.replaceChildren();
+    closeFloatingDictionary();
     for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
     }
@@ -1377,6 +1380,56 @@
     if (state.selectedChar === text) button.classList.add('is-active');
     button.addEventListener('click', () => showCharDetails(text, button, options));
     return button;
+  }
+
+  function createLookupWordButton(text, className, options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lookup-word-link' + (className ? ' ' + className : '');
+    button.textContent = text;
+    button.title = t('Show details for {char}', { char: text });
+    button.setAttribute('aria-label', t('Show details for {char}', { char: text }));
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      openFloatingDictionary(text, options);
+    });
+    return button;
+  }
+
+  function appendLookupWords(container, text, className, options) {
+    const source = String(text || '');
+    if (!source) return;
+    const api = window.SentenceAnalyzer;
+    if (!api || typeof api.analyze !== 'function') {
+      container.append(document.createTextNode(source));
+      return;
+    }
+    const tokens = api.analyze(source).tokens;
+    if (!tokens.length) {
+      container.append(document.createTextNode(source));
+      return;
+    }
+    let cursor = 0;
+    for (const token of tokens) {
+      const index = source.indexOf(token.text, cursor);
+      if (index < 0) continue;
+      if (index > cursor) {
+        container.append(document.createTextNode(source.slice(cursor, index)));
+      }
+      container.append(
+        createLookupWordButton(token.text, className, {
+          pinyin: token.pinyin,
+          definition: token.meaning,
+          roles: [token.role],
+          contextRole: token.role,
+        })
+      );
+      cursor = index + token.text.length;
+    }
+    if (cursor < source.length) {
+      container.append(document.createTextNode(source.slice(cursor)));
+    }
   }
 
   function renderWordLink(container, text, className, options) {
@@ -1625,6 +1678,25 @@
     return tile;
   }
 
+  function createDecompDetails(level, label, content) {
+    const details = document.createElement('details');
+    details.className = 'decomp-row decomp-details';
+    const summary = document.createElement('summary');
+    summary.className = 'decomp-title';
+    const number = document.createElement('span');
+    number.className = 'decomp-level';
+    number.textContent = String(level);
+    const text = document.createElement('span');
+    text.className = 'decomp-label';
+    text.textContent = label;
+    summary.append(number, text);
+    const body = document.createElement('div');
+    body.className = 'decomp-details-body';
+    body.append(content);
+    details.append(summary, body);
+    return details;
+  }
+
   function createDecompositionSection(char, selection) {
     const decomposition =
       window.HanziDecomposition && window.HanziDecomposition.get
@@ -1690,7 +1762,7 @@
         components.append(createDecompTile(row, context));
       }
       box.append(source, arrow, components);
-      section.append(createDecompRow(2, t('Components'), box));
+      section.append(createDecompDetails(2, t('Components'), box));
     }
 
     if (
@@ -1712,7 +1784,7 @@
         components.append(createGraphicalTile(stroke));
       }
       box.append(source, arrow, components);
-      section.append(createDecompRow(3, t('Graphical'), box));
+      section.append(createDecompDetails(3, t('Graphical'), box));
     }
 
     return section.childElementCount ? section : null;
@@ -2009,41 +2081,122 @@
     container.append(fragment);
   }
 
-  function showCharDetails(char, sourceButton, options) {
-    if (state.selectedChar === char) {
-      clearCharSelection();
+  function floatingEntryOptions(options) {
+    const opts = options || {};
+    const plain = { pinyin: opts.pinyin, definition: opts.definition };
+    if (Array.isArray(opts.roles)) plain.roles = opts.roles.slice();
+    if (opts.contextRole) plain.contextRole = opts.contextRole;
+    return plain;
+  }
+
+  function updateFloatingDictionaryNav() {
+    const history = state.floatingHistory;
+    const index = state.floatingHistoryIndex;
+    if (els.floatingDictionaryBackBtn) {
+      els.floatingDictionaryBackBtn.disabled = index <= 0;
+    }
+    if (els.floatingDictionaryForwardBtn) {
+      els.floatingDictionaryForwardBtn.disabled =
+        index < 0 || index >= history.length - 1;
+    }
+  }
+
+  function closeFloatingDictionary() {
+    if (!els.floatingDictionary) return;
+    els.floatingDictionary.classList.add('hidden');
+    if (els.floatingDictionaryBody) {
+      els.floatingDictionaryBody.replaceChildren();
+    }
+  }
+
+  function renderFloatingDictionary() {
+    const container = els.floatingDictionaryBody;
+    if (!container) return;
+    const history = state.floatingHistory;
+    const index = state.floatingHistoryIndex;
+    const current = index >= 0 ? history[index] : null;
+    if (!current) {
+      closeFloatingDictionary();
       return;
     }
-    state.selectedChar = char;
+    container.replaceChildren();
+    const text = current.text;
+    const options = current.options || {};
+    if (Array.from(text).length > 1) {
+      const wordEntry = getOriginWordEntry(text, options);
+      if (wordEntry) {
+        container.append(
+          createDictionaryWordEntry(text, wordEntry, (part) =>
+            openFloatingDictionary(part)
+          )
+        );
+      } else {
+        const empty = document.createElement('p');
+        empty.className = 'dictionary-empty';
+        empty.textContent = t('No meaning or origin found for this character.');
+        container.append(empty);
+      }
+    } else {
+      const details = getCharDetails(text);
+      if (hasCharacterContent(text, details)) {
+        container.append(
+          createOriginEntry(text, details, {
+            selectedChar: text,
+            onSelect: (part) => openFloatingDictionary(part),
+          })
+        );
+      } else {
+        const empty = document.createElement('p');
+        empty.className = 'dictionary-empty';
+        empty.textContent = t('No meaning or origin found for this character.');
+        container.append(empty);
+      }
+    }
+    els.floatingDictionary.classList.remove('hidden');
+    updateFloatingDictionaryNav();
+  }
+
+  function openFloatingDictionary(text, options) {
+    const value = String(text == null ? '' : text).trim();
+    if (!value || !els.floatingDictionary) return;
+    const settings = options || {};
+    const savedOptions = floatingEntryOptions(settings);
+    if (settings.fromHistory) {
+      renderFloatingDictionary();
+    } else {
+      const history = state.floatingHistory;
+      const index = state.floatingHistoryIndex;
+      if (history[index] && history[index].text === value) {
+        history[index].options = savedOptions;
+      } else {
+        history.splice(index + 1);
+        history.push({ text: value, options: savedOptions });
+        state.floatingHistoryIndex = history.length - 1;
+      }
+      renderFloatingDictionary();
+    }
+    if (els.floatingDictionary) {
+      els.floatingDictionary.removeAttribute('hidden');
+    }
+  }
+
+  function navigateFloatingDictionary(delta) {
+    const next = state.floatingHistoryIndex + delta;
+    if (next < 0 || next >= state.floatingHistory.length) return;
+    state.floatingHistoryIndex = next;
+    renderFloatingDictionary();
+  }
+
+  function showCharDetails(char, sourceButton, options) {
+    const text = String(char == null ? '' : char).trim();
+    if (!text) return;
+    state.selectedChar = text;
     for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
       btn.classList.remove('is-active');
     }
     if (sourceButton) sourceButton.classList.add('is-active');
-
-    if (!els.originPanel || !els.originList) return;
-    els.originList.replaceChildren();
-    if (Array.from(String(char)).length > 1) {
-      const wordEntry = getOriginWordEntry(char, options);
-      if (wordEntry) {
-        els.originList.append(
-          createDictionaryWordEntry(char, wordEntry, (component) =>
-            showCharDetails(component)
-          )
-        );
-        els.originPanel.classList.remove('hidden');
-        return;
-      }
-    }
-    const details = getCharDetails(char);
-    if (hasCharacterContent(char, details)) {
-      els.originList.append(createOriginEntry(char, details));
-    } else {
-      const empty = document.createElement('p');
-      empty.className = 'origin-empty';
-      empty.textContent = t('No meaning or origin found for this character.');
-      els.originList.append(empty);
-    }
-    els.originPanel.classList.remove('hidden');
+    if (els.originPanel) els.originPanel.classList.add('hidden');
+    openFloatingDictionary(text, options);
   }
 
   function normalizeDictionaryText(value) {
@@ -2819,22 +2972,10 @@
     if (els.dictionaryPage) {
       els.dictionaryPage.classList.add('has-dictionary-selection');
     }
-    renderDictionaryDetail();
     renderDictionaryWords();
     renderDictionaryHomophones();
     updateDictionaryResultSelection();
-    updateDictionaryHistoryButtons();
-    if (
-      settings.scroll &&
-      els.dictionaryDetailPanel &&
-      window.matchMedia &&
-      window.matchMedia('(max-width: 900px)').matches
-    ) {
-      els.dictionaryDetailPanel.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    }
+    openFloatingDictionary(char);
   }
 
   const SENTENCE_ROLE_KEYS = {
@@ -3113,6 +3254,25 @@
     card.title = [token.text, sentenceRoleLabel(token.role), token.meaning]
       .filter(Boolean)
       .join(' · ');
+    card.classList.add('is-clickable');
+    card.tabIndex = 0;
+    const openToken = () =>
+      openFloatingDictionary(token.text, {
+        pinyin: token.pinyin,
+        definition: token.meaning,
+        roles: [token.role],
+        contextRole: token.role,
+      });
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('[data-color-group]')) return;
+      openToken();
+    });
+    card.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openToken();
+      }
+    });
     return card;
   }
 
@@ -3534,7 +3694,7 @@
     referenceLabel.className = 'adverbs-reference-label';
     referenceLabel.textContent = t('Reference');
     const referenceText = document.createElement('span');
-    referenceText.textContent = builder.referenceZh;
+    appendLookupWords(referenceText, builder.referenceZh);
     reference.append(referenceLabel, referenceText);
 
     const before = builder.tokens
@@ -3543,19 +3703,18 @@
     const after = builder.tokens.slice(displayVariant.insertAt).join('');
     const zh = document.createElement('p');
     zh.className = 'adverbs-sentence-zh';
-    zh.append(document.createTextNode(before));
+    appendLookupWords(zh, before);
     if (answered) {
-      const mark = document.createElement('mark');
-      mark.className = 'adverbs-adverb';
-      mark.textContent = displayVariant.adverb.zh;
-      zh.append(mark);
+      zh.append(
+        createLookupWordButton(displayVariant.adverb.zh, 'adverbs-adverb')
+      );
     } else {
       const blank = document.createElement('span');
       blank.className = 'adverbs-blank';
       blank.textContent = '＿＿';
       zh.append(blank);
     }
-    zh.append(document.createTextNode(after));
+    appendLookupWords(zh, after);
 
     const pinyin = document.createElement('p');
     pinyin.className = 'adverbs-sentence-pinyin';
@@ -4100,7 +4259,7 @@
     const parts = String(question.sentence || '').split('{blank}');
     const before = parts[0] || '';
     const after = parts.slice(1).join('');
-    els.measureSentence.append(document.createTextNode(before));
+    appendLookupWords(els.measureSentence, before);
     const shownAnswer = answered ? measureDisplayedAnswer(question) : '';
     const blank = document.createElement('span');
     blank.className = 'measure-blank';
@@ -4111,7 +4270,8 @@
       blank.textContent = '＿＿';
       blank.classList.add('is-empty');
     }
-    els.measureSentence.append(blank, document.createTextNode(after));
+    els.measureSentence.append(blank);
+    appendLookupWords(els.measureSentence, after);
 
     if (els.measureSentencePinyin) {
       els.measureSentencePinyin.textContent = answered
@@ -5027,7 +5187,7 @@
       prompt.className = 'mood-prompt';
       const zh = document.createElement('span');
       zh.className = 'mood-prompt-zh';
-      zh.textContent = frame.baseProposition;
+      appendLookupWords(zh, frame.baseProposition);
       const pinyin = document.createElement('span');
       pinyin.className = 'mood-prompt-pinyin-inline';
       pinyin.textContent = moodPinyin(frame.baseProposition) || frame.basePinyin;
@@ -5108,7 +5268,7 @@
     prompt.className = 'mood-prompt';
     const zh = document.createElement('span');
     zh.className = 'mood-prompt-zh';
-    zh.textContent = frame.baseProposition;
+    appendLookupWords(zh, frame.baseProposition);
     const blank = document.createElement('span');
     blank.className = 'mood-blank';
     if (state.moodAnswered) {
@@ -5253,7 +5413,7 @@
     labelEl.textContent = label;
     const zh = document.createElement('div');
     zh.className = 'mood-utterance-zh';
-    zh.textContent = api.sentenceFor(frame, slot);
+    appendLookupWords(zh, api.sentenceFor(frame, slot));
     const pinyin = document.createElement('div');
     pinyin.className = 'mood-utterance-pinyin';
     pinyin.textContent = moodPinyin(api.utteranceFor(frame, slot));
@@ -5294,7 +5454,7 @@
     sentenceRow.className = 'mood-detail-sentence-row';
     const zh = document.createElement('span');
     zh.className = 'mood-detail-sentence';
-    zh.textContent = api.sentenceFor(frame, slot);
+    appendLookupWords(zh, api.sentenceFor(frame, slot));
     const pinyin = document.createElement('span');
     pinyin.className = 'mood-detail-pinyin';
     pinyin.textContent = moodPinyin(api.utteranceFor(frame, slot));
@@ -6991,14 +7151,11 @@
     renderHelpDeckList();
     renderCard();
     if (
-      state.selectedChar &&
-      els.originPanel &&
-      !els.originPanel.classList.contains('hidden')
+      els.floatingDictionary &&
+      !els.floatingDictionary.classList.contains('hidden') &&
+      state.floatingHistoryIndex >= 0
     ) {
-      const selected = state.selectedChar;
-      const active = document.querySelector('.hanzi-link.is-active');
-      state.selectedChar = null;
-      showCharDetails(selected, active);
+      renderFloatingDictionary();
     }
   }
 
@@ -7017,7 +7174,11 @@
     els.dictionaryResultsTitle = $('dictionaryResultsTitle');
     els.dictionaryResultsMeta = $('dictionaryResultsMeta');
     els.dictionaryResults = $('dictionaryResults');
-    els.dictionaryDetailPanel = $('dictionaryDetailPanel');
+    els.floatingDictionary = $('floatingDictionary');
+    els.floatingDictionaryBody = $('floatingDictionaryBody');
+    els.floatingDictionaryBackBtn = $('floatingDictionaryBackBtn');
+    els.floatingDictionaryForwardBtn = $('floatingDictionaryForwardBtn');
+    els.floatingDictionaryCloseBtn = $('floatingDictionaryCloseBtn');
     els.dictionaryDetail = $('dictionaryDetail');
     els.dictionaryBackBtn = $('dictionaryBackBtn');
     els.dictionaryForwardBtn = $('dictionaryForwardBtn');
@@ -7224,16 +7385,39 @@
     if (els.dictionaryClearBtn) {
       els.dictionaryClearBtn.addEventListener('click', clearDictionarySearch);
     }
-    if (els.dictionaryBackBtn) {
-      els.dictionaryBackBtn.addEventListener('click', () =>
-        navigateDictionaryHistory(-1)
+    if (els.floatingDictionaryBackBtn) {
+      els.floatingDictionaryBackBtn.addEventListener('click', () =>
+        navigateFloatingDictionary(-1)
       );
     }
-    if (els.dictionaryForwardBtn) {
-      els.dictionaryForwardBtn.addEventListener('click', () =>
-        navigateDictionaryHistory(1)
+    if (els.floatingDictionaryForwardBtn) {
+      els.floatingDictionaryForwardBtn.addEventListener('click', () =>
+        navigateFloatingDictionary(1)
       );
     }
+    if (els.floatingDictionaryCloseBtn) {
+      els.floatingDictionaryCloseBtn.addEventListener('click', () => {
+        closeFloatingDictionary();
+        state.selectedChar = null;
+        for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
+          btn.classList.remove('is-active');
+        }
+      });
+    }
+    document.addEventListener('keydown', (event) => {
+      if (
+        event.key === 'Escape' &&
+        els.floatingDictionary &&
+        !els.floatingDictionary.classList.contains('hidden')
+      ) {
+        event.preventDefault();
+        closeFloatingDictionary();
+        state.selectedChar = null;
+        for (const btn of document.querySelectorAll('.hanzi-link.is-active')) {
+          btn.classList.remove('is-active');
+        }
+      }
+    });
     if (els.adverbsNextBtn) {
       els.adverbsNextBtn.addEventListener('click', nextAdverbQuestion);
     }

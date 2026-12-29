@@ -243,29 +243,6 @@
       </section>
 
       <div class="dictionary-side">
-        <section id="dictionaryDetailPanel" class="panel dictionary-detail-panel" aria-label="Character details" aria-live="polite" data-i18n-aria-label="Character details">
-          <div class="dictionary-detail-head">
-            <h2 data-i18n="Details">Details</h2>
-            <div class="dictionary-detail-tools">
-              <div class="dictionary-history-nav" role="group" aria-label="Dictionary history" data-i18n-aria-label="Dictionary history">
-                <button id="dictionaryBackBtn" class="icon-control" type="button" title="Previous selected character" aria-label="Previous selected character" data-i18n-title="Previous selected character" data-i18n-aria-label="Previous selected character" disabled>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <button id="dictionaryForwardBtn" class="icon-control" type="button" title="Next selected character" aria-label="Next selected character" data-i18n-title="Next selected character" data-i18n-aria-label="Next selected character" disabled>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-              </div>
-              <span class="origin-credit">
-                <a href="https://www.dong-chinese.com/wiki" target="_blank" rel="noopener">Dong Chinese</a>
-                ·
-                <a href="https://cc-cedict.org/" target="_blank" rel="noopener">CC-CEDICT</a>
-                · CC BY-SA 4.0
-              </span>
-            </div>
-          </div>
-          <div id="dictionaryDetail" class="dictionary-detail"></div>
-        </section>
-
         <section id="dictionaryWordsPanel" class="panel dictionary-words-panel hidden" aria-label="Words containing this character" data-i18n-aria-label="Words containing this character">
           <div class="dictionary-detail-head">
             <h2 id="dictionaryWordsTitle" data-i18n="Words">Words</h2>
@@ -790,6 +767,21 @@
       </section>
     </div>
   </dialog>
+
+  <section id="floatingDictionary" class="floating-dictionary hidden" role="dialog" aria-modal="false" aria-label="Dictionary" data-i18n-aria-label="Dictionary">
+    <div class="floating-dictionary-tools">
+      <button id="floatingDictionaryBackBtn" class="icon-control" type="button" title="Previous word" aria-label="Previous word" data-i18n-title="Previous word" data-i18n-aria-label="Previous word" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="floatingDictionaryForwardBtn" class="icon-control" type="button" title="Next word" aria-label="Next word" data-i18n-title="Next word" data-i18n-aria-label="Next word" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="floatingDictionaryCloseBtn" class="icon-control" type="button" title="Close dictionary" aria-label="Close dictionary" data-i18n-title="Close dictionary" data-i18n-aria-label="Close dictionary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div id="floatingDictionaryBody" class="floating-dictionary-body"></div>
+  </section>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
 

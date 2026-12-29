@@ -173,7 +173,7 @@
       role,
       detail,
       note,
-      pinyin: isSound ? detail.split(';')[0].trim() : radicalPinyin(glyph),
+      pinyin: isSound ? detail : radicalPinyin(glyph),
       meaning:
         role === 'meaning' || role === 'form' || role === 'other'
           ? detail
@@ -331,6 +331,21 @@
     return structure;
   }
 
+  function glossTokens(text) {
+    const stop = new Set([
+      'the', 'and', 'for', 'with', 'from', 'that', 'this', 'are', 'was',
+      'were', 'have', 'has', 'had', 'not', 'but', 'you', 'your', 'can',
+      'may', 'into', 'out', 'off', 'over', 'under', 'one', 'two', 'to',
+      'of', 'in', 'on', 'at', 'by', 'or', 'as', 'is', 'be', 'it', 'its',
+      'a', 'an', 'something', 'someone', 'used', 'use',
+    ]);
+    return String(text || '')
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .map((token) => token.trim())
+      .filter((token) => token.length >= 3 && !stop.has(token));
+  }
+
   function getContext(char) {
     const value = String(char == null ? '' : char).trim();
     if (!value) return null;
@@ -351,15 +366,37 @@
       return result;
     }
     const lexicon = root.WORD_LEXICON || {};
+    const targetRow = lexicon[value];
+    const targetTokens = glossTokens(
+      Array.isArray(targetRow) ? targetRow[2] : ''
+    );
     let best = null;
+    let bestScore = -1;
     let bestLength = Infinity;
     for (const word of Object.keys(lexicon)) {
       if (word === value || !word.includes(value)) continue;
       const length = Array.from(word).length;
-      if (length < 2 || length >= bestLength) continue;
-      best = word;
-      bestLength = length;
-      if (length === 2) break;
+      if (length < 2) continue;
+      if (best && length > bestLength) continue;
+      const row = lexicon[word];
+      const wordTokens = glossTokens(Array.isArray(row) ? row[2] : '');
+      let score = 0;
+      for (const targetToken of targetTokens) {
+        if (
+          wordTokens.some(
+            (wordToken) =>
+              wordToken === targetToken ||
+              (targetToken.length >= 4 && wordToken.startsWith(targetToken))
+          )
+        ) {
+          score += 1;
+        }
+      }
+      if (!best || score > bestScore || (score === bestScore && length < bestLength)) {
+        best = word;
+        bestScore = score;
+        bestLength = length;
+      }
     }
     const result = best ? { text: best, source: 'word' } : null;
     contextCache.set(value, result);

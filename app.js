@@ -5020,7 +5020,8 @@
       }
     }
     if (!pinyin) pinyin = details.pinyin || '';
-    pinyin = pinyin.split(';')[0].trim();
+    const isSound = component && component.role === 'sound';
+    pinyin = isSound ? pinyin.trim() : pinyin.split(';')[0].trim();
     if (!meaning) meaning = (details.definition || '').split(';')[0].trim();
     return { glyph, pinyin, meaning };
   }

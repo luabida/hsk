@@ -7792,9 +7792,14 @@ button.adverbs-adverb {
 }
 
 .floating-dictionary .origin-char.is-word {
+  width: auto;
   min-width: 32px;
+  max-width: 140px;
+  height: 32px;
+  overflow: hidden;
   padding: 0 7px;
-  font-size: 16px;
+  font-size: 14px;
+  text-overflow: ellipsis;
 }
 
 .floating-dictionary .origin-title {

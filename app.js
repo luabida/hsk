@@ -1762,7 +1762,7 @@
         components.append(createDecompTile(row, context));
       }
       box.append(source, arrow, components);
-      section.append(createDecompDetails(2, t('Components'), box));
+      section.append(createDecompRow(2, t('Components'), box));
     }
 
     if (

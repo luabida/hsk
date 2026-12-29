@@ -79,6 +79,21 @@ assert.strictEqual(R.checkAnswer(dq, dq.correct).correct, true);
 const wrongComponent = dq.options.find((glyph) => glyph !== dq.correct);
 assert.strictEqual(R.checkAnswer(dq, wrongComponent).correct, false);
 
+const board = R.buildDecodeBoard(water, null, () => 0.3);
+assert.ok(board);
+assert.ok(water.examples.includes(board.char));
+assert.strictEqual(board.meaningComponent.glyph, '氵');
+assert.ok(board.soundComponent.glyph && board.soundComponent.glyph !== '氵');
+assert.ok(board.tiles.length >= 4);
+assert.strictEqual(new Set(board.tiles.map((tile) => tile.glyph)).size, board.tiles.length);
+const meaningTile = board.tiles.find((tile) => tile.glyph === '氵');
+const soundTile = board.tiles.find(
+  (tile) => tile.glyph === board.soundComponent.glyph
+);
+assert.ok(meaningTile && meaningTile.isActual && meaningTile.role === 'meaning');
+assert.ok(soundTile && soundTile.isActual && soundTile.role === 'sound');
+assert.ok(board.tiles.some((tile) => !tile.isActual));
+
 const families = R.listSoundFamilies();
 assert.ok(families.length > 20);
 const qing = families.find((family) => family.glyph === '青');

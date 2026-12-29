@@ -443,17 +443,23 @@
   <main id="radicalsPage" class="radicals-page hidden" aria-label="Radicals" data-i18n-aria-label="Radicals">
     <section class="panel radicals-quiz-panel" aria-label="Radical practice" data-i18n-aria-label="Radical practice">
       <div class="dictionary-section-head">
-        <h2 data-i18n="Guess the radical">Guess the radical</h2>
+        <h2 data-i18n="Decode the character">Decode the character</h2>
         <span id="radicalsStats" class="dictionary-results-meta"></span>
       </div>
-      <div id="radicalModeTabs" class="radical-mode-tabs" role="tablist" aria-label="Practice mode" data-i18n-aria-label="Practice mode">
-        <button class="radical-mode-tab is-active" type="button" role="tab" aria-selected="true" data-radical-mode="character" data-i18n="Character → radical">Character → radical</button>
-        <button class="radical-mode-tab" type="button" role="tab" aria-selected="false" data-radical-mode="radical" data-i18n="Radical → character">Radical → character</button>
-        <button class="radical-mode-tab" type="button" role="tab" aria-selected="false" data-radical-mode="decode" data-i18n="Decode">Decode</button>
-      </div>
-      <p id="radicalInstruction" class="radicals-instruction" data-i18n="Which dictionary radical is used in this character?">Which dictionary radical is used in this character?</p>
       <div id="radicalPrompt" class="radical-prompt" aria-live="polite"></div>
-      <div id="radicalOptions" class="radicals-options" role="group" aria-label="Radical options" data-i18n-aria-label="Radical options"></div>
+      <div class="radical-decode-slots" aria-label="Decoded structure" data-i18n-aria-label="Decoded structure">
+        <div id="radicalMeaningSlot" class="radical-slot">
+          <span class="radical-slot-label" data-i18n="Meaning clue">Meaning clue</span>
+          <div id="radicalMeaningValue" class="radical-slot-value"></div>
+        </div>
+        <span class="radical-slot-plus" aria-hidden="true">+</span>
+        <div id="radicalSoundSlot" class="radical-slot">
+          <span class="radical-slot-label" data-i18n="Sound clue">Sound clue</span>
+          <div id="radicalSoundValue" class="radical-slot-value"></div>
+        </div>
+      </div>
+      <p id="radicalInstruction" class="radicals-instruction"></p>
+      <div id="radicalOptions" class="radical-options radical-component-bank" role="group" aria-label="Component options" data-i18n-aria-label="Component options"></div>
       <div id="radicalFeedback" class="radicals-feedback" aria-live="polite"></div>
       <div class="radicals-actions">
         <button id="radicalNextBtn" class="btn btn-primary" type="button" data-i18n="Next character">Next character</button>
@@ -780,14 +786,13 @@
 
       <h3 data-i18n="Radicals">Radicals</h3>
       <p class="help-note" data-i18n-html="help.radicals">
-        The <strong>Radicals</strong> page trains radicals in three ways:
-        find the radical of a character, find a character that uses a radical,
-        or decode a character into its meaning and sound components. Feedback
-        shows the real functional structure from etymology, distinguishes the
-        dictionary radical from the meaning component, and highlights variant
-        forms. The sound families panel groups characters that share a phonetic
-        component, while the directory shows radical mastery and lets you focus
-        practice on one radical.
+        The <strong>Radicals</strong> page guides you through decoding a
+        character step by step: first choose the component that suggests its
+        meaning, then choose the component that hints its sound. The completed
+        formula shows the real functional structure from etymology, distinguishes
+        the dictionary radical from the meaning component, highlights variant
+        forms, and links the finding to its sound family. The directory shows
+        radical mastery and lets you focus practice on one radical.
       </p>
 
       <h3 data-i18n="Mood words">Mood words</h3>

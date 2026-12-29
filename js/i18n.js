@@ -23,7 +23,7 @@
     'help.measure':
       'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
     'help.radicals':
-      'The <strong>Radicals</strong> page trains radicals in three ways: find the radical of a character, find a character that uses a radical, or decode a character into its meaning and sound components. Feedback shows the real functional structure from etymology, distinguishes the dictionary radical from the meaning component, and highlights variant forms. The sound families panel groups characters that share a phonetic component, while the directory shows radical mastery and lets you focus practice on one radical.',
+      'The <strong>Radicals</strong> page guides you through decoding a character step by step: first choose the component that suggests its meaning, then choose the component that hints its sound. The completed formula shows the real functional structure from etymology, distinguishes the dictionary radical from the meaning component, highlights variant forms, and links the finding to its sound family. The directory shows radical mastery and lets you focus practice on one radical.',
     'help.mood':
       'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
     'help.origin':
@@ -41,6 +41,35 @@
     Radicals: 'Radicais',
     'Radical practice': 'Prática de radicais',
     'Guess the radical': 'Adivinhe o radical',
+    'Decode the character': 'Decodifique o caractere',
+    'Decoded structure': 'Estrutura decodificada',
+    'Meaning clue': 'Dica de significado',
+    'Sound clue': 'Dica sonora',
+    'Step 1 of 2: choose the component that suggests “{meaning}”.':
+      'Passo 1 de 2: escolha o componente que sugere “{meaning}”.',
+    'Step 2 of 2: choose the component that hints the reading {pinyin}.':
+      'Passo 2 de 2: escolha o componente que indica a leitura {pinyin}.',
+    'Decoded! {char} is built from a meaning clue and a sound clue.':
+      'Decodificado! {char} é formado por uma dica de significado e uma dica sonora.',
+    'Decoded! {char} = {meaning} (meaning) + {sound} (sound).':
+      'Decodificado! {char} = {meaning} (significado) + {sound} (som).',
+    '{component} means “{meaning}”. That does not match “{target}”. Try another component.':
+      '{component} significa “{meaning}”. Isso não corresponde a “{target}”. Tente outro componente.',
+    '{component} reads {pinyin}, which does not hint {char} ({charPinyin}). Try another component.':
+      '{component} se lê {pinyin}, o que não indica {char} ({charPinyin}). Tente outro componente.',
+    '{component} does not hint the sound of {char} ({charPinyin}). Try another component.':
+      '{component} não indica o som de {char} ({charPinyin}). Tente outro componente.',
+    'Meaning clue placed: {component} relates to “{meaning}”. Now find the sound clue.':
+      'Dica de significado colocada: {component} se relaciona com “{meaning}”. Agora encontre a dica sonora.',
+    'Decoded with a retry. Review the structure below.':
+      'Decodificado após nova tentativa. Revise a estrutura abaixo.',
+    'Sound family: {component}': 'Família sonora: {component}',
+    '{count} characters share this sound clue.':
+      '{count} caracteres compartilham esta dica sonora.',
+    'No guided decode is available for this radical yet.':
+      'Ainda não há decodificação guiada para este radical.',
+    '{correct}/{total} first try · {streak} streak':
+      '{correct}/{total} de primeira · sequência de {streak}',
     'Character → radical': 'Caractere → radical',
     'Radical → character': 'Radical → caractere',
     Decode: 'Decodificar',
@@ -98,7 +127,7 @@
     '{count} characters': '{count} caracteres',
     '写字 · Radicals': '写字 · Radicais',
     'help.radicals':
-      'A página <strong>Radicais</strong> treina radicais de três formas: encontrar o radical de um caractere, encontrar um caractere que usa um radical ou decodificar um caractere em seus componentes de significado e som. O retorno mostra a estrutura funcional real da etimologia, distingue o radical de dicionário do componente de significado e destaca formas variantes. O painel de famílias sonoras agrupa caracteres que compartilham um componente fonético, enquanto o diretório mostra o domínio dos radicais e permite focar a prática em um radical.',
+      'A página <strong>Radicais</strong> guia a decodificação de um caractere passo a passo: primeiro escolha o componente que sugere o significado, depois o componente que indica o som. A fórmula completa mostra a estrutura funcional real da etimologia, distingue o radical de dicionário do componente de significado, destaca formas variantes e liga o resultado à sua família sonora. O diretório mostra o domínio dos radicais e permite focar a prática em um radical.',
     Mood: 'Entonação',
     'Mood words': 'Palavras de entonação',
     Progress: 'Progresso',

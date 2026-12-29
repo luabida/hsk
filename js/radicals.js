@@ -476,6 +476,70 @@
     };
   }
 
+  function buildDecodeBoard(radical, excludeChar, rng) {
+    const state = ensureBuilt();
+    const target =
+      typeof radical === 'string'
+        ? state.radicalsByGlyph.get(radical)
+        : radical;
+    if (!target) return null;
+    let pool = target.examples.filter((char) => {
+      if (char === excludeChar) return false;
+      const structure = getStructure(char);
+      return structure && structure.decodable;
+    });
+    if (!pool.length) {
+      pool = target.examples.filter((char) => {
+        const structure = getStructure(char);
+        return structure && structure.decodable;
+      });
+    }
+    if (!pool.length) return null;
+    const char = pick(pool, rng);
+    const structure = getStructure(char);
+    if (!structure) return null;
+    const meaningComponent = structure.semanticComponents[0];
+    const soundComponent = structure.soundComponents[0];
+    const tiles = [];
+    const seen = new Set();
+    for (const component of [meaningComponent, soundComponent]) {
+      if (!component || seen.has(component.glyph)) continue;
+      seen.add(component.glyph);
+      tiles.push({
+        glyph: component.glyph,
+        role: component.role,
+        isActual: true,
+      });
+    }
+    for (const component of structure.components) {
+      if (tiles.length >= 4) break;
+      if (component.placeholder || component.role === 'deleted') continue;
+      if (Array.from(component.glyph).length !== 1) continue;
+      if (seen.has(component.glyph)) continue;
+      seen.add(component.glyph);
+      tiles.push({
+        glyph: component.glyph,
+        role: component.role,
+        isActual: true,
+      });
+    }
+    if (tiles.length < 4) {
+      for (const glyph of shuffle(componentPool(), rng)) {
+        if (tiles.length >= 4) break;
+        if (seen.has(glyph) || glyph === char) continue;
+        seen.add(glyph);
+        tiles.push({ glyph, role: 'distractor', isActual: false });
+      }
+    }
+    return {
+      char,
+      radical: target,
+      meaningComponent,
+      soundComponent,
+      tiles: shuffle(tiles, rng),
+    };
+  }
+
   function buildQuestion(excludeChar, rng) {
     const state = ensureBuilt();
     if (!state.radicalList.length) return null;
@@ -576,6 +640,7 @@
     buildCharacterQuestion,
     buildRadicalQuestion,
     buildDecodeQuestion,
+    buildDecodeBoard,
     buildQuestion,
     checkAnswer,
     listSoundFamilies,

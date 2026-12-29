@@ -23,7 +23,6 @@
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
   const RADICAL_STORAGE_KEY = 'hskwriter:radicals';
-  const RADICAL_MODE_STORAGE_KEY = 'hskwriter:radicals:mode';
   const ADVERB_STORAGE_KEY = 'hskwriter:adverb-practice';
   const LEARNING_STORAGE_KEY = 'hskwriter:learning';
   const ROLE_COLORS_STORAGE_KEY = 'hskwriter:role-colors';
@@ -102,9 +101,13 @@
     measureAnswered: false,
     measureStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     measureQuestionStartedAt: 0,
-    radicalMode: 'character',
     radicalQuestion: null,
     radicalChoice: null,
+    radicalStep: 'meaning',
+    radicalMeaningPlaced: null,
+    radicalSoundPlaced: null,
+    radicalMistakes: 0,
+    radicalWrongGlyph: null,
     radicalAnswered: false,
     radicalStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     radicalQuestionStartedAt: 0,
@@ -4770,12 +4773,6 @@
     };
   }
 
-  function loadRadicalMode() {
-    const saved = storeGet(RADICAL_MODE_STORAGE_KEY, null);
-    state.radicalMode =
-      saved === 'radical' || saved === 'decode' ? saved : 'character';
-  }
-
   function loadRadicalStats() {
     state.radicalStats = normalizeRadicalStats(storeGet(RADICAL_STORAGE_KEY, null));
   }
@@ -4790,11 +4787,11 @@
     const api = window.Radicals;
     if (!api) return null;
     let all = api.listRadicals();
-    if (state.radicalMode === 'decode') {
-      const decodable = all.filter((radical) => api.hasDecodeExample(radical));
-      if (decodable.length) all = decodable;
-    }
-    const pool = excludeId ? all.filter((radical) => radical.id !== excludeId) : all;
+    const decodable = all.filter((radical) => api.hasDecodeExample(radical));
+    if (decodable.length) all = decodable;
+    const pool = excludeId
+      ? all.filter((radical) => radical.id !== excludeId)
+      : all;
     const list = pool.length ? pool : all;
     if (!list.length) return null;
     const profileApi = window.LearningProfile;
@@ -4824,12 +4821,18 @@
   function createRadicalQuestion(radical, excludeChar) {
     const api = window.Radicals;
     if (!api || !radical) return null;
-    if (state.radicalMode === 'decode') {
-      return api.buildDecodeQuestion(radical, excludeChar || null);
-    }
-    return state.radicalMode === 'radical'
-      ? api.buildRadicalQuestion(radical, excludeChar || null)
-      : api.buildCharacterQuestion(radical, excludeChar || null);
+    return api.buildDecodeBoard(radical, excludeChar || null);
+  }
+
+  function resetRadicalExerciseState() {
+    state.radicalChoice = null;
+    state.radicalStep = 'meaning';
+    state.radicalMeaningPlaced = null;
+    state.radicalSoundPlaced = null;
+    state.radicalMistakes = 0;
+    state.radicalWrongGlyph = null;
+    state.radicalAnswered = false;
+    state.radicalQuestionStartedAt = Date.now();
   }
 
   function getRadicalQuestion() {
@@ -4839,9 +4842,8 @@
       const radical = pickRadicalTarget(null);
       if (!radical) return null;
       state.radicalQuestion = createRadicalQuestion(radical, null);
-      state.radicalChoice = null;
-      state.radicalAnswered = false;
-      state.radicalQuestionStartedAt = Date.now();
+      if (!state.radicalQuestion) return null;
+      resetRadicalExerciseState();
     }
     return state.radicalQuestion;
   }
@@ -4879,9 +4881,7 @@
     }
     if (!question) return;
     state.radicalQuestion = question;
-    state.radicalChoice = null;
-    state.radicalAnswered = false;
-    state.radicalQuestionStartedAt = Date.now();
+    resetRadicalExerciseState();
     renderRadicalQuiz();
   }
 
@@ -4897,69 +4897,45 @@
     const api = window.Radicals;
     if (!api) return;
     const radical = api.listRadicals().find((item) => item.id === radicalId);
-    if (!radical) return;
-    if (state.page !== 'radicals') setPage('radicals');
-    if (state.radicalMode === 'decode' && !api.hasDecodeExample(radical)) {
-      state.radicalMode = 'character';
-      storeSet(RADICAL_MODE_STORAGE_KEY, state.radicalMode);
+    if (!radical || !api.hasDecodeExample(radical)) {
+      showToast(t('No guided decode is available for this radical yet.'));
+      return;
     }
+    if (state.page !== 'radicals') setPage('radicals');
     state.radicalQuestion = null;
-    state.radicalChoice = null;
-    state.radicalAnswered = false;
+    resetRadicalExerciseState();
     startRadicalQuestion({ radicalId: radical.id });
     if (window.scrollY > 0) {
       window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
     }
   }
 
-  function setRadicalMode(mode) {
-    if (mode !== 'character' && mode !== 'radical' && mode !== 'decode') return;
-    if (mode === state.radicalMode) return;
-    const currentRadical = state.radicalQuestion
-      ? state.radicalQuestion.radical
-      : null;
-    state.radicalMode = mode;
-    storeSet(RADICAL_MODE_STORAGE_KEY, mode);
-    state.radicalQuestion = null;
-    state.radicalChoice = null;
-    state.radicalAnswered = false;
-    if (currentRadical) {
-      startRadicalQuestion({ radicalId: currentRadical.id });
-    } else {
-      renderRadicalsPage();
-    }
-  }
-
-  function answerRadical(choice) {
-    if (state.radicalAnswered) return;
-    const question = getRadicalQuestion();
-    const api = window.Radicals;
-    if (!question || !api) return;
-    const result = api.checkAnswer(question, choice);
-    const responseMs = Math.max(
-      0,
-      Date.now() - (state.radicalQuestionStartedAt || Date.now())
-    );
+  function completeRadicalDecode(question) {
     const radical = question.radical;
+    const firstTry = state.radicalMistakes === 0;
     recordLearningEvent({
       feature: 'radical',
       skillId: 'radical:' + radical.id,
       label: radical.glyph + ' · ' + radical.meaning,
       group: 'radical',
-      correct: result.correct,
+      correct: firstTry,
       difficulty: 3,
-      responseMs,
+      responseMs: Math.max(
+        0,
+        Date.now() - (state.radicalQuestionStartedAt || Date.now())
+      ),
       detail:
-        question.mode === 'radical'
-          ? radical.glyph + ' → ' + question.char
-          : question.mode === 'decode'
-            ? question.char + ' → ' + question.decodeType + ': ' + question.correct
-            : question.char + ' → ' + radical.glyph,
+        question.char +
+        ' = ' +
+        question.meaningComponent.glyph +
+        ' (meaning) + ' +
+        question.soundComponent.glyph +
+        ' (sound)',
     });
-    state.radicalChoice = String(choice == null ? '' : choice);
     state.radicalAnswered = true;
+    state.radicalStep = 'done';
     state.radicalStats.total += 1;
-    if (result.correct) {
+    if (firstTry) {
       state.radicalStats.correct += 1;
       state.radicalStats.streak += 1;
       if (state.radicalStats.streak > (state.radicalStats.bestStreak || 0)) {
@@ -4973,14 +4949,34 @@
     renderRadicalsDirectory();
   }
 
-  function renderRadicalModeTabs() {
-    if (!els.radicalModeTabs) return;
-    for (const button of els.radicalModeTabs.querySelectorAll(
-      '[data-radical-mode]'
-    )) {
-      const active = button.dataset.radicalMode === state.radicalMode;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-selected', active ? 'true' : 'false');
+  function attemptRadicalComponent(glyph) {
+    if (state.radicalAnswered) return;
+    const question = getRadicalQuestion();
+    if (!question) return;
+    const choice = String(glyph == null ? '' : glyph);
+    if (state.radicalStep === 'meaning') {
+      if (choice === question.meaningComponent.glyph) {
+        state.radicalMeaningPlaced = choice;
+        state.radicalWrongGlyph = null;
+        state.radicalStep = 'sound';
+        renderRadicalQuiz();
+      } else {
+        state.radicalMistakes += 1;
+        state.radicalWrongGlyph = choice;
+        renderRadicalQuiz();
+      }
+      return;
+    }
+    if (state.radicalStep === 'sound') {
+      if (choice === question.soundComponent.glyph) {
+        state.radicalSoundPlaced = choice;
+        state.radicalWrongGlyph = null;
+        completeRadicalDecode(question);
+      } else {
+        state.radicalMistakes += 1;
+        state.radicalWrongGlyph = choice;
+        renderRadicalQuiz();
+      }
     }
   }
 
@@ -4996,15 +4992,33 @@
     return t(keys[role] || 'Other');
   }
 
-  function componentOptionPinyin(glyph, structure) {
-    if (structure) {
-      const component = structure.components.find(
-        (item) => item.glyph === glyph
-      );
-      if (component && component.pinyin) return component.pinyin;
-    }
+  function componentTileInfo(glyph, question) {
+    const api = window.Radicals;
+    const structure =
+      api && question ? api.getStructure(question.char) : null;
+    const component = structure
+      ? structure.components.find((item) => item.glyph === glyph)
+      : null;
     const details = getCharDetails(glyph);
-    return details.pinyin ? details.pinyin.split(';')[0].trim() : '';
+    let pinyin = '';
+    let meaning = '';
+    if (component) {
+      pinyin =
+        component.role === 'sound'
+          ? component.pinyin || component.detail
+          : component.pinyin;
+      if (
+        component.role === 'meaning' ||
+        component.role === 'form' ||
+        component.role === 'other'
+      ) {
+        meaning = component.detail || '';
+      }
+    }
+    if (!pinyin) pinyin = details.pinyin || '';
+    pinyin = pinyin.split(';')[0].trim();
+    if (!meaning) meaning = (details.definition || '').split(';')[0].trim();
+    return { glyph, pinyin, meaning };
   }
 
   function appendStructureAnalysis(container, char, radical) {
@@ -5139,39 +5153,111 @@
     container.append(row);
   }
 
+  function appendSoundFamilyBlock(container, soundComponent, currentChar) {
+    const api = window.Radicals;
+    if (!api || !soundComponent) return;
+    const family = api
+      .listSoundFamilies()
+      .find((item) => item.glyph === soundComponent.glyph);
+    if (!family) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'radical-sound-family';
+    const head = document.createElement('div');
+    head.className = 'radical-sound-family-head';
+    const label = document.createElement('span');
+    label.className = 'radical-sound-family-label';
+    label.textContent = t('Sound family: {component}', {
+      component:
+        soundComponent.glyph +
+        (soundComponent.pinyin ? ' (' + soundComponent.pinyin + ')' : ''),
+    });
+    const note = document.createElement('span');
+    note.className = 'radical-sound-family-note';
+    note.textContent = t('{count} characters share this sound clue.', {
+      count: family.chars.length,
+    });
+    head.append(label, note);
+    const chars = document.createElement('div');
+    chars.className = 'radical-sound-family-chars';
+    const shown = family.chars.slice(0, 10);
+    for (const char of shown) {
+      const details = getCharDetails(char);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className =
+        'radical-sound-family-char' +
+        (char === currentChar ? ' is-current' : '');
+      button.title = [char, details.pinyin, details.definition]
+        .filter(Boolean)
+        .join(' · ');
+      const glyph = document.createElement('b');
+      glyph.textContent = char;
+      const pinyin = document.createElement('small');
+      pinyin.textContent = (details.pinyin || '').split(';')[0].trim();
+      button.append(glyph, pinyin);
+      button.addEventListener('click', () => openFloatingDictionary(char));
+      chars.append(button);
+    }
+    if (family.chars.length > shown.length) {
+      const more = document.createElement('span');
+      more.className = 'sound-family-more';
+      more.textContent = '+' + (family.chars.length - shown.length);
+      chars.append(more);
+    }
+    wrap.append(head, chars);
+    container.append(wrap);
+  }
+
+  function fillRadicalSlot(
+    slot,
+    valueEl,
+    glyph,
+    info,
+    active,
+    filled
+  ) {
+    if (!slot || !valueEl) return;
+    slot.classList.toggle('is-active', active && !filled);
+    slot.classList.toggle('is-filled', filled);
+    valueEl.replaceChildren();
+    if (filled) {
+      const glyphEl = document.createElement('b');
+      glyphEl.textContent = glyph;
+      const text = document.createElement('span');
+      text.className = 'radical-slot-component';
+      const pinyin = document.createElement('span');
+      pinyin.className = 'radical-slot-pinyin';
+      pinyin.textContent = info.pinyin || '';
+      const meaning = document.createElement('span');
+      meaning.className = 'radical-slot-meaning';
+      meaning.textContent = info.meaning || '';
+      text.append(pinyin, meaning);
+      valueEl.append(glyphEl, text);
+    } else {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'radical-slot-placeholder';
+      placeholder.textContent = '?';
+      valueEl.append(placeholder);
+    }
+  }
+
   function renderRadicalQuiz() {
     if (!els.radicalPrompt) return;
     const api = window.Radicals;
     const question = getRadicalQuestion();
     if (!api || !question) return;
-    const answered = state.radicalAnswered;
-    const result = answered
-      ? api.checkAnswer(question, state.radicalChoice)
-      : null;
+    const structure = api.getStructure(question.char);
     const radical = question.radical;
-    const isRadicalMode = question.mode === 'radical';
-    const isDecodeMode = question.mode === 'decode';
-    const structure = isDecodeMode ? api.getStructure(question.char) : null;
+    const details = getCharDetails(question.char);
+    const displayDefinition =
+      (structure && structure.definition) || details.definition || '';
+    const shortGloss = String(displayDefinition).split(';')[0].trim() || '—';
+    const displayPinyin =
+      (structure && structure.pinyin) || details.pinyin || '';
 
-    renderRadicalModeTabs();
-    if (els.radicalInstruction) {
-      if (isDecodeMode) {
-        els.radicalInstruction.textContent = t(
-          question.decodeType === 'meaning'
-            ? 'Which component gives the meaning?'
-            : 'Which component hints the pronunciation?'
-        );
-      } else {
-        els.radicalInstruction.textContent = t(
-          isRadicalMode
-            ? 'Which character uses this radical?'
-            : 'Which dictionary radical is used in this character?'
-        );
-      }
-    }
     if (els.radicalsStats) {
       els.radicalsStats.textContent = t(
-        '{correct}/{total} correct · {streak} streak',
+        '{correct}/{total} first try · {streak} streak',
         {
           correct: state.radicalStats.correct,
           total: state.radicalStats.total,
@@ -5183,219 +5269,206 @@
     els.radicalPrompt.replaceChildren();
     const wrap = document.createElement('div');
     wrap.className = 'radical-prompt-char-wrap';
-    if (isRadicalMode) {
-      const radicalEl = document.createElement('div');
-      radicalEl.className = 'radical-prompt-char radical-prompt-glyph';
-      radicalEl.textContent = radical.glyph;
-      wrap.append(radicalEl, createWordAudioButton(radical.glyph));
-    } else {
-      const charEl = document.createElement('div');
-      charEl.className = 'radical-prompt-char';
-      charEl.textContent = question.char;
-      wrap.append(charEl, createWordAudioButton(question.char));
-    }
-    els.radicalPrompt.append(wrap);
-
+    const charEl = document.createElement('div');
+    charEl.className = 'radical-prompt-char';
+    charEl.textContent = question.char;
+    wrap.append(charEl, createWordAudioButton(question.char));
     const info = document.createElement('div');
     info.className = 'radical-prompt-info';
-    if (isRadicalMode) {
-      const pinyinEl = document.createElement('span');
-      pinyinEl.className = 'measure-noun-pinyin';
-      pinyinEl.textContent = radical.pinyin || '';
-      info.append(pinyinEl);
-      if (answered) {
-        const meaningEl = document.createElement('span');
-        meaningEl.className = 'measure-noun-en';
-        meaningEl.textContent = radical.meaning;
-        info.append(meaningEl);
+    const pinyinEl = document.createElement('span');
+    pinyinEl.className = 'measure-noun-pinyin';
+    pinyinEl.textContent = displayPinyin;
+    const enEl = document.createElement('span');
+    enEl.className = 'measure-noun-en';
+    enEl.textContent = shortGloss;
+    info.append(pinyinEl, enEl);
+    els.radicalPrompt.append(wrap, info);
+
+    const meaningInfo = componentTileInfo(
+      question.meaningComponent.glyph,
+      question
+    );
+    const soundInfo = componentTileInfo(
+      question.soundComponent.glyph,
+      question
+    );
+    const meaningPlaced = !!state.radicalMeaningPlaced;
+    const soundPlaced = !!state.radicalSoundPlaced;
+    fillRadicalSlot(
+      els.radicalMeaningSlot,
+      els.radicalMeaningValue,
+      question.meaningComponent.glyph,
+      meaningInfo,
+      state.radicalStep === 'meaning',
+      meaningPlaced
+    );
+    fillRadicalSlot(
+      els.radicalSoundSlot,
+      els.radicalSoundValue,
+      question.soundComponent.glyph,
+      soundInfo,
+      state.radicalStep === 'sound',
+      soundPlaced
+    );
+
+    if (els.radicalInstruction) {
+      if (state.radicalStep === 'meaning') {
+        els.radicalInstruction.textContent = t(
+          'Step 1 of 2: choose the component that suggests “{meaning}”.',
+          { meaning: shortGloss }
+        );
+      } else if (state.radicalStep === 'sound') {
+        els.radicalInstruction.textContent = t(
+          'Step 2 of 2: choose the component that hints the reading {pinyin}.',
+          { pinyin: displayPinyin || '—' }
+        );
+      } else {
+        els.radicalInstruction.textContent = t(
+          'Decoded! {char} is built from a meaning clue and a sound clue.',
+          { char: question.char }
+        );
       }
-    } else {
-      const details = getCharDetails(question.char);
-      const pinyinEl = document.createElement('span');
-      pinyinEl.className = 'measure-noun-pinyin';
-      pinyinEl.textContent =
-        (structure && structure.pinyin) || details.pinyin || '';
-      const enEl = document.createElement('span');
-      enEl.className = 'measure-noun-en';
-      enEl.textContent =
-        (structure && structure.definition) || details.definition || '';
-      info.append(pinyinEl, enEl);
     }
-    if (info.childElementCount) els.radicalPrompt.append(info);
 
     if (els.radicalOptions) {
       els.radicalOptions.replaceChildren();
-      if (isDecodeMode) {
-        for (const glyph of question.options) {
-          const pinyin = componentOptionPinyin(glyph, structure);
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'radical-option is-component';
-          button.dataset.choice = glyph;
-          const glyphEl = document.createElement('span');
-          glyphEl.className = 'radical-option-glyph';
-          glyphEl.textContent = glyph;
-          const pinyinEl = document.createElement('span');
-          pinyinEl.className = 'radical-option-pinyin';
-          pinyinEl.textContent = pinyin;
-          button.append(glyphEl);
-          if (pinyin) button.append(pinyinEl);
-          if (answered) {
-            if (glyph === question.correct) button.classList.add('is-correct');
-            if (glyph === state.radicalChoice && glyph !== question.correct) {
-              button.classList.add('is-wrong');
-            }
-            button.disabled = true;
-            button.setAttribute('aria-disabled', 'true');
-          }
-          button.addEventListener('click', () => answerRadical(glyph));
-          els.radicalOptions.append(button);
+      for (const tile of question.tiles) {
+        const tileInfo = componentTileInfo(tile.glyph, question);
+        const used =
+          tile.glyph === state.radicalMeaningPlaced ||
+          tile.glyph === state.radicalSoundPlaced;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'radical-option is-component radical-tile';
+        if (used) button.classList.add('is-used');
+        if (!used && state.radicalWrongGlyph === tile.glyph) {
+          button.classList.add('is-wrong');
         }
-      } else if (isRadicalMode) {
-        for (const char of question.options) {
-          const details = getCharDetails(char);
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'radical-option is-char';
-          button.dataset.choice = char;
-          const glyphEl = document.createElement('span');
-          glyphEl.className = 'radical-option-glyph';
-          glyphEl.textContent = char;
-          const pinyinEl = document.createElement('span');
-          pinyinEl.className = 'radical-option-pinyin';
-          pinyinEl.textContent = details.pinyin || '';
-          const meaningEl = document.createElement('span');
-          meaningEl.className = 'radical-option-meaning';
-          meaningEl.textContent = details.definition || '';
-          button.append(glyphEl, pinyinEl, meaningEl);
-          if (answered) {
-            if (char === question.char) button.classList.add('is-correct');
-            if (char === state.radicalChoice && char !== question.char) {
-              button.classList.add('is-wrong');
-            }
-            button.disabled = true;
-            button.setAttribute('aria-disabled', 'true');
-          }
-          button.addEventListener('click', () => answerRadical(char));
-          els.radicalOptions.append(button);
+        button.dataset.choice = tile.glyph;
+        const glyphEl = document.createElement('span');
+        glyphEl.className = 'radical-option-glyph';
+        glyphEl.textContent = tile.glyph;
+        const pinyinEl = document.createElement('span');
+        pinyinEl.className = 'radical-option-pinyin';
+        pinyinEl.textContent = tileInfo.pinyin;
+        const meaningEl = document.createElement('span');
+        meaningEl.className = 'radical-option-meaning';
+        meaningEl.textContent = tileInfo.meaning;
+        button.append(glyphEl, pinyinEl, meaningEl);
+        if (used || state.radicalAnswered) {
+          button.disabled = true;
+          button.setAttribute('aria-disabled', 'true');
+        } else {
+          button.addEventListener('click', () =>
+            attemptRadicalComponent(tile.glyph)
+          );
         }
-      } else {
-        for (const option of question.options) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'radical-option';
-          button.dataset.choice = option.glyph;
-          const glyphEl = document.createElement('span');
-          glyphEl.className = 'radical-option-glyph';
-          glyphEl.textContent = option.glyph;
-          const pinyinEl = document.createElement('span');
-          pinyinEl.className = 'radical-option-pinyin';
-          pinyinEl.textContent = option.pinyin || '';
-          const meaningEl = document.createElement('span');
-          meaningEl.className = 'radical-option-meaning';
-          meaningEl.textContent = option.meaning || '';
-          button.append(glyphEl, pinyinEl, meaningEl);
-          if (answered) {
-            if (option.glyph === radical.glyph) button.classList.add('is-correct');
-            if (
-              option.glyph === state.radicalChoice &&
-              option.glyph !== radical.glyph
-            ) {
-              button.classList.add('is-wrong');
-            }
-            button.disabled = true;
-            button.setAttribute('aria-disabled', 'true');
-          }
-          button.addEventListener('click', () => answerRadical(option.glyph));
-          els.radicalOptions.append(button);
-        }
+        els.radicalOptions.append(button);
       }
     }
 
     if (els.radicalFeedback) {
       els.radicalFeedback.replaceChildren();
-      if (answered && result) {
+      if (
+        state.radicalStep === 'meaning' &&
+        state.radicalWrongGlyph &&
+        !state.radicalAnswered
+      ) {
+        const wrongInfo = componentTileInfo(
+          state.radicalWrongGlyph,
+          question
+        );
+        const p = document.createElement('p');
+        p.className = 'radical-try-feedback';
+        p.textContent = t(
+          '{component} means “{meaning}”. That does not match “{target}”. Try another component.',
+          {
+            component:
+              wrongInfo.glyph +
+              (wrongInfo.pinyin ? ' (' + wrongInfo.pinyin + ')' : ''),
+            meaning: wrongInfo.meaning || '—',
+            target: shortGloss,
+          }
+        );
+        els.radicalFeedback.append(p);
+      } else if (
+        state.radicalStep === 'sound' &&
+        state.radicalWrongGlyph &&
+        !state.radicalAnswered
+      ) {
+        const wrongInfo = componentTileInfo(
+          state.radicalWrongGlyph,
+          question
+        );
+        const p = document.createElement('p');
+        p.className = 'radical-try-feedback';
+        p.textContent = wrongInfo.pinyin
+          ? t(
+              '{component} reads {pinyin}, which does not hint {char} ({charPinyin}). Try another component.',
+              {
+                component: wrongInfo.glyph,
+                pinyin: wrongInfo.pinyin,
+                char: question.char,
+                charPinyin: displayPinyin || '—',
+              }
+            )
+          : t(
+              '{component} does not hint the sound of {char} ({charPinyin}). Try another component.',
+              {
+                component: wrongInfo.glyph,
+                char: question.char,
+                charPinyin: displayPinyin || '—',
+              }
+            );
+        els.radicalFeedback.append(p);
+      } else if (
+        state.radicalStep === 'sound' &&
+        state.radicalMeaningPlaced &&
+        !state.radicalAnswered
+      ) {
+        const p = document.createElement('p');
+        p.className = 'radical-step-confirm';
+        p.textContent = t(
+          'Meaning clue placed: {component} relates to “{meaning}”. Now find the sound clue.',
+          {
+            component: question.meaningComponent.glyph,
+            meaning: shortGloss,
+          }
+        );
+        els.radicalFeedback.append(p);
+      }
+
+      if (state.radicalAnswered) {
         const line = document.createElement('p');
-        line.className =
-          'measure-feedback-line ' +
-          (result.correct ? 'is-correct' : 'is-wrong');
-        if (isDecodeMode && structure) {
-          const semantic = structure.semanticComponents[0];
-          const sound = structure.soundComponents[0];
-          line.textContent = t(
-            result.correct
-              ? 'Correct! In {char}, {meaning} gives the meaning and {sound} hints the sound.'
-              : 'Not quite. In {char}, {meaning} gives the meaning and {sound} hints the sound.',
-            {
-              char: question.char,
-              meaning: semantic ? semantic.glyph : '—',
-              sound: sound ? sound.glyph : '—',
-            }
-          );
-        } else {
-          const radicalText = t('{radical} ({pinyin}) — {meaning}', {
-            radical: radical.glyph,
-            pinyin: radical.pinyin || '',
-            meaning: radical.meaning,
-          });
-          line.textContent = result.correct
-            ? t('Correct! {char} uses the radical {radical}.', {
-                char: question.char,
-                radical: radicalText,
-              })
-            : t('Not quite. {char} uses the radical {radical}.', {
-                char: question.char,
-                radical: radicalText,
-              });
-        }
+        line.className = 'measure-feedback-line is-correct';
+        line.textContent =
+          state.radicalMistakes > 0
+            ? t('Decoded with a retry. Review the structure below.')
+            : t(
+                'Decoded! {char} = {meaning} (meaning) + {sound} (sound).',
+                {
+                  char: question.char,
+                  meaning: question.meaningComponent.glyph,
+                  sound: question.soundComponent.glyph,
+                }
+              );
         els.radicalFeedback.append(line);
-        if (!result.correct) {
-          let chosenText = '';
-          if (isDecodeMode) {
-            const chosen = String(result.chosen || '');
-            if (chosen) {
-              const chosenDetails = getCharDetails(chosen);
-              const chosenPinyin =
-                componentOptionPinyin(chosen, structure) ||
-                chosenDetails.pinyin ||
-                '';
-              chosenText =
-                chosen +
-                (chosenPinyin ? ' (' + chosenPinyin + ')' : '') +
-                (chosenDetails.definition
-                  ? ' — ' + chosenDetails.definition
-                  : '');
-            }
-          } else if (isRadicalMode) {
-            const chosen = String(result.chosen || '');
-            if (chosen) {
-              const chosenDetails = getCharDetails(chosen);
-              chosenText =
-                chosen +
-                (chosenDetails.pinyin ? ' (' + chosenDetails.pinyin + ')' : '') +
-                (chosenDetails.definition
-                  ? ' — ' + chosenDetails.definition
-                  : '');
-            }
-          } else if (result.chosen) {
-            chosenText = t('{radical} ({pinyin}) — {meaning}', {
-              radical: result.chosen.glyph,
-              pinyin: result.chosen.pinyin || '',
-              meaning: result.chosen.meaning || '',
-            });
-          }
-          if (chosenText) {
-            const chosenLine = document.createElement('p');
-            chosenLine.className = 'radical-chosen-line';
-            chosenLine.textContent = t('You chose {answer}.', {
-              answer: chosenText,
-            });
-            els.radicalFeedback.append(chosenLine);
-          }
-        }
         appendStructureAnalysis(els.radicalFeedback, question.char, radical);
+        appendSoundFamilyBlock(
+          els.radicalFeedback,
+          question.soundComponent,
+          question.char
+        );
         appendRadicalExamples(els.radicalFeedback, radical);
       }
+    }
+
+    if (els.radicalNextBtn) {
+      els.radicalNextBtn.disabled = !state.radicalAnswered;
+      els.radicalNextBtn.setAttribute(
+        'aria-disabled',
+        state.radicalAnswered ? 'false' : 'true'
+      );
     }
   }
 
@@ -5576,7 +5649,6 @@
 
   function renderRadicalsPage() {
     if (!els.radicalsPage) return;
-    renderRadicalModeTabs();
     getRadicalQuestion();
     renderRadicalQuiz();
     renderRadicalsDirectory();
@@ -8213,9 +8285,12 @@
     els.measureDirectoryMoreBtn = $('measureDirectoryMoreBtn');
     els.radicalsPage = $('radicalsPage');
     els.radicalsStats = $('radicalsStats');
-    els.radicalModeTabs = $('radicalModeTabs');
     els.radicalInstruction = $('radicalInstruction');
     els.radicalPrompt = $('radicalPrompt');
+    els.radicalMeaningSlot = $('radicalMeaningSlot');
+    els.radicalMeaningValue = $('radicalMeaningValue');
+    els.radicalSoundSlot = $('radicalSoundSlot');
+    els.radicalSoundValue = $('radicalSoundValue');
     els.radicalOptions = $('radicalOptions');
     els.radicalFeedback = $('radicalFeedback');
     els.radicalNextBtn = $('radicalNextBtn');
@@ -8539,16 +8614,6 @@
           measureDisplayedAnswer(question)
         );
         speak(sentence);
-      });
-    }
-    if (els.radicalModeTabs) {
-      els.radicalModeTabs.addEventListener('click', (event) => {
-        const button =
-          event.target && event.target.closest
-            ? event.target.closest('[data-radical-mode]')
-            : null;
-        if (!button) return;
-        setRadicalMode(button.dataset.radicalMode);
       });
     }
     if (els.radicalNextBtn) {
@@ -8913,7 +8978,6 @@
     loadPrefs();
     loadMoodPrefs();
     loadMeasureStats();
-    loadRadicalMode();
     loadRadicalStats();
     loadLearningState();
     initPad();

@@ -362,7 +362,6 @@
       'Desconectar a sincronização neste dispositivo? O progresso local permanece, mas a sincronização automática será interrompida.',
     'Other cards are waiting for their timer.':
       'Outros cartões estão aguardando o cronômetro.',
-    'Scheduled again in {minutes} min': 'Agendado novamente em {minutes} min',
     'Nothing to shuffle in today’s queue.':
       'Nada para embaralhar na fila de hoje.',
     'Today’s queue shuffled': 'Fila de hoje embaralhada',

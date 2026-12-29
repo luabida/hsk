@@ -6754,7 +6754,6 @@
     saveDaily();
     renderCard();
     playListenSoon();
-    showToast(t('Scheduled again in {minutes} min', { minutes }));
   }
 
   function toggleReveal(force) {

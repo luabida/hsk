@@ -58,6 +58,7 @@
     '{radical} ({pinyin}) — {meaning}': '{radical} ({pinyin}) — {meaning}',
     'You chose {radical}.': 'Você escolheu {radical}.',
     'Examples: {examples}': 'Exemplos: {examples}',
+    'Open {word} in Dictionary': 'Abrir {word} no Dicionário',
     '写字 · Radicals': '写字 · Radicais',
     'help.radicals':
       'A página <strong>Radicais</strong> treina a identificação do radical semântico de caracteres comuns. Cada pergunta mostra um caractere e quatro opções de radicais com pinyin e significado; o diretório lista radicais com caracteres de exemplo.',

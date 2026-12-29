@@ -1718,6 +1718,8 @@
 
     const activeChar = selection ? selection.selectedChar : state.selectedChar;
     const onSelect = selection && selection.onSelect ? selection.onSelect : showCharDetails;
+    const onBadgeSelect =
+      selection && selection.onBadgeSelect ? selection.onBadgeSelect : onSelect;
     const context = {
       selectedChar: activeChar,
       onSelect,
@@ -1854,7 +1856,7 @@
     badge.setAttribute('aria-label', t('Show details for {char}', { char }));
     linkIdeogram(badge, char);
     if (activeChar === char) badge.classList.add('is-active');
-    badge.addEventListener('click', () => onSelect(char, badge));
+    badge.addEventListener('click', () => onBadgeSelect(char, badge));
 
     const body = document.createElement('div');
     body.className = 'origin-body';
@@ -2155,8 +2157,11 @@
       const wordEntry = getOriginWordEntry(text, options);
       if (wordEntry) {
         container.append(
-          createDictionaryWordEntry(text, wordEntry, (part) =>
-            openFloatingDictionary(part)
+          createDictionaryWordEntry(
+            text,
+            wordEntry,
+            (part) => openFloatingDictionary(part),
+            { onBadgeSelect: openDictionaryPageForWord }
           )
         );
       } else {
@@ -2172,6 +2177,7 @@
           createOriginEntry(text, details, {
             selectedChar: text,
             onSelect: (part) => openFloatingDictionary(part),
+            onBadgeSelect: openDictionaryPageForWord,
           })
         );
       } else {
@@ -2873,13 +2879,24 @@
     container.append(fragment);
   }
 
-  function createDictionaryWordEntry(word, entry, onSelect) {
+  function createDictionaryWordEntry(word, entry, onSelect, options) {
+    const settings = options || {};
     const wrap = document.createElement('div');
     wrap.className = 'origin-entry dictionary-word-entry';
 
-    const badge = document.createElement('div');
+    const badge = document.createElement('button');
+    badge.type = 'button';
     badge.className = 'origin-char is-word';
     badge.textContent = word;
+    badge.title = t('Open {word} in Dictionary', { word });
+    badge.setAttribute(
+      'aria-label',
+      t('Open {word} in Dictionary', { word })
+    );
+    badge.addEventListener('click', () => {
+      if (settings.onBadgeSelect) settings.onBadgeSelect(word);
+      else (onSelect || showDictionaryEntry)(word);
+    });
 
     const body = document.createElement('div');
     body.className = 'origin-body';
@@ -3002,6 +3019,19 @@
     if (next < 0 || next >= state.dictionaryHistory.length) return;
     state.dictionaryHistoryIndex = next;
     showDictionaryEntry(state.dictionaryHistory[next], { fromHistory: true });
+  }
+
+  function openDictionaryPageForWord(word) {
+    const value = String(word || '').trim();
+    if (!value) return;
+    closeFloatingDictionary();
+    cancelDictionarySearchTimer();
+    state.dictionaryQuery = value;
+    state.dictionarySelected = value;
+    if (els.dictionarySearch) els.dictionarySearch.value = value;
+    if (els.dictionaryClearBtn) els.dictionaryClearBtn.classList.remove('hidden');
+    setPage('dictionary');
+    showDictionaryEntry(value, { scroll: true });
   }
 
   function showDictionaryEntry(char, options) {

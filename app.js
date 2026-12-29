@@ -20,6 +20,7 @@
   const MEASURE_LIST_LIMIT = 60;
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
+  const ADVERB_STORAGE_KEY = 'hskwriter:adverb-practice';
   const LEARNING_STORAGE_KEY = 'hskwriter:learning';
   const ROLE_COLORS_STORAGE_KEY = 'hskwriter:role-colors';
   const ROLE_COLOR_DEFAULTS = {
@@ -85,6 +86,10 @@
     adverbDirectoryQuery: '',
     adverbMobileTab: 'directory',
     adverbDirectoryVisible: 12,
+    adverbAnswered: false,
+    adverbChoice: null,
+    adverbStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
+    adverbQuestionStartedAt: 0,
     measureNounZh: null,
     measureQuestion: null,
     measureChoice: null,
@@ -3250,6 +3255,73 @@
     updateDictionaryHistoryButtons();
   }
 
+  function normalizeAdverbStats(raw) {
+    const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const total = Math.max(0, Math.floor(Number(source.total) || 0));
+    const correct = Math.min(total, Math.max(0, Math.floor(Number(source.correct) || 0)));
+    const streak = Math.max(0, Math.floor(Number(source.streak) || 0));
+    return {
+      correct,
+      total,
+      streak,
+      bestStreak: Math.max(
+        streak,
+        Math.max(0, Math.floor(Number(source.bestStreak) || 0))
+      ),
+      updatedAt: Math.max(0, Math.floor(Number(source.updatedAt) || 0)),
+    };
+  }
+
+  function loadAdverbStats() {
+    state.adverbStats = normalizeAdverbStats(storeGet(ADVERB_STORAGE_KEY, null));
+  }
+
+  function saveAdverbStats() {
+    state.adverbStats.updatedAt = Date.now();
+    storeSet(ADVERB_STORAGE_KEY, state.adverbStats);
+    if (window.ProgressSync) window.ProgressSync.schedule();
+  }
+
+  function normalizeAdverbTranslation(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function adverbVariantsMatch(a, b) {
+    if (!a || !b) return false;
+    if (a.id === b.id) return true;
+    return normalizeAdverbTranslation(a.en) === normalizeAdverbTranslation(b.en);
+  }
+
+  function pickAdverbVariant(builder, excludeId) {
+    const pool = (builder.variants || []).filter((v) => v.id !== excludeId);
+    const list = pool.length ? pool : builder.variants || [];
+    return list[Math.floor(Math.random() * list.length)] || null;
+  }
+
+  function adverbChoicePool(builder, target) {
+    const all = builder.variants || [];
+    if (all.length <= 8) return all.slice();
+    const accepted = all.filter((v) => adverbVariantsMatch(v, target));
+    const rest = all.filter((v) => !adverbVariantsMatch(v, target));
+    const chosen = new Set(accepted.map((v) => v.id));
+    const targetIndex = Math.max(
+      0,
+      rest.findIndex((v) => v.id === target.id)
+    );
+    for (let offset = 0; offset < rest.length && chosen.size < 8; offset++) {
+      const left = rest[(targetIndex + offset) % rest.length];
+      if (left) chosen.add(left.id);
+      if (chosen.size >= 8) break;
+      const right = rest[(targetIndex - offset - 1 + rest.length) % rest.length];
+      if (right) chosen.add(right.id);
+    }
+    return all.filter((v) => chosen.has(v.id));
+  }
+
   function getAdverbSelection() {
     const api = window.AdverbBuilder;
     if (!api) return null;
@@ -3260,6 +3332,9 @@
     let variant = api.getVariant(state.adverbVariantId);
     if (!variant || variant.builderId !== builder.id) {
       variant = builder.variants[0];
+      state.adverbAnswered = false;
+      state.adverbChoice = null;
+      state.adverbQuestionStartedAt = Date.now();
     }
     if (!savedBuilder) {
       state.adverbCategory = builder.category || 'all';
@@ -3310,11 +3385,12 @@
     const api = window.AdverbBuilder;
     const builder = api && api.getBuilder(id);
     if (!builder) return;
-    const current = api.getVariant(state.adverbVariantId);
-    const sameAdverb =
-      current && builder.variants.find((v) => v.advId === current.advId);
+    const target = pickAdverbVariant(builder, null) || builder.variants[0];
     state.adverbBuilderId = builder.id;
-    state.adverbVariantId = (sameAdverb || builder.variants[0]).id;
+    state.adverbVariantId = target.id;
+    state.adverbAnswered = false;
+    state.adverbChoice = null;
+    state.adverbQuestionStartedAt = Date.now();
     state.adverbCategory = builder.category || 'all';
     state.adverbDirectoryVisible = 12;
     if (
@@ -3327,25 +3403,62 @@
     renderAdverbsPage();
   }
 
-  function selectAdverbVariant(id) {
-    const api = window.AdverbBuilder;
-    const variant = api && api.getVariant(id);
-    if (!variant) return;
-    const builder = api.getBuilder(variant.builderId);
-    if (builder) {
-      recordLearningEvent({
-        feature: 'adverb',
-        skillId: 'adverb:' + builder.id,
-        label: builder.verb + ' · ' + t(builder.label),
-        group: 'adverbs',
-        correct: true,
-        difficulty: 2,
-        responseMs: 0,
-        detail: variant.id,
-      });
+  function answerAdverbVariant(id) {
+    if (state.adverbAnswered) return;
+    const selection = getAdverbSelection();
+    if (!selection) return;
+    const { builder, variant: target } = selection;
+    const chosen = (builder.variants || []).find((v) => v.id === id);
+    if (!chosen) return;
+    const correct = adverbVariantsMatch(chosen, target);
+    const responseMs = Math.max(
+      0,
+      Date.now() - (state.adverbQuestionStartedAt || Date.now())
+    );
+    recordLearningEvent({
+      feature: 'adverb',
+      skillId: 'adverb:' + builder.id,
+      label: builder.verb + ' · ' + t(builder.label),
+      group: 'adverbs',
+      correct,
+      difficulty: 2,
+      responseMs,
+      detail: chosen.id,
+    });
+    state.adverbChoice = chosen.id;
+    state.adverbAnswered = true;
+    state.adverbStats.total += 1;
+    if (correct) {
+      state.adverbStats.correct += 1;
+      state.adverbStats.streak += 1;
+      if (state.adverbStats.streak > (state.adverbStats.bestStreak || 0)) {
+        state.adverbStats.bestStreak = state.adverbStats.streak;
+      }
+    } else {
+      state.adverbStats.streak = 0;
     }
-    state.adverbBuilderId = variant.builderId;
-    state.adverbVariantId = variant.id;
+    saveAdverbStats();
+    renderAdverbsPage();
+  }
+
+  function nextAdverbQuestion() {
+    const api = window.AdverbBuilder;
+    if (!api) return;
+    const builders = api.listBuilders();
+    if (!builders.length) return;
+    const current = api.getBuilder(state.adverbBuilderId);
+    const pool = builders.filter((b) => !current || b.id !== current.id);
+    const builder =
+      (pool.length ? pool : builders)[
+        Math.floor(Math.random() * (pool.length ? pool.length : builders.length))
+      ];
+    const target = pickAdverbVariant(builder, state.adverbVariantId) || builder.variants[0];
+    state.adverbBuilderId = builder.id;
+    state.adverbVariantId = target.id;
+    state.adverbChoice = null;
+    state.adverbAnswered = false;
+    state.adverbQuestionStartedAt = Date.now();
+    state.adverbCategory = builder.category || 'all';
     renderAdverbsPage();
   }
 
@@ -3386,17 +3499,33 @@
     }
   }
 
-  function renderAdverbSentence(builder, variant) {
+  function renderAdverbSentence(builder, target) {
     const container = els.adverbsSentence;
     if (!container) return;
     container.replaceChildren();
+    const answered = state.adverbAnswered;
+    const chosen = answered
+      ? (builder.variants || []).find((v) => v.id === state.adverbChoice) || null
+      : null;
+    const accepted = !!chosen && adverbVariantsMatch(chosen, target);
+    const displayVariant =
+      answered && accepted && chosen ? chosen : target;
+
     if (els.adverbsSentenceMeta) {
-      els.adverbsSentenceMeta.textContent =
-        builder.verb +
-        ' · ' +
-        t(builder.label) +
-        ' · ' +
-        adverbGroupLabel(builder.category, builder.categoryLabel);
+      const stats = state.adverbStats;
+      const meta = [
+        builder.verb + ' · ' + t(builder.label) + ' · ' + adverbGroupLabel(builder.category, builder.categoryLabel),
+      ];
+      if (stats.total) {
+        meta.push(
+          t('{correct}/{total} correct · {streak} streak', {
+            correct: stats.correct,
+            total: stats.total,
+            streak: stats.streak,
+          })
+        );
+      }
+      els.adverbsSentenceMeta.textContent = meta.join(' · ');
     }
 
     const reference = document.createElement('div');
@@ -3408,74 +3537,101 @@
     referenceText.textContent = builder.referenceZh;
     reference.append(referenceLabel, referenceText);
 
-    const before = builder.tokens.slice(0, variant.insertAt).join('');
-    const after = builder.tokens.slice(variant.insertAt).join('');
+    const before = builder.tokens
+      .slice(0, displayVariant.insertAt)
+      .join('');
+    const after = builder.tokens.slice(displayVariant.insertAt).join('');
     const zh = document.createElement('p');
     zh.className = 'adverbs-sentence-zh';
     zh.append(document.createTextNode(before));
-    const mark = document.createElement('mark');
-    mark.className = 'adverbs-adverb';
-    mark.textContent = variant.adverb.zh;
-    zh.append(mark, document.createTextNode(after));
+    if (answered) {
+      const mark = document.createElement('mark');
+      mark.className = 'adverbs-adverb';
+      mark.textContent = displayVariant.adverb.zh;
+      zh.append(mark);
+    } else {
+      const blank = document.createElement('span');
+      blank.className = 'adverbs-blank';
+      blank.textContent = '＿＿';
+      zh.append(blank);
+    }
+    zh.append(document.createTextNode(after));
 
     const pinyin = document.createElement('p');
     pinyin.className = 'adverbs-sentence-pinyin';
-    pinyin.textContent = adverbPinyinFor(builder, variant);
+    pinyin.textContent = answered
+      ? adverbPinyinFor(builder, displayVariant)
+      : '';
 
     const en = document.createElement('p');
     en.className = 'adverbs-sentence-en';
-    en.textContent = variant.en;
-
-    const meaning = document.createElement('div');
-    meaning.className = 'adverbs-meaning';
-    const meaningLabel = document.createElement('span');
-    meaningLabel.className = 'adverbs-meaning-label';
-    meaningLabel.textContent = t('Adverb');
-    const adverb = document.createElement('strong');
-    adverb.textContent = variant.adverb.zh + ' · ' + variant.adverb.pinyin;
-    const gloss = document.createElement('span');
-    gloss.textContent = variant.adverb.meaning;
-    meaning.append(
-      meaningLabel,
-      adverb,
-      createWordAudioButton(variant.adverb.zh),
-      gloss
-    );
-
-    const note = document.createElement('p');
-    note.className = 'adverbs-note';
-    note.textContent = t(
-      'Only the highlighted adverb changes; all other words stay fixed.'
-    );
+    en.textContent = target.en;
 
     const sentenceBox = document.createElement('div');
     sentenceBox.className = 'adverbs-sentence-box';
-    sentenceBox.append(
-      zh,
-      pinyin,
-      createSentenceAudioButton(before + variant.adverb.zh + after),
-      en
-    );
-    container.append(reference, sentenceBox, meaning, note);
+    sentenceBox.append(zh, pinyin, en);
+    if (answered) {
+      sentenceBox.append(
+        createSentenceAudioButton(before + displayVariant.adverb.zh + after)
+      );
+    }
+
+    container.append(reference, sentenceBox);
+
+    if (answered) {
+      const meaning = document.createElement('div');
+      meaning.className = 'adverbs-meaning';
+      const meaningLabel = document.createElement('span');
+      meaningLabel.className = 'adverbs-meaning-label';
+      meaningLabel.textContent = t('Adverb');
+      const adverb = document.createElement('strong');
+      adverb.textContent =
+        displayVariant.adverb.zh + ' · ' + displayVariant.adverb.pinyin;
+      const gloss = document.createElement('span');
+      gloss.textContent = displayVariant.adverb.meaning;
+      meaning.append(
+        meaningLabel,
+        adverb,
+        createWordAudioButton(displayVariant.adverb.zh),
+        gloss
+      );
+      container.append(meaning);
+    }
+
+    const note = document.createElement('p');
+    note.className = 'adverbs-note';
+    note.textContent = answered
+      ? t('Only the highlighted adverb changes; all other words stay fixed.')
+      : t('Choose the adverb that matches the translation.');
+    container.append(note);
   }
 
-  function renderAdverbChoices(builder, variant) {
+  function renderAdverbChoices(builder, target) {
     const container = els.adverbsChoices;
     if (!container) return;
     container.replaceChildren();
+    const answered = state.adverbAnswered;
+    const choices = adverbChoicePool(builder, target);
     if (els.adverbsChoicesMeta) {
-      els.adverbsChoicesMeta.textContent =
-        plural(builder.variants.length, 'adverb');
+      els.adverbsChoicesMeta.textContent = plural(choices.length, 'adverb');
     }
-    for (const candidate of builder.variants) {
+    for (const candidate of choices) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'adverb-choice';
-      button.dataset.adverbId = candidate.advId;
+      button.dataset.adverbId = candidate.id;
       button.setAttribute('role', 'option');
-      const active = candidate.id === variant.id;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      const accepted = adverbVariantsMatch(candidate, target);
+      const selected = answered && candidate.id === state.adverbChoice;
+      if (answered) {
+        if (accepted) button.classList.add('is-correct');
+        if (selected) {
+          button.classList.add(accepted ? 'is-selected' : 'is-wrong');
+        }
+        button.disabled = true;
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('aria-selected', selected ? 'true' : 'false');
+      }
       const word = document.createElement('span');
       word.className = 'adverb-choice-word';
       const glyph = document.createElement('b');
@@ -3483,9 +3639,20 @@
       const pinyin = document.createElement('i');
       pinyin.textContent = candidate.adverb.pinyin;
       word.append(glyph, pinyin);
-      const meaning = document.createElement('span');
-      meaning.className = 'adverb-choice-meaning';
-      meaning.textContent = candidate.adverb.meaning;
+      button.append(word);
+      if (answered) {
+        if (candidate.id === target.id) {
+          const tag = document.createElement('span');
+          tag.className = 'adverb-choice-tag';
+          tag.textContent = t('Answer');
+          button.append(tag);
+        } else if (accepted) {
+          const tag = document.createElement('span');
+          tag.className = 'adverb-choice-tag is-accepted';
+          tag.textContent = t('Also correct');
+          button.append(tag);
+        }
+      }
       button.title = [
         candidate.adverb.zh + ' (' + candidate.adverb.pinyin + ')',
         candidate.adverb.meaning,
@@ -3500,10 +3667,49 @@
           meaning: candidate.adverb.meaning,
         })
       );
-      button.append(word, meaning);
-      button.addEventListener('click', () => selectAdverbVariant(candidate.id));
+      if (!answered) {
+        button.addEventListener('click', () =>
+          answerAdverbVariant(candidate.id)
+        );
+      }
       container.append(button);
     }
+  }
+
+  function renderAdverbFeedback() {
+    if (!els.adverbsFeedback) return;
+    els.adverbsFeedback.replaceChildren();
+    const selection = getAdverbSelection();
+    if (!selection || !state.adverbAnswered) return;
+    const { builder, variant: target } = selection;
+    const chosen =
+      (builder.variants || []).find((v) => v.id === state.adverbChoice) ||
+      null;
+    if (!chosen) return;
+    const correct = adverbVariantsMatch(chosen, target);
+    const line = document.createElement('p');
+    line.className =
+      'adverbs-feedback-line ' + (correct ? 'is-correct' : 'is-wrong');
+    if (correct) {
+      line.textContent = t(
+        'Correct! {word} ({pinyin}) — meaning: {meaning}.',
+        {
+          word: chosen.adverb.zh,
+          pinyin: chosen.adverb.pinyin,
+          meaning: chosen.adverb.meaning,
+        }
+      );
+    } else {
+      line.textContent = t(
+        'Not quite. The correct adverb is {word} ({pinyin}) — meaning: {meaning}.',
+        {
+          word: target.adverb.zh,
+          pinyin: target.adverb.pinyin,
+          meaning: target.adverb.meaning,
+        }
+      );
+    }
+    els.adverbsFeedback.append(line);
   }
 
   function renderAdverbDirectory() {
@@ -3721,6 +3927,7 @@
     if (!selection) {
       if (els.adverbsSentence) els.adverbsSentence.replaceChildren();
       if (els.adverbsChoices) els.adverbsChoices.replaceChildren();
+      if (els.adverbsFeedback) els.adverbsFeedback.replaceChildren();
       renderAdverbDirectory();
       return;
     }
@@ -3737,6 +3944,7 @@
     renderAdverbBuilders(builders, builder);
     renderAdverbSentence(builder, variant);
     renderAdverbChoices(builder, variant);
+    renderAdverbFeedback();
     renderAdverbDirectory();
   }
 
@@ -6503,6 +6711,7 @@
     if (!detail) return;
     if (detail.measureChanged) {
       loadMeasureStats();
+    loadAdverbStats();
       if (state.page === 'measure') renderMeasureQuiz();
     }
     if (detail.moodChanged) {
@@ -6828,6 +7037,8 @@
     els.adverbsSentence = $('adverbsSentence');
     els.adverbsChoicesMeta = $('adverbsChoicesMeta');
     els.adverbsChoices = $('adverbsChoices');
+    els.adverbsFeedback = $('adverbsFeedback');
+    els.adverbsNextBtn = $('adverbsNextBtn');
     els.adverbsDirectoryMeta = $('adverbsDirectoryMeta');
     els.adverbsDirectorySearch = $('adverbsDirectorySearch');
     els.adverbsDirectoryClearBtn = $('adverbsDirectoryClearBtn');
@@ -7022,6 +7233,9 @@
       els.dictionaryForwardBtn.addEventListener('click', () =>
         navigateDictionaryHistory(1)
       );
+    }
+    if (els.adverbsNextBtn) {
+      els.adverbsNextBtn.addEventListener('click', nextAdverbQuestion);
     }
     if (els.adverbsDirectorySearch) {
       els.adverbsDirectorySearch.addEventListener('input', () => {

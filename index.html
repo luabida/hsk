@@ -334,7 +334,7 @@
       <div class="adverbs-side">
         <section id="adverbsSentencePanel" class="panel adverbs-sentence-panel" aria-live="polite">
           <div class="dictionary-detail-head">
-            <h2 data-i18n="Current sentence">Current sentence</h2>
+            <h2 data-i18n="Complete the sentence">Complete the sentence</h2>
             <span id="adverbsSentenceMeta" class="dictionary-results-meta"></span>
           </div>
           <div id="adverbsSentence" class="adverbs-sentence"></div>
@@ -342,10 +342,14 @@
 
         <section class="panel adverbs-choices-panel" aria-label="Compatible adverbs" data-i18n-aria-label="Compatible adverbs">
           <div class="dictionary-detail-head">
-            <h2 data-i18n="Swap the adverb">Swap the adverb</h2>
+            <h2 data-i18n="Choose the adverb">Choose the adverb</h2>
             <span id="adverbsChoicesMeta" class="dictionary-results-meta"></span>
           </div>
           <div id="adverbsChoices" class="adverbs-choices" role="listbox" aria-label="Compatible adverbs" data-i18n-aria-label="Compatible adverbs"></div>
+          <div id="adverbsFeedback" class="adverbs-feedback" aria-live="polite"></div>
+          <div class="adverbs-actions">
+            <button id="adverbsNextBtn" class="btn btn-primary" type="button" data-i18n="Next sentence">Next sentence</button>
+          </div>
         </section>
       </div>
     </div>

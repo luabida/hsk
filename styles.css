@@ -7461,3 +7461,90 @@ button.practice-legend-item {
 .dictionary-words-more {
   margin-top: 10px;
 }
+
+/* ---------- Adverb practice ---------- */
+
+.adverbs-blank {
+  display: inline-block;
+  min-width: 2.3em;
+  padding: 0 0.12em;
+  border-bottom: 2px dashed var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.adverb-choice:disabled {
+  cursor: default;
+}
+
+.adverb-choice.is-correct {
+  border-color: rgba(42, 99, 86, 0.42);
+  background: var(--jade-soft);
+}
+
+.adverb-choice.is-correct .adverb-choice-word b {
+  color: var(--jade);
+}
+
+.adverb-choice.is-selected {
+  box-shadow: inset 0 0 0 2px var(--jade);
+}
+
+.adverb-choice.is-wrong {
+  border-color: rgba(169, 52, 42, 0.42);
+  background: var(--accent-soft);
+}
+
+.adverb-choice.is-wrong .adverb-choice-word b {
+  color: var(--accent-dark);
+}
+
+.adverb-choice-tag {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--jade);
+  color: #fffafa;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.adverb-choice-tag.is-accepted {
+  background: var(--jade-soft);
+  color: var(--jade);
+}
+
+.adverbs-feedback {
+  margin-top: 12px;
+}
+
+.adverbs-feedback:empty {
+  display: none;
+}
+
+.adverbs-feedback-line {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.adverbs-feedback-line.is-correct {
+  background: var(--jade-soft);
+  color: var(--jade);
+}
+
+.adverbs-feedback-line.is-wrong {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.adverbs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

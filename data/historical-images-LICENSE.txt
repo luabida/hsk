@@ -1,0 +1,15 @@
+Historical glyph image data
+===========================
+
+Source: Dong Chinese dictionary data dump (2026-12-02)
+https://data.dong-chinese.com/dictionary/dong-chinese-dictionary-2026-12-02.jsonl
+https://www.dong-chinese.com/wiki
+
+The Dong Chinese dictionary data is licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Historical glyph images are sourced by Dong Chinese from Academia Sinica
+(academia-sinica) and zdic; the source is recorded for each image in
+data/historical-images.js. The image files are stored under
+assets/historical-images/.

@@ -5139,6 +5139,71 @@
     container.append(row);
   }
 
+  function appendHistoricalForms(container, char) {
+    const all =
+      window.HANZI_HISTORICAL_IMAGES &&
+      window.HANZI_HISTORICAL_IMAGES[char];
+    if (!all || !all.length) return;
+    const order = ['Oracle', 'Bronze', 'Seal', 'Clerical'];
+    const typeKeys = {
+      Oracle: 'Oracle bone',
+      Bronze: 'Bronze',
+      Seal: 'Seal',
+      Clerical: 'Clerical',
+    };
+    const wrap = document.createElement('div');
+    wrap.className = 'radical-history';
+    const head = document.createElement('div');
+    head.className = 'radical-history-head';
+    const label = document.createElement('span');
+    label.className = 'radical-history-label';
+    label.textContent = t('Historical forms');
+    head.append(label);
+    wrap.append(head);
+    for (const type of order) {
+      const items = all.filter((item) => item.type === type);
+      if (!items.length) continue;
+      const group = document.createElement('div');
+      group.className = 'radical-history-group';
+      const typeLabel = document.createElement('span');
+      typeLabel.className = 'radical-history-type';
+      typeLabel.textContent = t(typeKeys[type] || type);
+      const row = document.createElement('div');
+      row.className = 'radical-history-row';
+      for (const item of items) {
+        const figure = document.createElement('figure');
+        figure.className = 'radical-history-item';
+        const meta = [item.era, item.description, item.source]
+          .filter(Boolean)
+          .join(' · ');
+        figure.title = meta;
+        const link = document.createElement('a');
+        link.className = 'radical-history-image';
+        link.href = item.src;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.title = meta;
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt =
+          t('Historical form of {char}', { char }) +
+          ' — ' +
+          item.type +
+          (item.era ? ' · ' + item.era : '');
+        img.loading = 'lazy';
+        link.append(img);
+        const caption = document.createElement('figcaption');
+        caption.textContent = item.era || item.type;
+        figure.append(link, caption);
+        row.append(figure);
+      }
+      group.append(typeLabel, row);
+      wrap.append(group);
+    }
+    if (!wrap.querySelector('.radical-history-group')) return;
+    container.append(wrap);
+  }
+
   function appendSoundFamilyBlock(container, soundComponent, currentChar) {
     const api = window.Radicals;
     if (!api || !soundComponent) return;
@@ -5420,6 +5485,7 @@
 
       if (state.radicalAnswered) {
         appendStructureAnalysis(els.radicalFeedback, question.char, radical);
+        appendHistoricalForms(els.radicalFeedback, question.char);
         appendSoundFamilyBlock(
           els.radicalFeedback,
           question.soundComponent,

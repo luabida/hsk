@@ -23,7 +23,7 @@
     'help.measure':
       'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
     'help.radicals':
-      'The <strong>Radicals</strong> page guides you through decoding a character step by step: first choose the component that suggests its meaning, then choose the component that hints its sound. The completed formula shows the real functional structure from etymology, distinguishes the dictionary radical from the meaning component, highlights variant forms, and links the finding to its sound family. The directory shows radical mastery and lets you focus practice on one radical.',
+      'The <strong>Radicals</strong> page guides you through decoding a character step by step: first choose the component that suggests its meaning, then choose the component that hints its sound. The completed formula shows the real functional structure from etymology, distinguishes the dictionary radical from the meaning component, highlights variant forms, and links the finding to its sound family. Where available, historical forms in oracle bone, bronze, seal, and clerical scripts show how the glyph changed over time. The directory shows radical mastery and lets you focus practice on one radical.',
     'help.mood':
       'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
     'help.origin':
@@ -60,6 +60,12 @@
     'Meaning clue placed: {component} ({meaning}). Now find the sound clue.':
       'Dica de significado colocada: {component} ({meaning}). Agora encontre a dica sonora.',
     'Sound family: {component}': 'Família sonora: {component}',
+    'Historical forms': 'Formas históricas',
+    'Oracle bone': 'Ossos oraculares',
+    Bronze: 'Bronze',
+    Seal: 'Selo',
+    Clerical: 'Clerial',
+    'Historical form of {char}': 'Forma histórica de {char}',
     '{count} characters share this sound clue.':
       '{count} caracteres compartilham esta dica sonora.',
     'No guided decode is available for this radical yet.':
@@ -121,7 +127,7 @@
     '{count} characters': '{count} caracteres',
     '写字 · Radicals': '写字 · Radicais',
     'help.radicals':
-      'A página <strong>Radicais</strong> guia a decodificação de um caractere passo a passo: primeiro escolha o componente que sugere o significado, depois o componente que indica o som. A fórmula completa mostra a estrutura funcional real da etimologia, distingue o radical de dicionário do componente de significado, destaca formas variantes e liga o resultado à sua família sonora. O diretório mostra o domínio dos radicais e permite focar a prática em um radical.',
+      'A página <strong>Radicais</strong> guia a decodificação de um caractere passo a passo: primeiro escolha o componente que sugere o significado, depois o componente que indica o som. A fórmula completa mostra a estrutura funcional real da etimologia, distingue o radical de dicionário do componente de significado, destaca formas variantes e liga o resultado à sua família sonora. Quando disponíveis, formas históricas em ossos oraculares, bronze, selo e escrita clerical mostram a evolução do glifo. O diretório mostra o domínio dos radicais e permite focar a prática em um radical.',
     Mood: 'Entonação',
     'Mood words': 'Palavras de entonação',
     Progress: 'Progresso',

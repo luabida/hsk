@@ -548,6 +548,14 @@
         ? state.radicalsByGlyph.get(radical)
         : radical;
     if (!target) return null;
+    const history = root.HANZI_HISTORICAL_IMAGES || null;
+    const withHistory = (list) =>
+      history
+        ? list.filter(
+            (char) =>
+              Array.isArray(history[char]) && history[char].length > 0
+          )
+        : list;
     let pool = target.examples.filter((char) => {
       if (char === excludeChar) return false;
       const structure = getStructure(char);
@@ -559,6 +567,8 @@
         return structure && structure.decodable;
       });
     }
+    const historicalPool = withHistory(pool);
+    if (historicalPool.length) pool = historicalPool;
     if (!pool.length) return null;
     const char = pick(pool, rng);
     const structure = getStructure(char);

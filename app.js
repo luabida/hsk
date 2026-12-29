@@ -1796,6 +1796,10 @@
     summary.className = 'decomp-fold-summary';
     summary.textContent = t('Character breakdown');
     fold.append(summary, section);
+    fold.addEventListener('toggle', () => {
+      const floating = fold.closest('.floating-dictionary');
+      if (floating) floating.classList.toggle('is-expanded', fold.open);
+    });
     return fold;
   }
 
@@ -2129,6 +2133,9 @@
       return;
     }
     container.replaceChildren();
+    if (els.floatingDictionary) {
+      els.floatingDictionary.classList.remove('is-expanded');
+    }
     if (els.floatingDictionaryAudioSlot) {
       els.floatingDictionaryAudioSlot.replaceChildren();
     }

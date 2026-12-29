@@ -8032,3 +8032,15 @@ button.adverbs-adverb {
     height: min(126px, calc(100vh - 24px));
   }
 }
+
+/* ---------- Expand floating dictionary for character breakdown ---------- */
+
+.floating-dictionary.is-expanded {
+  height: min(340px, calc(100vh - 32px));
+}
+
+@media (max-width: 700px) {
+  .floating-dictionary.is-expanded {
+    height: min(340px, calc(100vh - 24px));
+  }
+}

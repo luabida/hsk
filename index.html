@@ -449,8 +449,9 @@
       <div id="radicalModeTabs" class="radical-mode-tabs" role="tablist" aria-label="Practice mode" data-i18n-aria-label="Practice mode">
         <button class="radical-mode-tab is-active" type="button" role="tab" aria-selected="true" data-radical-mode="character" data-i18n="Character → radical">Character → radical</button>
         <button class="radical-mode-tab" type="button" role="tab" aria-selected="false" data-radical-mode="radical" data-i18n="Radical → character">Radical → character</button>
+        <button class="radical-mode-tab" type="button" role="tab" aria-selected="false" data-radical-mode="decode" data-i18n="Decode">Decode</button>
       </div>
-      <p id="radicalInstruction" class="radicals-instruction" data-i18n="Which radical is used in this character?">Which radical is used in this character?</p>
+      <p id="radicalInstruction" class="radicals-instruction" data-i18n="Which dictionary radical is used in this character?">Which dictionary radical is used in this character?</p>
       <div id="radicalPrompt" class="radical-prompt" aria-live="polite"></div>
       <div id="radicalOptions" class="radicals-options" role="group" aria-label="Radical options" data-i18n-aria-label="Radical options"></div>
       <div id="radicalFeedback" class="radicals-feedback" aria-live="polite"></div>
@@ -485,6 +486,34 @@
       </div>
       <div id="radicalsDirectory" class="radicals-directory" role="group" aria-label="Radical directory list" data-i18n-aria-label="Radical directory list"></div>
       <button id="radicalsMoreBtn" class="btn radicals-more hidden" type="button" data-i18n="Show more">Show more</button>
+    </section>
+
+    <section class="panel radical-families-panel" aria-label="Sound families" data-i18n-aria-label="Sound families">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Sound families">Sound families</h2>
+        <span id="soundFamiliesMeta" class="dictionary-results-meta"></span>
+      </div>
+      <p class="radicals-hint" data-i18n="Characters that share a sound component often share part of their pronunciation.">Characters that share a sound component often share part of their pronunciation.</p>
+      <div class="dictionary-search radicals-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input
+          id="soundFamiliesSearch"
+          type="search"
+          placeholder="Search sound families by component, pinyin, or character"
+          aria-label="Search sound families"
+          data-i18n-placeholder="Search sound families by component, pinyin, or character"
+          data-i18n-aria-label="Search sound families"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+        <button id="soundFamiliesClearBtn" class="icon-control dictionary-clear-btn hidden" type="button" title="Clear search" aria-label="Clear search" data-i18n-title="Clear search" data-i18n-aria-label="Clear search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="soundFamilies" class="sound-families" role="group" aria-label="Sound family list" data-i18n-aria-label="Sound family list"></div>
+      <button id="soundFamiliesMoreBtn" class="btn radicals-more hidden" type="button" data-i18n="Show more">Show more</button>
     </section>
   </main>
 
@@ -751,10 +780,14 @@
 
       <h3 data-i18n="Radicals">Radicals</h3>
       <p class="help-note" data-i18n-html="help.radicals">
-        The <strong>Radicals</strong> page trains identifying the semantic
-        radical of common characters. Each question shows a character and four
-        radical choices with pinyin and meaning; the directory lists radicals
-        with example characters.
+        The <strong>Radicals</strong> page trains radicals in three ways:
+        find the radical of a character, find a character that uses a radical,
+        or decode a character into its meaning and sound components. Feedback
+        shows the real functional structure from etymology, distinguishes the
+        dictionary radical from the meaning component, and highlights variant
+        forms. The sound families panel groups characters that share a phonetic
+        component, while the directory shows radical mastery and lets you focus
+        practice on one radical.
       </p>
 
       <h3 data-i18n="Mood words">Mood words</h3>

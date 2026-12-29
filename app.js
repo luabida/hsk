@@ -19,6 +19,7 @@
   const ADVERB_DIRECTORY_LIMIT = 120;
   const MEASURE_LIST_LIMIT = 60;
   const RADICAL_DIRECTORY_LIMIT = 48;
+  const SOUND_FAMILY_LIMIT = 12;
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
   const RADICAL_STORAGE_KEY = 'hskwriter:radicals';
@@ -109,6 +110,8 @@
     radicalQuestionStartedAt: 0,
     radicalQuery: '',
     radicalDirectoryVisible: RADICAL_DIRECTORY_LIMIT,
+    soundFamilyQuery: '',
+    soundFamilyVisible: SOUND_FAMILY_LIMIT,
     learningState: null,
     learningSummary: null,
     measureNounQuery: '',
@@ -4765,7 +4768,8 @@
 
   function loadRadicalMode() {
     const saved = storeGet(RADICAL_MODE_STORAGE_KEY, null);
-    state.radicalMode = saved === 'radical' ? 'radical' : 'character';
+    state.radicalMode =
+      saved === 'radical' || saved === 'decode' ? saved : 'character';
   }
 
   function loadRadicalStats() {
@@ -4781,7 +4785,11 @@
   function pickRadicalTarget(excludeId) {
     const api = window.Radicals;
     if (!api) return null;
-    const all = api.listRadicals();
+    let all = api.listRadicals();
+    if (state.radicalMode === 'decode') {
+      const decodable = all.filter((radical) => api.hasDecodeExample(radical));
+      if (decodable.length) all = decodable;
+    }
     const pool = excludeId ? all.filter((radical) => radical.id !== excludeId) : all;
     const list = pool.length ? pool : all;
     if (!list.length) return null;
@@ -4812,6 +4820,9 @@
   function createRadicalQuestion(radical, excludeChar) {
     const api = window.Radicals;
     if (!api || !radical) return null;
+    if (state.radicalMode === 'decode') {
+      return api.buildDecodeQuestion(radical, excludeChar || null);
+    }
     return state.radicalMode === 'radical'
       ? api.buildRadicalQuestion(radical, excludeChar || null)
       : api.buildCharacterQuestion(radical, excludeChar || null);
@@ -4851,10 +4862,17 @@
       radical = pickRadicalTarget(excludeId);
     }
     if (!radical) return;
-    const question = createRadicalQuestion(
+    let question = createRadicalQuestion(
       radical,
       opts.excludeChar != null ? opts.excludeChar : null
     );
+    if (!question && opts.radicalId) {
+      const fallback = pickRadicalTarget(radical.id);
+      if (fallback) {
+        radical = fallback;
+        question = createRadicalQuestion(radical, null);
+      }
+    }
     if (!question) return;
     state.radicalQuestion = question;
     state.radicalChoice = null;
@@ -4877,6 +4895,10 @@
     const radical = api.listRadicals().find((item) => item.id === radicalId);
     if (!radical) return;
     if (state.page !== 'radicals') setPage('radicals');
+    if (state.radicalMode === 'decode' && !api.hasDecodeExample(radical)) {
+      state.radicalMode = 'character';
+      storeSet(RADICAL_MODE_STORAGE_KEY, state.radicalMode);
+    }
     state.radicalQuestion = null;
     state.radicalChoice = null;
     state.radicalAnswered = false;
@@ -4887,7 +4909,7 @@
   }
 
   function setRadicalMode(mode) {
-    if (mode !== 'character' && mode !== 'radical') return;
+    if (mode !== 'character' && mode !== 'radical' && mode !== 'decode') return;
     if (mode === state.radicalMode) return;
     const currentRadical = state.radicalQuestion
       ? state.radicalQuestion.radical
@@ -4926,7 +4948,9 @@
       detail:
         question.mode === 'radical'
           ? radical.glyph + ' → ' + question.char
-          : question.char + ' → ' + radical.glyph,
+          : question.mode === 'decode'
+            ? question.char + ' → ' + question.decodeType + ': ' + question.correct
+            : question.char + ' → ' + radical.glyph,
     });
     state.radicalChoice = String(choice == null ? '' : choice);
     state.radicalAnswered = true;
@@ -4956,6 +4980,148 @@
     }
   }
 
+  function radicalRoleLabel(role) {
+    const keys = {
+      meaning: 'Meaning',
+      form: 'Form',
+      sound: 'Sound',
+      simplified: 'Simplified',
+      deleted: 'Removed',
+      other: 'Other',
+    };
+    return t(keys[role] || 'Other');
+  }
+
+  function componentOptionPinyin(glyph, structure) {
+    if (structure) {
+      const component = structure.components.find(
+        (item) => item.glyph === glyph
+      );
+      if (component && component.pinyin) return component.pinyin;
+    }
+    const details = getCharDetails(glyph);
+    return details.pinyin ? details.pinyin.split(';')[0].trim() : '';
+  }
+
+  function appendStructureAnalysis(container, char, radical) {
+    const api = window.Radicals;
+    if (!api) return;
+    const structure = api.getStructure(char);
+    if (!structure) return;
+    const visible = structure.components.filter(
+      (component) => !component.placeholder && component.role !== 'deleted'
+    );
+    if (!visible.length) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'radical-structure';
+    const head = document.createElement('div');
+    head.className = 'radical-structure-head';
+    const label = document.createElement('span');
+    label.className = 'radical-structure-label';
+    label.textContent = t('Structure');
+    head.append(label);
+
+    const radicalEntry =
+      radical ||
+      (structure.radical ? api.getRadical(structure.radical.glyph) : null);
+    if (radicalEntry && radicalEntry.variants && radicalEntry.variants.length > 1) {
+      const forms = document.createElement('span');
+      forms.className = 'radical-structure-forms';
+      forms.textContent = t('Radical forms: {forms}', {
+        forms: radicalEntry.variants.join(' · '),
+      });
+      head.append(forms);
+    }
+    wrap.append(head);
+
+    const formula = document.createElement('div');
+    formula.className = 'radical-structure-formula';
+    const charEl = document.createElement('span');
+    charEl.className = 'radical-structure-char';
+    charEl.textContent = char;
+    const equal = document.createElement('span');
+    equal.className = 'radical-structure-eq';
+    equal.textContent = '=';
+    formula.append(charEl, equal);
+
+    visible.forEach((component, index) => {
+      if (index > 0) {
+        const plus = document.createElement('span');
+        plus.className = 'radical-structure-plus';
+        plus.textContent = '+';
+        formula.append(plus);
+      }
+      const chip = document.createElement('span');
+      chip.className =
+        'radical-structure-chip is-' + component.role;
+      const glyph = document.createElement('b');
+      glyph.textContent = component.glyph;
+      const role = document.createElement('span');
+      role.className = 'radical-structure-role';
+      role.textContent = radicalRoleLabel(component.role);
+      chip.append(glyph, role);
+      const detailText =
+        component.role === 'sound'
+          ? component.pinyin || component.detail
+          : component.meaning || component.detail;
+      if (detailText) {
+        const detail = document.createElement('span');
+        detail.className = 'radical-structure-detail';
+        detail.textContent = detailText;
+        chip.append(detail);
+      }
+      if (component.note) chip.title = component.note;
+      formula.append(chip);
+    });
+    wrap.append(formula);
+
+    if (structure.radical && structure.radicalRole === 'sound') {
+      const note = document.createElement('p');
+      note.className = 'radical-structure-radical-note';
+      note.textContent = t(
+        'Dictionary radical {radical} is the sound clue here; the meaning comes from {meaning}.',
+        {
+          radical:
+            structure.radical.glyph +
+            (structure.radical.meaning
+              ? ' (' + structure.radical.meaning + ')'
+              : ''),
+          meaning:
+            structure.semanticComponents.map((item) => item.glyph).join(' + ') ||
+            '—',
+        }
+      );
+      wrap.append(note);
+    }
+
+    const notes = [];
+    for (const component of visible) {
+      if (component.note && !notes.includes(component.note)) {
+        notes.push(component.note);
+      }
+    }
+    if (notes.length) {
+      const list = document.createElement('ul');
+      list.className = 'radical-structure-notes';
+      for (const text of notes.slice(0, 3)) {
+        const item = document.createElement('li');
+        item.textContent = text;
+        list.append(item);
+      }
+      wrap.append(list);
+    }
+
+    if (structure.explanation) {
+      const explanation = document.createElement('p');
+      explanation.className = 'radical-structure-explanation';
+      explanation.textContent = structure.explanation;
+      wrap.append(explanation);
+    }
+
+    container.append(wrap);
+  }
+
   function appendRadicalExamples(container, radical) {
     const row = document.createElement('div');
     row.className = 'radical-examples';
@@ -4980,14 +5146,24 @@
       : null;
     const radical = question.radical;
     const isRadicalMode = question.mode === 'radical';
+    const isDecodeMode = question.mode === 'decode';
+    const structure = isDecodeMode ? api.getStructure(question.char) : null;
 
     renderRadicalModeTabs();
     if (els.radicalInstruction) {
-      els.radicalInstruction.textContent = t(
-        isRadicalMode
-          ? 'Which character uses this radical?'
-          : 'Which radical is used in this character?'
-      );
+      if (isDecodeMode) {
+        els.radicalInstruction.textContent = t(
+          question.decodeType === 'meaning'
+            ? 'Which component gives the meaning?'
+            : 'Which component hints the pronunciation?'
+        );
+      } else {
+        els.radicalInstruction.textContent = t(
+          isRadicalMode
+            ? 'Which character uses this radical?'
+            : 'Which dictionary radical is used in this character?'
+        );
+      }
     }
     if (els.radicalsStats) {
       els.radicalsStats.textContent = t(
@@ -5033,17 +5209,45 @@
       const details = getCharDetails(question.char);
       const pinyinEl = document.createElement('span');
       pinyinEl.className = 'measure-noun-pinyin';
-      pinyinEl.textContent = details.pinyin || '';
+      pinyinEl.textContent =
+        (structure && structure.pinyin) || details.pinyin || '';
       const enEl = document.createElement('span');
       enEl.className = 'measure-noun-en';
-      enEl.textContent = details.definition || '';
+      enEl.textContent =
+        (structure && structure.definition) || details.definition || '';
       info.append(pinyinEl, enEl);
     }
     if (info.childElementCount) els.radicalPrompt.append(info);
 
     if (els.radicalOptions) {
       els.radicalOptions.replaceChildren();
-      if (isRadicalMode) {
+      if (isDecodeMode) {
+        for (const glyph of question.options) {
+          const pinyin = componentOptionPinyin(glyph, structure);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'radical-option is-component';
+          button.dataset.choice = glyph;
+          const glyphEl = document.createElement('span');
+          glyphEl.className = 'radical-option-glyph';
+          glyphEl.textContent = glyph;
+          const pinyinEl = document.createElement('span');
+          pinyinEl.className = 'radical-option-pinyin';
+          pinyinEl.textContent = pinyin;
+          button.append(glyphEl);
+          if (pinyin) button.append(pinyinEl);
+          if (answered) {
+            if (glyph === question.correct) button.classList.add('is-correct');
+            if (glyph === state.radicalChoice && glyph !== question.correct) {
+              button.classList.add('is-wrong');
+            }
+            button.disabled = true;
+            button.setAttribute('aria-disabled', 'true');
+          }
+          button.addEventListener('click', () => answerRadical(glyph));
+          els.radicalOptions.append(button);
+        }
+      } else if (isRadicalMode) {
         for (const char of question.options) {
           const details = getCharDetails(char);
           const button = document.createElement('button');
@@ -5107,28 +5311,58 @@
     if (els.radicalFeedback) {
       els.radicalFeedback.replaceChildren();
       if (answered && result) {
-        const radicalText = t('{radical} ({pinyin}) — {meaning}', {
-          radical: radical.glyph,
-          pinyin: radical.pinyin || '',
-          meaning: radical.meaning,
-        });
         const line = document.createElement('p');
         line.className =
           'measure-feedback-line ' +
           (result.correct ? 'is-correct' : 'is-wrong');
-        line.textContent = result.correct
-          ? t('Correct! {char} uses the radical {radical}.', {
+        if (isDecodeMode && structure) {
+          const semantic = structure.semanticComponents[0];
+          const sound = structure.soundComponents[0];
+          line.textContent = t(
+            result.correct
+              ? 'Correct! In {char}, {meaning} gives the meaning and {sound} hints the sound.'
+              : 'Not quite. In {char}, {meaning} gives the meaning and {sound} hints the sound.',
+            {
               char: question.char,
-              radical: radicalText,
-            })
-          : t('Not quite. {char} uses the radical {radical}.', {
-              char: question.char,
-              radical: radicalText,
-            });
+              meaning: semantic ? semantic.glyph : '—',
+              sound: sound ? sound.glyph : '—',
+            }
+          );
+        } else {
+          const radicalText = t('{radical} ({pinyin}) — {meaning}', {
+            radical: radical.glyph,
+            pinyin: radical.pinyin || '',
+            meaning: radical.meaning,
+          });
+          line.textContent = result.correct
+            ? t('Correct! {char} uses the radical {radical}.', {
+                char: question.char,
+                radical: radicalText,
+              })
+            : t('Not quite. {char} uses the radical {radical}.', {
+                char: question.char,
+                radical: radicalText,
+              });
+        }
         els.radicalFeedback.append(line);
         if (!result.correct) {
           let chosenText = '';
-          if (isRadicalMode) {
+          if (isDecodeMode) {
+            const chosen = String(result.chosen || '');
+            if (chosen) {
+              const chosenDetails = getCharDetails(chosen);
+              const chosenPinyin =
+                componentOptionPinyin(chosen, structure) ||
+                chosenDetails.pinyin ||
+                '';
+              chosenText =
+                chosen +
+                (chosenPinyin ? ' (' + chosenPinyin + ')' : '') +
+                (chosenDetails.definition
+                  ? ' — ' + chosenDetails.definition
+                  : '');
+            }
+          } else if (isRadicalMode) {
             const chosen = String(result.chosen || '');
             if (chosen) {
               const chosenDetails = getCharDetails(chosen);
@@ -5155,6 +5389,7 @@
             els.radicalFeedback.append(chosenLine);
           }
         }
+        appendStructureAnalysis(els.radicalFeedback, question.char, radical);
         appendRadicalExamples(els.radicalFeedback, radical);
       }
     }
@@ -5240,12 +5475,124 @@
     }
   }
 
+  function renderSoundFamilies() {
+    if (!els.soundFamilies) return;
+    const api = window.Radicals;
+    if (!api) return;
+    if (els.soundFamiliesClearBtn) {
+      els.soundFamiliesClearBtn.classList.toggle(
+        'hidden',
+        !state.soundFamilyQuery
+      );
+    }
+    const query = normalizeDictionaryText(state.soundFamilyQuery || '');
+    const all = api.listSoundFamilies();
+    const matched = all.filter((family) => {
+      if (!query) return true;
+      const haystack = normalizeDictionaryText(
+        [family.glyph, family.pinyin, ...family.chars].join(' ')
+      );
+      return haystack.includes(query);
+    });
+    const visible = matched.slice(0, state.soundFamilyVisible);
+    els.soundFamilies.replaceChildren();
+    for (const family of visible) {
+      const card = document.createElement('article');
+      card.className = 'sound-family-card';
+      const head = document.createElement('div');
+      head.className = 'sound-family-head';
+      const glyph = document.createElement('button');
+      glyph.type = 'button';
+      glyph.className = 'sound-family-glyph';
+      glyph.textContent = family.glyph;
+      const glyphDetails = getCharDetails(family.glyph);
+      glyph.title = [family.glyph, family.pinyin, glyphDetails.definition]
+        .filter(Boolean)
+        .join(' · ');
+      glyph.addEventListener('click', () => openFloatingDictionary(family.glyph));
+      const info = document.createElement('div');
+      info.className = 'sound-family-info';
+      const pinyin = document.createElement('span');
+      pinyin.className = 'sound-family-pinyin';
+      pinyin.textContent = family.pinyin || '';
+      const meaning = document.createElement('span');
+      meaning.className = 'sound-family-meaning';
+      meaning.textContent = (glyphDetails.definition || '').split(';')[0].trim();
+      const count = document.createElement('span');
+      count.className = 'sound-family-count';
+      count.textContent = t('{count} characters', {
+        count: family.chars.length,
+      });
+      info.append(pinyin, meaning, count);
+      head.append(glyph, info);
+
+      const chars = document.createElement('div');
+      chars.className = 'sound-family-chars';
+      const shown = family.chars.slice(0, 10);
+      for (const char of shown) {
+        const details = getCharDetails(char);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sound-family-char';
+        button.title = [char, details.pinyin, details.definition]
+          .filter(Boolean)
+          .join(' · ');
+        const charGlyph = document.createElement('b');
+        charGlyph.textContent = char;
+        const charPinyin = document.createElement('small');
+        charPinyin.textContent = (details.pinyin || '').split(';')[0].trim();
+        button.append(charGlyph, charPinyin);
+        button.addEventListener('click', () => openFloatingDictionary(char));
+        chars.append(button);
+      }
+      if (family.chars.length > shown.length) {
+        const more = document.createElement('span');
+        more.className = 'sound-family-more';
+        more.textContent = '+' + (family.chars.length - shown.length);
+        chars.append(more);
+      }
+      card.append(head, chars);
+      els.soundFamilies.append(card);
+    }
+    if (els.soundFamiliesMeta) {
+      els.soundFamiliesMeta.textContent = matched.length
+        ? t('{shown} of {total} sound families', {
+            shown: visible.length,
+            total: matched.length,
+          })
+        : t('No matches');
+    }
+    if (els.soundFamiliesMoreBtn) {
+      els.soundFamiliesMoreBtn.classList.toggle(
+        'hidden',
+        visible.length >= matched.length
+      );
+    }
+  }
+
   function renderRadicalsPage() {
     if (!els.radicalsPage) return;
     renderRadicalModeTabs();
     getRadicalQuestion();
     renderRadicalQuiz();
     renderRadicalsDirectory();
+    renderSoundFamilies();
+  }
+
+  function updateSoundFamilyQuery(value) {
+    state.soundFamilyQuery = String(value || '');
+    state.soundFamilyVisible = SOUND_FAMILY_LIMIT;
+    renderSoundFamilies();
+  }
+
+  function clearSoundFamilySearch() {
+    state.soundFamilyQuery = '';
+    state.soundFamilyVisible = SOUND_FAMILY_LIMIT;
+    if (els.soundFamiliesSearch) {
+      els.soundFamiliesSearch.value = '';
+      els.soundFamiliesSearch.focus();
+    }
+    renderSoundFamilies();
   }
 
   function updateRadicalsQuery(value) {
@@ -7874,6 +8221,11 @@
     els.radicalsClearBtn = $('radicalsClearBtn');
     els.radicalsDirectory = $('radicalsDirectory');
     els.radicalsMoreBtn = $('radicalsMoreBtn');
+    els.soundFamiliesMeta = $('soundFamiliesMeta');
+    els.soundFamiliesSearch = $('soundFamiliesSearch');
+    els.soundFamiliesClearBtn = $('soundFamiliesClearBtn');
+    els.soundFamilies = $('soundFamilies');
+    els.soundFamiliesMoreBtn = $('soundFamiliesMoreBtn');
     els.moodPage = $('moodPage');
     els.moodSessionMeta = $('moodSessionMeta');
     els.moodModeTabs = $('moodModeTabs');
@@ -8223,6 +8575,30 @@
             Number(state.radicalDirectoryVisible) || RADICAL_DIRECTORY_LIMIT
           ) + RADICAL_DIRECTORY_LIMIT;
         renderRadicalsDirectory();
+      });
+    }
+    if (els.soundFamiliesSearch) {
+      els.soundFamiliesSearch.addEventListener('input', () => {
+        updateSoundFamilyQuery(els.soundFamiliesSearch.value);
+      });
+      els.soundFamiliesSearch.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && state.soundFamilyQuery) {
+          event.preventDefault();
+          clearSoundFamilySearch();
+        }
+      });
+    }
+    if (els.soundFamiliesClearBtn) {
+      els.soundFamiliesClearBtn.addEventListener('click', clearSoundFamilySearch);
+    }
+    if (els.soundFamiliesMoreBtn) {
+      els.soundFamiliesMoreBtn.addEventListener('click', () => {
+        state.soundFamilyVisible =
+          Math.max(
+            SOUND_FAMILY_LIMIT,
+            Number(state.soundFamilyVisible) || SOUND_FAMILY_LIMIT
+          ) + SOUND_FAMILY_LIMIT;
+        renderSoundFamilies();
       });
     }
     if (els.moodModeTabs) {

@@ -23,7 +23,7 @@
     'help.measure':
       'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
     'help.radicals':
-      'The <strong>Radicals</strong> page trains radicals in two directions: find the radical of a character, or find a character that uses a radical. Practice adapts to weak radicals, gives the character meaning as context, and shows clickable examples. The directory lists radicals with mastery status and lets you focus practice on one radical.',
+      'The <strong>Radicals</strong> page trains radicals in three ways: find the radical of a character, find a character that uses a radical, or decode a character into its meaning and sound components. Feedback shows the real functional structure from etymology, distinguishes the dictionary radical from the meaning component, and highlights variant forms. The sound families panel groups characters that share a phonetic component, while the directory shows radical mastery and lets you focus practice on one radical.',
     'help.mood':
       'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
     'help.origin':
@@ -43,10 +43,16 @@
     'Guess the radical': 'Adivinhe o radical',
     'Character → radical': 'Caractere → radical',
     'Radical → character': 'Radical → caractere',
-    'Which radical is used in this character?':
-      'Qual radical é usado neste caractere?',
+    Decode: 'Decodificar',
+    'Which dictionary radical is used in this character?':
+      'Qual radical de dicionário é usado neste caractere?',
     'Which character uses this radical?':
       'Qual caractere usa este radical?',
+    'Which component gives the meaning?':
+      'Qual componente dá o significado?',
+    'Which component hints the pronunciation?':
+      'Qual componente indica a pronúncia?',
+    'Component options': 'Opções de componentes',
     'Radical options': 'Opções de radicais',
     'Next character': 'Próximo caractere',
     'Radical directory': 'Diretório de radicais',
@@ -66,9 +72,33 @@
     'New': 'Novo',
     'Practice radical {radical}': 'Praticar radical {radical}',
     'Open {word} in Dictionary': 'Abrir {word} no Dicionário',
+    Structure: 'Estrutura',
+    Meaning: 'Significado',
+    Form: 'Forma',
+    Sound: 'Som',
+    Simplified: 'Simplificado',
+    Removed: 'Removido',
+    Other: 'Outro',
+    'Radical forms: {forms}': 'Formas do radical: {forms}',
+    'Dictionary radical {radical} is the sound clue here; the meaning comes from {meaning}.':
+      'O radical de dicionário {radical} é a dica sonora aqui; o significado vem de {meaning}.',
+    'Correct! In {char}, {meaning} gives the meaning and {sound} hints the sound.':
+      'Correto! Em {char}, {meaning} dá o significado e {sound} indica o som.',
+    'Not quite. In {char}, {meaning} gives the meaning and {sound} hints the sound.':
+      'Não foi dessa vez. Em {char}, {meaning} dá o significado e {sound} indica o som.',
+    'Sound families': 'Famílias sonoras',
+    'Characters that share a sound component often share part of their pronunciation.':
+      'Caracteres que compartilham um componente sonoro geralmente compartilham parte da pronúncia.',
+    'Search sound families by component, pinyin, or character':
+      'Pesquise famílias sonoras por componente, pinyin ou caractere',
+    'Search sound families': 'Pesquisar famílias sonoras',
+    'Sound family list': 'Lista de famílias sonoras',
+    '{shown} of {total} sound families':
+      '{shown} de {total} famílias sonoras',
+    '{count} characters': '{count} caracteres',
     '写字 · Radicals': '写字 · Radicais',
     'help.radicals':
-      'A página <strong>Radicais</strong> treina radicais em duas direções: encontrar o radical de um caractere ou encontrar um caractere que usa um radical. A prática se adapta aos radicais mais difíceis, mostra o significado do caractere como contexto e traz exemplos clicáveis. O diretório lista radicais com o status de domínio e permite focar a prática em um radical.',
+      'A página <strong>Radicais</strong> treina radicais de três formas: encontrar o radical de um caractere, encontrar um caractere que usa um radical ou decodificar um caractere em seus componentes de significado e som. O retorno mostra a estrutura funcional real da etimologia, distingue o radical de dicionário do componente de significado e destaca formas variantes. O painel de famílias sonoras agrupa caracteres que compartilham um componente fonético, enquanto o diretório mostra o domínio dos radicais e permite focar a prática em um radical.',
     Mood: 'Entonação',
     'Mood words': 'Palavras de entonação',
     Progress: 'Progresso',

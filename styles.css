@@ -5410,7 +5410,8 @@ kbd {
   box-shadow: 0 1px 3px rgba(25, 28, 24, 0.08);
 }
 
-.radicals-instruction {
+.radicals-instruction,
+.radicals-hint {
   margin: 0 0 12px;
   color: var(--muted);
   font-size: 13px;
@@ -5520,6 +5521,14 @@ kbd {
   -webkit-line-clamp: 2;
 }
 
+.radical-option.is-component {
+  min-height: 92px;
+}
+
+.radical-option.is-component .radical-option-glyph {
+  font-size: 38px;
+}
+
 .radical-option.is-correct {
   border-color: rgba(42, 99, 86, 0.42);
   background: var(--jade-soft);
@@ -5575,6 +5584,134 @@ kbd {
   font-family: var(--hanzi-font);
   font-size: 16px;
   line-height: 1.4;
+}
+
+.radical-structure {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.radical-structure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 7px;
+}
+
+.radical-structure-label {
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.radical-structure-forms {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.radical-structure-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.radical-structure-char {
+  color: var(--ink);
+  font-family: var(--hanzi-font);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.radical-structure-eq,
+.radical-structure-plus {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.radical-structure-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.radical-structure-chip b {
+  color: var(--ink);
+  font-family: var(--hanzi-font);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.radical-structure-role {
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.radical-structure-chip.is-meaning .radical-structure-role {
+  background: var(--jade-soft);
+  color: var(--jade);
+}
+
+.radical-structure-chip.is-form .radical-structure-role {
+  background: #eef3ff;
+  color: #31558c;
+}
+
+.radical-structure-chip.is-sound .radical-structure-role {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.radical-structure-detail {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.radical-structure-radical-note {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff3d6;
+  color: #7a5a00;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.radical-structure-notes {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.radical-structure-explanation {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .radicals-actions {
@@ -5701,6 +5838,131 @@ kbd {
   word-spacing: 0.14em;
 }
 
+.sound-families {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sound-family-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sound-family-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sound-family-glyph {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--hanzi-font);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sound-family-glyph:hover {
+  border-color: var(--line-strong);
+}
+
+.sound-family-glyph:focus-visible,
+.sound-family-char:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sound-family-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.sound-family-pinyin {
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sound-family-meaning {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sound-family-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.sound-family-chars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.sound-family-char {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 38px;
+  padding: 4px 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sound-family-char:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.sound-family-char b {
+  font-family: var(--hanzi-font);
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.sound-family-char small {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.sound-family-more {
+  align-self: center;
+  padding: 8px 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 @media (max-width: 640px) {
   .radicals-page {
     gap: 16px;
@@ -5712,12 +5974,14 @@ kbd {
   }
 
   .radical-mode-tabs {
+    flex-wrap: wrap;
     width: 100%;
   }
 
   .radical-mode-tab {
-    flex: 1;
-    padding: 7px 8px;
+    flex: 1 1 auto;
+    padding: 7px 7px;
+    font-size: 11px;
   }
 
   .radicals-options {
@@ -5737,6 +6001,10 @@ kbd {
   .radicals-directory {
     grid-template-columns: minmax(0, 1fr);
     max-height: 420px;
+  }
+
+  .sound-families {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

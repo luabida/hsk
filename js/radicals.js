@@ -2,12 +2,19 @@
   'use strict';
 
   let built = null;
+  let structureCache = null;
+  let componentPoolCache = null;
+  let soundFamiliesCache = null;
 
   function radicalPinyin(glyph) {
     const meanings = root.HANZI_MEANINGS || {};
     const rows = meanings[glyph];
     if (Array.isArray(rows) && rows[0] && rows[0][0]) {
-      return String(rows[0][0]).split(/[;,]/)[0].trim();
+      const value = String(rows[0][0])
+        .replace(/[\u200b-\u200d\ufeff]/g, '')
+        .split(/[;,]/)[0]
+        .trim();
+      return value ? value.charAt(0).toLowerCase() + value.slice(1) : '';
     }
     return '';
   }
@@ -50,6 +57,9 @@
         (word) => Array.from(word).length === 1 && /\p{Script=Han}/u.test(word)
       )
     );
+    const lexiconChars = Array.from(commonChars).filter(
+      (char) => !graph || !graph.has || !graph.has(char) || graph.rankOf(char) != null
+    );
 
     const radicalsByGlyph = new Map();
     const charMap = new Map();
@@ -75,6 +85,7 @@
           meaning,
           pinyin: radicalPinyin(glyph),
           examples: [],
+          variants: [],
         };
         radicalsByGlyph.set(glyph, radical);
       }
@@ -98,6 +109,15 @@
       });
     }
 
+    const byNumber = new Map();
+    for (const radical of radicalsByGlyph.values()) {
+      if (!byNumber.has(radical.number)) byNumber.set(radical.number, []);
+      byNumber.get(radical.number).push(radical.glyph);
+    }
+    for (const radical of radicalsByGlyph.values()) {
+      radical.variants = (byNumber.get(radical.number) || [radical.glyph]).slice();
+    }
+
     const radicalList = Array.from(radicalsByGlyph.values())
       .filter((radical) => radical.examples.length)
       .sort((a, b) => b.examples.length - a.examples.length);
@@ -112,9 +132,168 @@
       radicalsByGlyph,
       charMap,
       quizChars,
+      lexiconChars,
+      commonChars,
       distractorRadicals: radicalList.slice(0, 80),
     };
     return built;
+  }
+
+  function normalizeRole(rawRole) {
+    const value = String(rawRole || '').trim();
+    if (value === 'iconic') return 'form';
+    if (value === 'meaning' || value === 'sound' || value === 'simplified') {
+      return value;
+    }
+    if (value === 'deleted') return 'deleted';
+    return 'other';
+  }
+
+  function normalizeComponent(raw, index) {
+    const glyph = String(raw && raw[1] != null ? raw[1] : '').trim();
+    const detail = String(raw && raw[2] != null ? raw[2] : '').trim();
+    const note = String(raw && raw[3] != null ? raw[3] : '').trim();
+    const role = normalizeRole(raw && raw[0]);
+    const isSound = role === 'sound';
+    return {
+      index,
+      glyph,
+      rawRole: String(raw && raw[0] ? raw[0] : ''),
+      role,
+      detail,
+      note,
+      pinyin: isSound ? detail.split(';')[0].trim() : radicalPinyin(glyph),
+      meaning:
+        role === 'meaning' || role === 'form' || role === 'other'
+          ? detail
+          : '',
+      placeholder: !glyph || glyph === '◎',
+    };
+  }
+
+  function getStructure(char) {
+    const value = String(char == null ? '' : char).trim();
+    if (!value) return null;
+    const state = ensureBuilt();
+    if (!structureCache) structureCache = new Map();
+    if (structureCache.has(value)) return structureCache.get(value);
+    const raw = root.HANZI_ETYMOLOGY && root.HANZI_ETYMOLOGY[value];
+    if (!Array.isArray(raw)) {
+      structureCache.set(value, null);
+      return null;
+    }
+    const explanation = String(raw[0] || '');
+    const rawComponents = Array.isArray(raw[1]) ? raw[1] : [];
+    const definition = String(raw[2] || '');
+    const pinyin = String(raw[3] || '');
+    const components = rawComponents
+      .map((component, index) => normalizeComponent(component, index))
+      .filter((component) => !!component.glyph);
+
+    if (!components.length) {
+      structureCache.set(value, null);
+      return null;
+    }
+
+    const meaningComponents = components.filter(
+      (component) => component.role === 'meaning' && !component.placeholder
+    );
+    const formComponents = components.filter(
+      (component) => component.role === 'form' && !component.placeholder
+    );
+    const semanticComponents = components.filter(
+      (component) =>
+        (component.role === 'meaning' || component.role === 'form') &&
+        !component.placeholder
+    );
+    const soundComponents = components.filter(
+      (component) => component.role === 'sound' && !component.placeholder
+    );
+    const simplifiedComponents = components.filter(
+      (component) => component.role === 'simplified' && !component.placeholder
+    );
+
+    const radicalInfo =
+      root.HANZI_DECOMPOSITION_DATA &&
+      root.HANZI_DECOMPOSITION_DATA.entries &&
+      root.HANZI_DECOMPOSITION_DATA.entries[value]
+        ? root.HANZI_DECOMPOSITION_DATA.entries[value][2]
+        : null;
+    const radical = Array.isArray(radicalInfo)
+      ? {
+          number: radicalInfo[0],
+          glyph: String(radicalInfo[1] || ''),
+          meaning: String(radicalInfo[2] || ''),
+        }
+      : null;
+
+    let radicalRole = null;
+    if (radical) {
+      let matched = components.find(
+        (component) =>
+          !component.placeholder && component.glyph === radical.glyph
+      );
+      if (!matched) {
+        matched = components.find(
+          (component) =>
+            !component.placeholder &&
+            component.note &&
+            component.note.includes(radical.glyph)
+        );
+      }
+      if (matched) radicalRole = matched.role;
+    }
+
+    const recognizable = (component) =>
+      state.commonChars.has(component.glyph) ||
+      state.radicalsByGlyph.has(component.glyph);
+    const decodable =
+      semanticComponents.length === 1 &&
+      soundComponents.length === 1 &&
+      semanticComponents[0].glyph !== soundComponents[0].glyph &&
+      semanticComponents[0].glyph !== value &&
+      soundComponents[0].glyph !== value &&
+      recognizable(semanticComponents[0]) &&
+      recognizable(soundComponents[0]);
+
+    const structure = {
+      char: value,
+      explanation,
+      definition,
+      pinyin,
+      components,
+      meaningComponents,
+      formComponents,
+      semanticComponents,
+      soundComponents,
+      simplifiedComponents,
+      radical,
+      radicalRole,
+      decodable,
+    };
+    structureCache.set(value, structure);
+    return structure;
+  }
+
+  function componentPool() {
+    if (componentPoolCache) return componentPoolCache;
+    const state = ensureBuilt();
+    const counts = new Map();
+    for (const char of state.lexiconChars) {
+      const structure = getStructure(char);
+      if (!structure) continue;
+      for (const component of structure.components) {
+        if (component.placeholder) continue;
+        if (Array.from(component.glyph).length !== 1) continue;
+        if (!/\p{Script=Han}/u.test(component.glyph)) continue;
+        if (!state.commonChars.has(component.glyph)) continue;
+        counts.set(component.glyph, (counts.get(component.glyph) || 0) + 1);
+      }
+    }
+    componentPoolCache = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([glyph]) => glyph);
+    return componentPoolCache;
   }
 
   function listRadicals() {
@@ -221,6 +400,82 @@
     };
   }
 
+  function hasDecodeExample(radical) {
+    const state = ensureBuilt();
+    const target =
+      typeof radical === 'string'
+        ? state.radicalsByGlyph.get(radical)
+        : radical;
+    if (!target) return false;
+    return target.examples.some((char) => {
+      const structure = getStructure(char);
+      return structure && structure.decodable;
+    });
+  }
+
+  function buildDecodeQuestion(radical, excludeChar, rng) {
+    const state = ensureBuilt();
+    const target =
+      typeof radical === 'string'
+        ? state.radicalsByGlyph.get(radical)
+        : radical;
+    if (!target) return null;
+    let pool = target.examples.filter((char) => {
+      if (char === excludeChar) return false;
+      const structure = getStructure(char);
+      return structure && structure.decodable;
+    });
+    if (!pool.length) {
+      pool = target.examples.filter((char) => {
+        const structure = getStructure(char);
+        return structure && structure.decodable;
+      });
+    }
+    if (!pool.length) return null;
+    const char = pick(pool, rng);
+    const structure = getStructure(char);
+    if (!structure) return null;
+    const decodeType = (rng || Math.random)() < 0.5 ? 'meaning' : 'sound';
+    const semantic = structure.semanticComponents[0];
+    const sound = structure.soundComponents[0];
+    const correct = decodeType === 'meaning' ? semantic.glyph : sound.glyph;
+
+    const actual = [];
+    const seen = new Set();
+    for (const component of structure.components) {
+      if (component.placeholder || component.role === 'deleted') continue;
+      if (Array.from(component.glyph).length !== 1) continue;
+      if (seen.has(component.glyph)) continue;
+      seen.add(component.glyph);
+      actual.push(component.glyph);
+    }
+    let options = actual.slice(0, 4);
+    if (options.length < 4) {
+      for (const glyph of shuffle(componentPool(), rng)) {
+        if (options.length >= 4) break;
+        if (seen.has(glyph)) continue;
+        seen.add(glyph);
+        options.push(glyph);
+      }
+    }
+    if (options.length > 4) {
+      const others = shuffle(
+        actual.filter((glyph) => glyph !== correct),
+        rng
+      ).slice(0, 3);
+      options = [correct, ...others];
+    }
+    if (!options.includes(correct)) options[0] = correct;
+    return {
+      mode: 'decode',
+      char,
+      radical: target,
+      decodeType,
+      correct,
+      options: shuffle(options, rng),
+    };
+  }
+
   function buildQuestion(excludeChar, rng) {
     const state = ensureBuilt();
     if (!state.radicalList.length) return null;
@@ -240,12 +495,70 @@
         radical: question.radical,
       };
     }
+    if (question.mode === 'decode') {
+      const chosen = String(answer == null ? '' : answer);
+      return {
+        correct: chosen === question.correct,
+        chosen,
+        radical: question.radical,
+      };
+    }
     const chosen = getRadical(answer);
     return {
       correct: !!chosen && chosen.glyph === question.radical.glyph,
       chosen,
       radical: question.radical,
     };
+  }
+
+  function listSoundFamilies() {
+    if (soundFamiliesCache) return soundFamiliesCache.slice();
+    const state = ensureBuilt();
+    const graph = root.HanziGraph || null;
+    const rankOf = (char) => {
+      const item = state.charMap.get(char);
+      if (item && item.rank != null) return item.rank;
+      if (graph && graph.has && graph.has(char) && graph.rankOf(char) != null) {
+        return graph.rankOf(char);
+      }
+      return Infinity;
+    };
+    const families = new Map();
+    for (const char of state.lexiconChars) {
+      const structure = getStructure(char);
+      if (!structure) continue;
+      const seen = new Set();
+      for (const component of structure.soundComponents) {
+        if (component.placeholder) continue;
+        const glyph = component.glyph;
+        if (!glyph || seen.has(glyph)) continue;
+        if (Array.from(glyph).length !== 1) continue;
+        seen.add(glyph);
+        let family = families.get(glyph);
+        if (!family) {
+          family = {
+            glyph,
+            pinyin: radicalPinyin(glyph) || component.pinyin || '',
+            chars: [],
+          };
+          families.set(glyph, family);
+        }
+        if (!family.chars.includes(char)) family.chars.push(char);
+      }
+    }
+    soundFamiliesCache = Array.from(families.values())
+      .filter((family) => family.chars.length >= 2)
+      .map((family) => {
+        family.chars.sort((a, b) => {
+          const ra = rankOf(a);
+          const rb = rankOf(b);
+          if (ra !== rb) return ra - rb;
+          return a.localeCompare(b);
+        });
+        return family;
+      })
+      .sort((a, b) => b.chars.length - a.chars.length || a.glyph.localeCompare(b.glyph));
+    return soundFamiliesCache.slice();
   }
 
   root.Radicals = {
@@ -258,9 +571,13 @@
     listRadicals,
     getRadical,
     getRadicalForCharacter,
+    getStructure,
+    hasDecodeExample,
     buildCharacterQuestion,
     buildRadicalQuestion,
+    buildDecodeQuestion,
     buildQuestion,
     checkAnswer,
+    listSoundFamilies,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

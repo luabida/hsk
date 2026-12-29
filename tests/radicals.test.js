@@ -2,6 +2,7 @@ const assert = require('assert');
 global.window = global;
 require('../data/word-lexicon.js');
 require('../data/character-meanings.js');
+require('../data/etymology.js');
 require('../data/hanzi-graph.js');
 require('../js/hanzi-graph.js');
 require('../data/hanzi-decomposition.js');
@@ -53,5 +54,37 @@ assert.strictEqual(R.checkAnswer(rq, rq.char).correct, true);
 const wrongChar = rq.options.find((char) => char !== rq.char);
 assert.strictEqual(R.checkAnswer(rq, wrongChar).correct, false);
 assert.notStrictEqual(R.getRadicalForCharacter(wrongChar).glyph, '氵');
+
+const river = R.getStructure('河');
+assert.ok(river);
+assert.strictEqual(river.decodable, true);
+assert.strictEqual(river.semanticComponents[0].glyph, '氵');
+assert.strictEqual(river.soundComponents[0].glyph, '可');
+assert.strictEqual(river.radicalRole, 'meaning');
+const arrive = R.getStructure('到');
+assert.ok(arrive);
+assert.strictEqual(arrive.radicalRole, 'sound');
+assert.strictEqual(arrive.semanticComponents[0].glyph, '至');
+const good = R.getStructure('好');
+assert.ok(good);
+assert.strictEqual(good.decodable, false);
+
+const dq = R.buildDecodeQuestion(water, null, () => 0.4);
+assert.ok(dq);
+assert.strictEqual(dq.mode, 'decode');
+assert.ok(dq.options.includes('氵'));
+assert.ok(dq.options.length === 4);
+assert.ok(water.examples.includes(dq.char));
+assert.strictEqual(R.checkAnswer(dq, dq.correct).correct, true);
+const wrongComponent = dq.options.find((glyph) => glyph !== dq.correct);
+assert.strictEqual(R.checkAnswer(dq, wrongComponent).correct, false);
+
+const families = R.listSoundFamilies();
+assert.ok(families.length > 20);
+const qing = families.find((family) => family.glyph === '青');
+assert.ok(qing);
+assert.ok(qing.chars.includes('清'));
+assert.ok(qing.chars.includes('请'));
+assert.ok(qing.chars.includes('情'));
 
 console.log('radical checks passed.');

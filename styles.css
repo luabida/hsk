@@ -5367,6 +5367,49 @@ kbd {
   gap: 20px;
 }
 
+.radical-mode-tabs {
+  display: flex;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 12px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.radical-mode-tab {
+  appearance: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.radical-mode-tab:hover {
+  color: var(--ink);
+}
+
+.radical-mode-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.radical-mode-tab.is-active {
+  background: var(--surface);
+  color: var(--accent-dark);
+  box-shadow: 0 1px 3px rgba(25, 28, 24, 0.08);
+}
+
 .radicals-instruction {
   margin: 0 0 12px;
   color: var(--muted);
@@ -5407,6 +5450,7 @@ kbd {
   gap: 8px;
   color: var(--muted);
   font-size: 13px;
+  text-align: center;
 }
 
 .radicals-options {
@@ -5469,6 +5513,13 @@ kbd {
   text-align: center;
 }
 
+.radical-option.is-char .radical-option-meaning {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .radical-option.is-correct {
   border-color: rgba(42, 99, 86, 0.42);
   background: var(--jade-soft);
@@ -5496,8 +5547,7 @@ kbd {
   display: none;
 }
 
-.radical-chosen-line,
-.radical-examples {
+.radical-chosen-line {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 12px;
@@ -5505,10 +5555,26 @@ kbd {
 }
 
 .radical-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.radical-examples-label {
+  color: var(--muted);
+}
+
+.radical-example-link {
+  padding: 0 1px;
   color: var(--ink-soft);
   font-family: var(--hanzi-font);
   font-size: 16px;
-  word-spacing: 0.18em;
+  line-height: 1.4;
 }
 
 .radicals-actions {
@@ -5534,15 +5600,33 @@ kbd {
 }
 
 .radical-card {
+  appearance: none;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 10px;
+  width: 100%;
   min-height: 68px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.radical-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.radical-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .radical-card-glyph {
@@ -5577,6 +5661,34 @@ kbd {
   line-height: 1.3;
 }
 
+.radical-card-status {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.radical-card-status.is-needs_work {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.radical-card-status.is-developing {
+  background: #fff3d6;
+  color: #7a5a00;
+}
+
+.radical-card-status.is-proficient,
+.radical-card-status.is-mastered {
+  background: var(--jade-soft);
+  color: var(--jade);
+}
+
 .radical-card-examples {
   margin-top: 2px;
   overflow: hidden;
@@ -5597,6 +5709,15 @@ kbd {
 
   .radical-prompt {
     padding: 16px 12px 12px;
+  }
+
+  .radical-mode-tabs {
+    width: 100%;
+  }
+
+  .radical-mode-tab {
+    flex: 1;
+    padding: 7px 8px;
   }
 
   .radicals-options {

@@ -12,6 +12,13 @@
     return '';
   }
 
+  function normalizeMeaning(value) {
+    return String(value || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  }
+
   function shuffle(list, rng) {
     const out = list.slice();
     const random = rng || Math.random;
@@ -22,6 +29,12 @@
       out[j] = tmp;
     }
     return out;
+  }
+
+  function pick(list, rng) {
+    if (!list || !list.length) return null;
+    const random = rng || Math.random;
+    return list[Math.floor(random() * list.length)];
   }
 
   function ensureBuilt() {
@@ -99,6 +112,7 @@
       radicalsByGlyph,
       charMap,
       quizChars,
+      distractorRadicals: radicalList.slice(0, 80),
     };
     return built;
   }
@@ -116,50 +130,121 @@
     return item ? item.radical : null;
   }
 
-  function buildQuestion(excludeChar, rng) {
+  function examplePool(radical, excludeChar, limit) {
+    const max = limit || 12;
+    const source = radical.examples.slice(0, max).filter((char) => char !== excludeChar);
+    if (source.length) return source;
+    return radical.examples.filter((char) => char !== excludeChar);
+  }
+
+  function pickDistractorRadicals(correct, rng) {
     const state = ensureBuilt();
-    const random = rng || Math.random;
-    if (!state.quizChars.length) return null;
-    const pool = excludeChar
-      ? state.quizChars.filter((item) => item.char !== excludeChar)
-      : state.quizChars;
-    const list = pool.length ? pool : state.quizChars;
-    const pick = list[Math.floor(random() * list.length)];
-    const correct = pick.radical;
-    const distractorPool = state.radicalList.filter(
-      (radical) =>
-        radical.glyph !== correct.glyph &&
-        radical.meaning &&
-        radical.pinyin
-    );
-    const distractors = shuffle(distractorPool, rng).slice(0, 3);
-    if (distractors.length < 3) {
-      for (const radical of shuffle(state.radicalList, rng)) {
-        if (radical.glyph === correct.glyph) continue;
-        if (distractors.some((item) => item.glyph === radical.glyph)) continue;
-        distractors.push(radical);
-        if (distractors.length === 3) break;
+    const correctMeaning = normalizeMeaning(correct.meaning);
+    const isUsable = (radical) =>
+      radical &&
+      radical.glyph !== correct.glyph &&
+      normalizeMeaning(radical.meaning) !== correctMeaning;
+
+    const pools = [
+      state.distractorRadicals.filter(isUsable),
+      state.radicalList.filter(isUsable),
+    ];
+    const seen = new Set([correct.glyph]);
+    const chosen = [];
+    for (const pool of pools) {
+      for (const radical of shuffle(pool, rng)) {
+        if (seen.has(radical.glyph)) continue;
+        seen.add(radical.glyph);
+        chosen.push(radical);
+        if (chosen.length === 3) return chosen;
       }
     }
-    const options = shuffle([correct, ...distractors], rng);
+    return chosen;
+  }
+
+  function buildCharacterQuestion(radical, excludeChar, rng) {
+    const state = ensureBuilt();
+    const target =
+      typeof radical === 'string'
+        ? state.radicalsByGlyph.get(radical)
+        : radical;
+    if (!target) return null;
+    const char = pick(examplePool(target, excludeChar, 12), rng);
+    if (!char) return null;
+    const distractors = pickDistractorRadicals(target, rng);
+    const options = shuffle([target, ...distractors], rng);
     return {
-      char: pick.char,
-      rank: pick.rank,
-      radical: correct,
+      mode: 'character',
+      char,
+      radical: target,
       options,
     };
   }
 
-  function checkAnswer(question, glyph) {
-    const chosen = getRadical(glyph);
-    const correct =
-      !!question &&
-      !!chosen &&
-      chosen.glyph === question.radical.glyph;
+  function buildRadicalQuestion(radical, excludeChar, rng) {
+    const state = ensureBuilt();
+    const target =
+      typeof radical === 'string'
+        ? state.radicalsByGlyph.get(radical)
+        : radical;
+    if (!target) return null;
+    const correctChar = pick(examplePool(target, excludeChar, 12), rng);
+    if (!correctChar) return null;
+
+    const distractors = pickDistractorRadicals(target, rng);
+    const optionChars = [];
+    const seenChars = new Set([correctChar]);
+    for (const distractor of distractors) {
+      const candidate = pick(examplePool(distractor, null, 12), rng);
+      if (!candidate || seenChars.has(candidate)) continue;
+      seenChars.add(candidate);
+      optionChars.push(candidate);
+    }
+    for (const radicalEntry of shuffle(state.radicalList, rng)) {
+      if (optionChars.length >= 3) break;
+      if (radicalEntry.glyph === target.glyph) continue;
+      if (normalizeMeaning(radicalEntry.meaning) === normalizeMeaning(target.meaning)) {
+        continue;
+      }
+      const candidate = pick(examplePool(radicalEntry, null, 12), rng);
+      if (!candidate || seenChars.has(candidate)) continue;
+      seenChars.add(candidate);
+      optionChars.push(candidate);
+    }
+    if (optionChars.length < 3) return null;
+
     return {
-      correct,
+      mode: 'radical',
+      char: correctChar,
+      radical: target,
+      options: shuffle([correctChar, ...optionChars.slice(0, 3)], rng),
+    };
+  }
+
+  function buildQuestion(excludeChar, rng) {
+    const state = ensureBuilt();
+    if (!state.radicalList.length) return null;
+    const radical = pick(state.radicalList, rng);
+    return buildCharacterQuestion(radical, excludeChar, rng);
+  }
+
+  function checkAnswer(question, answer) {
+    if (!question) {
+      return { correct: false, chosen: null, radical: null };
+    }
+    if (question.mode === 'radical') {
+      const chosen = String(answer == null ? '' : answer);
+      return {
+        correct: chosen === question.char,
+        chosen,
+        radical: question.radical,
+      };
+    }
+    const chosen = getRadical(answer);
+    return {
+      correct: !!chosen && chosen.glyph === question.radical.glyph,
       chosen,
-      radical: question ? question.radical : null,
+      radical: question.radical,
     };
   }
 
@@ -173,6 +258,8 @@
     listRadicals,
     getRadical,
     getRadicalForCharacter,
+    buildCharacterQuestion,
+    buildRadicalQuestion,
     buildQuestion,
     checkAnswer,
   };

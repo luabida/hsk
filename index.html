@@ -446,7 +446,11 @@
         <h2 data-i18n="Guess the radical">Guess the radical</h2>
         <span id="radicalsStats" class="dictionary-results-meta"></span>
       </div>
-      <p class="radicals-instruction" data-i18n="Which radical is used in this character?">Which radical is used in this character?</p>
+      <div id="radicalModeTabs" class="radical-mode-tabs" role="tablist" aria-label="Practice mode" data-i18n-aria-label="Practice mode">
+        <button class="radical-mode-tab is-active" type="button" role="tab" aria-selected="true" data-radical-mode="character" data-i18n="Character → radical">Character → radical</button>
+        <button class="radical-mode-tab" type="button" role="tab" aria-selected="false" data-radical-mode="radical" data-i18n="Radical → character">Radical → character</button>
+      </div>
+      <p id="radicalInstruction" class="radicals-instruction" data-i18n="Which radical is used in this character?">Which radical is used in this character?</p>
       <div id="radicalPrompt" class="radical-prompt" aria-live="polite"></div>
       <div id="radicalOptions" class="radicals-options" role="group" aria-label="Radical options" data-i18n-aria-label="Radical options"></div>
       <div id="radicalFeedback" class="radicals-feedback" aria-live="polite"></div>
@@ -479,7 +483,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <div id="radicalsDirectory" class="radicals-directory" role="list" aria-label="Radical directory list" data-i18n-aria-label="Radical directory list"></div>
+      <div id="radicalsDirectory" class="radicals-directory" role="group" aria-label="Radical directory list" data-i18n-aria-label="Radical directory list"></div>
       <button id="radicalsMoreBtn" class="btn radicals-more hidden" type="button" data-i18n="Show more">Show more</button>
     </section>
   </main>

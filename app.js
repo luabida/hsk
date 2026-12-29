@@ -5437,19 +5437,6 @@
       }
 
       if (state.radicalAnswered) {
-        if (state.radicalMistakes === 0) {
-          const line = document.createElement('p');
-          line.className = 'measure-feedback-line is-correct';
-          line.textContent = t(
-            'Decoded! {char} = {meaning} (meaning) + {sound} (sound).',
-            {
-              char: question.char,
-              meaning: question.meaningComponent.glyph,
-              sound: question.soundComponent.glyph,
-            }
-          );
-          els.radicalFeedback.append(line);
-        }
         appendStructureAnalysis(els.radicalFeedback, question.char, radical);
         appendSoundFamilyBlock(
           els.radicalFeedback,

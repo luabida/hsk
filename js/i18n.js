@@ -51,8 +51,6 @@
       'Passo 2 de 2: escolha o componente que indica a leitura {pinyin}.',
     'Decoded! {char} is built from a meaning clue and a sound clue.':
       'Decodificado! {char} é formado por uma dica de significado e uma dica sonora.',
-    'Decoded! {char} = {meaning} (meaning) + {sound} (sound).':
-      'Decodificado! {char} = {meaning} (significado) + {sound} (som).',
     '{component} means “{meaning}”. That is not the meaning clue for {char}. Try another component.':
       '{component} significa “{meaning}”. Essa não é a dica de significado para {char}. Tente outro componente.',
     '{component} reads {pinyin}, which does not hint {char}. Try another component.':

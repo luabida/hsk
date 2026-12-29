@@ -7920,3 +7920,13 @@ button.adverbs-adverb {
     padding-right: 54px;
   }
 }
+
+.floating-dictionary-audio-slot .word-audio-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.floating-dictionary-audio-slot .word-audio-btn svg {
+  width: 12px;
+  height: 12px;
+}

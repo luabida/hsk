@@ -105,8 +105,6 @@
     Removed: 'Removido',
     Other: 'Outro',
     'Radical forms: {forms}': 'Formas do radical: {forms}',
-    'Dictionary radical {radical} is the sound clue here; the meaning comes from {meaning}.':
-      'O radical de dicionário {radical} é a dica sonora aqui; o significado vem de {meaning}.',
     'Correct! In {char}, {meaning} gives the meaning and {sound} hints the sound.':
       'Correto! Em {char}, {meaning} dá o significado e {sound} indica o som.',
     'Not quite. In {char}, {meaning} gives the meaning and {sound} hints the sound.':

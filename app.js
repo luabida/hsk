@@ -5099,25 +5099,6 @@
     });
     wrap.append(formula);
 
-    if (structure.radical && structure.radicalRole === 'sound') {
-      const note = document.createElement('p');
-      note.className = 'radical-structure-radical-note';
-      note.textContent = t(
-        'Dictionary radical {radical} is the sound clue here; the meaning comes from {meaning}.',
-        {
-          radical:
-            structure.radical.glyph +
-            (structure.radical.meaning
-              ? ' (' + structure.radical.meaning + ')'
-              : ''),
-          meaning:
-            structure.semanticComponents.map((item) => item.glyph).join(' + ') ||
-            '—',
-        }
-      );
-      wrap.append(note);
-    }
-
     const notes = [];
     for (const component of visible) {
       if (component.note && !notes.includes(component.note)) {

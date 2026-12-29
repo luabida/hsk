@@ -55,10 +55,10 @@
       'Decodificado! {char} = {meaning} (significado) + {sound} (som).',
     '{component} means “{meaning}”. That is not the meaning clue for {char}. Try another component.':
       '{component} significa “{meaning}”. Essa não é a dica de significado para {char}. Tente outro componente.',
-    '{component} reads {pinyin}, which does not hint {char} ({charPinyin}). Try another component.':
-      '{component} se lê {pinyin}, o que não indica {char} ({charPinyin}). Tente outro componente.',
-    '{component} does not hint the sound of {char} ({charPinyin}). Try another component.':
-      '{component} não indica o som de {char} ({charPinyin}). Tente outro componente.',
+    '{component} reads {pinyin}, which does not hint {char}. Try another component.':
+      '{component} se lê {pinyin}, o que não indica {char}. Tente outro componente.',
+    '{component} does not hint the sound of {char}. Try another component.':
+      '{component} não indica o som de {char}. Tente outro componente.',
     'Meaning clue placed: {component} ({meaning}). Now find the sound clue.':
       'Dica de significado colocada: {component} ({meaning}). Agora encontre a dica sonora.',
     'Sound family: {component}': 'Família sonora: {component}',

@@ -726,8 +726,12 @@
       .replace(/[0-5]/g, '');
   }
 
+  function stripTerminalChinesePeriod(text) {
+    return String(text || '').replace(/。+\s*$/, '');
+  }
+
   function formatPinyinProse(text) {
-    const source = String(text || '');
+    const source = stripTerminalChinesePeriod(text);
     if (!source) return '';
     if (pinyinProseCache.has(source)) return pinyinProseCache.get(source);
     const api = window.pinyinPro;
@@ -1416,7 +1420,7 @@
   }
 
   function appendLookupWords(container, text, className, options) {
-    const source = String(text || '');
+    const source = stripTerminalChinesePeriod(text);
     if (!source) return;
     const api = window.SentenceAnalyzer;
     if (!api || typeof api.analyze !== 'function') {
@@ -1465,7 +1469,7 @@
   function renderClickableSentence(container, text) {
     if (!container) return;
     container.replaceChildren();
-    const source = String(text || '');
+    const source = stripTerminalChinesePeriod(text);
     if (!source) return;
     const api = window.SentenceAnalyzer;
     if (!api || typeof api.analyze !== 'function') {
@@ -3741,7 +3745,7 @@
       const label = document.createElement('b');
       label.textContent = t(builder.label);
       const reference = document.createElement('span');
-      reference.textContent = builder.referenceZh;
+      reference.textContent = stripTerminalChinesePeriod(builder.referenceZh);
       body.append(label, reference);
       button.append(verb, body);
       button.title =
@@ -5281,9 +5285,12 @@
     const enEl = document.createElement('span');
     enEl.className = 'measure-noun-en';
     enEl.textContent = shortGloss;
-    info.append(pinyinEl);
-    if (state.radicalAnswered) info.append(enEl);
-    els.radicalPrompt.append(wrap, info);
+    if (state.radicalAnswered) {
+      info.append(pinyinEl, enEl);
+      els.radicalPrompt.append(wrap, info);
+    } else {
+      els.radicalPrompt.append(wrap);
+    }
 
     const meaningInfo = componentTileInfo(
       question.meaningComponent.glyph,
@@ -5386,20 +5393,18 @@
         p.className = 'radical-try-feedback';
         p.textContent = wrongInfo.pinyin
           ? t(
-              '{component} reads {pinyin}, which does not hint {char} ({charPinyin}). Try another component.',
+              '{component} reads {pinyin}, which does not hint {char}. Try another component.',
               {
                 component: wrongInfo.glyph,
                 pinyin: wrongInfo.pinyin,
                 char: question.char,
-                charPinyin: displayPinyin || '—',
               }
             )
           : t(
-              '{component} does not hint the sound of {char} ({charPinyin}). Try another component.',
+              '{component} does not hint the sound of {char}. Try another component.',
               {
                 component: wrongInfo.glyph,
                 char: question.char,
-                charPinyin: displayPinyin || '—',
               }
             );
         els.radicalFeedback.append(p);
@@ -6589,7 +6594,7 @@
           index + 1 + '. ' + t(MOOD_LADDER_STEP_KEYS[step.key]);
         const sentence = document.createElement('span');
         sentence.className = 'mood-ladder-feedback-sentence';
-        sentence.textContent = api.sentenceFor(frame, slot);
+        sentence.textContent = stripTerminalChinesePeriod(api.sentenceFor(frame, slot));
         const pinyin = document.createElement('span');
         pinyin.className = 'mood-ladder-feedback-pinyin';
         pinyin.textContent = moodPinyin(api.utteranceFor(frame, slot));

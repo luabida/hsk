@@ -61,8 +61,6 @@
       '{component} não indica o som de {char} ({charPinyin}). Tente outro componente.',
     'Meaning clue placed: {component} relates to “{meaning}”. Now find the sound clue.':
       'Dica de significado colocada: {component} se relaciona com “{meaning}”. Agora encontre a dica sonora.',
-    'Decoded with a retry. Review the structure below.':
-      'Decodificado após nova tentativa. Revise a estrutura abaixo.',
     'Sound family: {component}': 'Família sonora: {component}',
     '{count} characters share this sound clue.':
       '{count} caracteres compartilham esta dica sonora.',

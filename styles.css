@@ -9107,3 +9107,82 @@ button.adverbs-adverb {
 .radical-tile:disabled:not(.is-used) {
   opacity: 0.5;
 }
+
+/* ---------- Compact practice actions and next buttons ---------- */
+
+.measure-actions,
+.radicals-actions,
+.mood-actions,
+.adverbs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn-next {
+  gap: 8px;
+  padding: 8px 13px;
+  font-weight: 700;
+}
+
+.btn-next::after {
+  content: '→';
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.btn-next:hover:not(:disabled)::after {
+  transform: translateX(2px);
+}
+
+.measure-actions .btn:not(.btn-next),
+.radicals-actions .btn:not(.btn-next),
+.mood-actions .btn:not(.btn-next),
+.adverbs-actions .btn:not(.btn-next) {
+  padding: 7px 11px;
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .measure-page .measure-actions {
+    display: flex;
+    grid-template-columns: none;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .measure-page .measure-actions .btn {
+    width: auto;
+  }
+
+  .measure-actions,
+  .radicals-actions,
+  .mood-actions,
+  .adverbs-actions {
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .measure-actions .btn,
+  .radicals-actions .btn,
+  .mood-actions .btn,
+  .adverbs-actions .btn {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .measure-actions .btn-next,
+  .radicals-actions .btn-next,
+  .mood-actions .btn-next,
+  .adverbs-actions .btn-next {
+    padding: 7px 12px;
+  }
+}

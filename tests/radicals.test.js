@@ -1,6 +1,8 @@
 const assert = require('assert');
 global.window = global;
 require('../data/word-lexicon.js');
+require('../data/measure-words.js');
+require('../js/measure-words.js');
 require('../data/character-meanings.js');
 require('../data/etymology.js');
 require('../data/hanzi-graph.js');
@@ -93,6 +95,11 @@ const soundTile = board.tiles.find(
 assert.ok(meaningTile && meaningTile.isActual && meaningTile.role === 'meaning');
 assert.ok(soundTile && soundTile.isActual && soundTile.role === 'sound');
 assert.ok(board.tiles.some((tile) => !tile.isActual));
+
+assert.strictEqual(R.getContext('书').text, '一本书');
+const sellContext = R.getContext('卖');
+assert.ok(sellContext && sellContext.text.includes('卖'));
+assert.strictEqual(R.getStructure('卖').decodable, false);
 
 const families = R.listSoundFamilies();
 assert.ok(families.length > 20);

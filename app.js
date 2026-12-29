@@ -5273,10 +5273,21 @@
     els.radicalPrompt.replaceChildren();
     const wrap = document.createElement('div');
     wrap.className = 'radical-prompt-char-wrap';
-    const charEl = document.createElement('div');
-    charEl.className = 'radical-prompt-char';
-    charEl.textContent = question.char;
-    wrap.append(charEl, createWordAudioButton(question.char));
+    const context = api.getContext(question.char);
+    const contextText = context && context.text ? context.text : question.char;
+    const phraseEl = document.createElement('div');
+    phraseEl.className = 'radical-prompt-char radical-context-phrase';
+    for (const char of Array.from(contextText)) {
+      if (char === question.char) {
+        const mark = document.createElement('mark');
+        mark.className = 'radical-context-target';
+        mark.textContent = char;
+        phraseEl.append(mark);
+      } else {
+        phraseEl.append(document.createTextNode(char));
+      }
+    }
+    wrap.append(phraseEl, createWordAudioButton(contextText));
     const info = document.createElement('div');
     info.className = 'radical-prompt-info';
     const pinyinEl = document.createElement('span');

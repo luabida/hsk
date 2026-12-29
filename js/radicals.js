@@ -5,6 +5,7 @@
   let structureCache = null;
   let componentPoolCache = null;
   let soundFamiliesCache = null;
+  let contextCache = null;
 
   function radicalPinyin(glyph) {
     const meanings = root.HANZI_MEANINGS || {};
@@ -109,13 +110,22 @@
       });
     }
 
-    const byNumber = new Map();
-    for (const radical of radicalsByGlyph.values()) {
-      if (!byNumber.has(radical.number)) byNumber.set(radical.number, []);
-      byNumber.get(radical.number).push(radical.glyph);
+    const variantsByNumber = new Map();
+    for (const row of Object.values(raw)) {
+      const info = Array.isArray(row) ? row[2] : null;
+      if (!Array.isArray(info)) continue;
+      const number = info[0];
+      const glyph = String(info[1] || '');
+      if (!glyph) continue;
+      if (!variantsByNumber.has(number)) variantsByNumber.set(number, new Set());
+      variantsByNumber.get(number).add(glyph);
     }
     for (const radical of radicalsByGlyph.values()) {
-      radical.variants = (byNumber.get(radical.number) || [radical.glyph]).slice();
+      const forms = variantsByNumber.get(radical.number);
+      radical.variants = forms ? Array.from(forms) : [radical.glyph];
+      if (!radical.variants.includes(radical.glyph)) {
+        radical.variants.unshift(radical.glyph);
+      }
     }
 
     const radicalList = Array.from(radicalsByGlyph.values())
@@ -134,6 +144,7 @@
       quizChars,
       lexiconChars,
       commonChars,
+      variantsByNumber,
       distractorRadicals: radicalList.slice(0, 80),
     };
     return built;
@@ -247,6 +258,47 @@
     const recognizable = (component) =>
       state.commonChars.has(component.glyph) ||
       state.radicalsByGlyph.has(component.glyph);
+    const surface = new Set();
+    const collectSurface = (node) => {
+      if (Array.isArray(node)) {
+        const head = typeof node[0] === 'string' ? node[0] : '';
+        if (
+          head &&
+          head !== value &&
+          Array.from(head).length === 1 &&
+          /\p{Script=Han}/u.test(head)
+        ) {
+          surface.add(head);
+        }
+        for (let i = 1; i < node.length; i++) collectSurface(node[i]);
+      } else if (
+        typeof node === 'string' &&
+        node !== value &&
+        Array.from(node).length === 1 &&
+        /\p{Script=Han}/u.test(node)
+      ) {
+        surface.add(node);
+      }
+    };
+    const rawEntry =
+      root.HANZI_DECOMPOSITION_DATA &&
+      root.HANZI_DECOMPOSITION_DATA.entries
+        ? root.HANZI_DECOMPOSITION_DATA.entries[value]
+        : null;
+    if (rawEntry) collectSurface(rawEntry[0]);
+    if (radical) {
+      const forms = state.variantsByNumber.get(radical.number);
+      if (forms) forms.forEach((glyph) => surface.add(glyph));
+      surface.add(radical.glyph);
+    }
+    const hasSurfaceForm = (component) =>
+      !!(
+        surface.has(component.glyph) ||
+        component.glyph === value ||
+        (component.note && component.note.includes('component form'))
+      );
+
+    const context = getContext(value);
     const decodable =
       semanticComponents.length === 1 &&
       soundComponents.length === 1 &&
@@ -254,10 +306,14 @@
       semanticComponents[0].glyph !== value &&
       soundComponents[0].glyph !== value &&
       recognizable(semanticComponents[0]) &&
-      recognizable(soundComponents[0]);
+      recognizable(soundComponents[0]) &&
+      hasSurfaceForm(semanticComponents[0]) &&
+      hasSurfaceForm(soundComponents[0]) &&
+      !!context;
 
     const structure = {
       char: value,
+      context,
       explanation,
       definition,
       pinyin,
@@ -273,6 +329,41 @@
     };
     structureCache.set(value, structure);
     return structure;
+  }
+
+  function getContext(char) {
+    const value = String(char == null ? '' : char).trim();
+    if (!value) return null;
+    if (!contextCache) contextCache = new Map();
+    if (contextCache.has(value)) return contextCache.get(value);
+    const measureApi = root.MeasureWords;
+    const noun =
+      measureApi && typeof measureApi.getNoun === 'function'
+        ? measureApi.getNoun(value)
+        : null;
+    if (noun && noun.formal) {
+      const result = {
+        text: '一' + noun.formal + value,
+        source: 'measure',
+        measure: noun.formal,
+      };
+      contextCache.set(value, result);
+      return result;
+    }
+    const lexicon = root.WORD_LEXICON || {};
+    let best = null;
+    let bestLength = Infinity;
+    for (const word of Object.keys(lexicon)) {
+      if (word === value || !word.includes(value)) continue;
+      const length = Array.from(word).length;
+      if (length < 2 || length >= bestLength) continue;
+      best = word;
+      bestLength = length;
+      if (length === 2) break;
+    }
+    const result = best ? { text: best, source: 'word' } : null;
+    contextCache.set(value, result);
+    return result;
   }
 
   function componentPool() {
@@ -636,6 +727,7 @@
     getRadical,
     getRadicalForCharacter,
     getStructure,
+    getContext,
     hasDecodeExample,
     buildCharacterQuestion,
     buildRadicalQuestion,

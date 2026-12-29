@@ -1681,6 +1681,7 @@
   function createDecompDetails(level, label, content) {
     const details = document.createElement('details');
     details.className = 'decomp-row decomp-details';
+    if (state.page === 'dictionary') details.open = true;
     const summary = document.createElement('summary');
     summary.className = 'decomp-title';
     const number = document.createElement('span');
@@ -1790,6 +1791,7 @@
     if (!section.childElementCount) return null;
     const fold = document.createElement('details');
     fold.className = 'decomp-fold';
+    if (state.page === 'dictionary') fold.open = true;
     const summary = document.createElement('summary');
     summary.className = 'decomp-fold-summary';
     summary.textContent = t('Character breakdown');

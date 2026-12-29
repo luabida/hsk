@@ -575,6 +575,7 @@
     "Previous word": "Palavra anterior",
     "Next word": "Próxima palavra",
     "Close dictionary": "Fechar dicionário",
+    'Character breakdown': 'Decomposição do caractere',
     'Sentence breakdown': 'Decomposição da frase',
     'Word classes': 'Classes de palavras',
     Noun: 'Substantivo',

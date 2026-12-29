@@ -1787,7 +1787,14 @@
       section.append(createDecompDetails(3, t('Graphical'), box));
     }
 
-    return section.childElementCount ? section : null;
+    if (!section.childElementCount) return null;
+    const fold = document.createElement('details');
+    fold.className = 'decomp-fold';
+    const summary = document.createElement('summary');
+    summary.className = 'decomp-fold-summary';
+    summary.textContent = t('Character breakdown');
+    fold.append(summary, section);
+    return fold;
   }
 
   function originPosTags(char, selection) {

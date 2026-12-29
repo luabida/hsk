@@ -8022,3 +8022,13 @@ button.adverbs-adverb {
     height: min(200px, calc(100vh - 24px));
   }
 }
+
+.floating-dictionary {
+  height: min(126px, calc(100vh - 32px));
+}
+
+@media (max-width: 700px) {
+  .floating-dictionary {
+    height: min(126px, calc(100vh - 24px));
+  }
+}

@@ -8044,3 +8044,27 @@ button.adverbs-adverb {
     height: min(340px, calc(100vh - 24px));
   }
 }
+
+/* ---------- Consistent breakdown background ---------- */
+
+.decomp-section {
+  margin-top: 8px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.decomp-section .dtree-box,
+.decomp-section .dtree-box-root,
+.decomp-section .dtree-box-link,
+.decomp-section .decomp-source,
+.decomp-section .decomp-tile,
+.decomp-section .decomp-tile-static {
+  background: var(--surface);
+}
+
+.floating-dictionary .decomp-section {
+  padding: 7px 8px 6px;
+  border-radius: 8px;
+}

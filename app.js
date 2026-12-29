@@ -2127,6 +2127,9 @@
       return;
     }
     container.replaceChildren();
+    if (els.floatingDictionaryAudioSlot) {
+      els.floatingDictionaryAudioSlot.replaceChildren();
+    }
     const text = current.text;
     const options = current.options || {};
     if (Array.from(text).length > 1) {
@@ -2158,6 +2161,10 @@
         empty.textContent = t('No meaning or origin found for this character.');
         container.append(empty);
       }
+    }
+    const audioBtn = container.querySelector('.origin-title .word-audio-btn');
+    if (audioBtn && els.floatingDictionaryAudioSlot) {
+      els.floatingDictionaryAudioSlot.append(audioBtn);
     }
     els.floatingDictionary.classList.remove('hidden');
     updateFloatingDictionaryNav();
@@ -7204,6 +7211,7 @@
     els.floatingDictionaryBackBtn = $('floatingDictionaryBackBtn');
     els.floatingDictionaryForwardBtn = $('floatingDictionaryForwardBtn');
     els.floatingDictionaryCloseBtn = $('floatingDictionaryCloseBtn');
+    els.floatingDictionaryAudioSlot = $('floatingDictionaryAudioSlot');
     els.dictionaryDetailPanel = $('dictionaryDetailPanel');
     els.dictionaryDetail = $('dictionaryDetail');
     els.dictionaryBackBtn = $('dictionaryBackBtn');

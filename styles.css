@@ -7749,3 +7749,140 @@ button.adverbs-adverb {
     transform: translateX(-50%);
   }
 }
+
+/* ---------- Compact floating dictionary ---------- */
+
+.floating-dictionary {
+  width: min(540px, calc(100vw - 24px));
+  max-height: 58vh;
+  padding: 9px 11px;
+  border-radius: 12px;
+}
+
+.floating-dictionary-tools {
+  top: 6px;
+  right: 6px;
+  gap: 3px;
+}
+
+.floating-dictionary-tools .icon-control {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.floating-dictionary-tools svg {
+  width: 12px;
+  height: 12px;
+}
+
+.floating-dictionary-body {
+  padding-top: 22px;
+}
+
+.floating-dictionary .origin-entry {
+  gap: 8px;
+}
+
+.floating-dictionary .origin-char {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  font-size: 19px;
+}
+
+.floating-dictionary .origin-char.is-word {
+  min-width: 32px;
+  padding: 0 7px;
+  font-size: 16px;
+}
+
+.floating-dictionary .origin-title {
+  gap: 5px;
+}
+
+.floating-dictionary .origin-pinyin {
+  font-size: 10.5px;
+}
+
+.floating-dictionary .origin-definition {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.floating-dictionary .origin-notes {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.floating-dictionary .origin-tags {
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.floating-dictionary .origin-tag {
+  padding: 1px 5px;
+  font-size: 8.5px;
+}
+
+.floating-dictionary .origin-components {
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.floating-dictionary .origin-chip {
+  gap: 3px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+}
+
+.floating-dictionary .decomp-fold {
+  margin-top: 4px;
+}
+
+.floating-dictionary .decomp-fold > summary {
+  font-size: 9px;
+}
+
+.floating-dictionary .decomp-fold[open] > .decomp-section {
+  margin-top: 4px;
+}
+
+.floating-dictionary .decomp-section {
+  gap: 7px;
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.floating-dictionary .decomp-row {
+  gap: 4px;
+}
+
+.floating-dictionary .decomp-title {
+  font-size: 9px;
+}
+
+.floating-dictionary .dtree-box {
+  min-width: 28px;
+  min-height: 32px;
+  padding: 2px 6px;
+  font-size: 18px;
+}
+
+.floating-dictionary .dtree-box-pinyin {
+  font-size: 8px;
+}
+
+.floating-dictionary .decomp-tile {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 4px 7px;
+}
+
+@media (max-width: 700px) {
+  .floating-dictionary {
+    max-height: 62vh;
+    padding: 8px 10px;
+  }
+}

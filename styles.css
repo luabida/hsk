@@ -7677,3 +7677,52 @@ button.adverbs-adverb {
     max-height: 68vh;
   }
 }
+
+/* ---------- Collapsible character decomposition ---------- */
+
+.decomp-fold {
+  margin-top: 8px;
+}
+
+.decomp-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.4;
+  list-style: none;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+}
+
+.decomp-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.decomp-fold > summary::after {
+  content: '▸';
+  font-size: 10px;
+}
+
+.decomp-fold[open] > summary::after {
+  content: '▾';
+}
+
+.decomp-fold[open] > .decomp-section {
+  margin-top: 8px;
+}
+
+.floating-dictionary {
+  top: 82px;
+  max-height: min(68vh, calc(100vh - 104px));
+}
+
+@media (max-width: 700px) {
+  .floating-dictionary {
+    max-height: 62vh;
+  }
+}

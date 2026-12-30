@@ -121,7 +121,6 @@
     measureClassifierQuery: '',
     measureNounsVisible: MEASURE_LIST_LIMIT,
     measureDirectoryVisible: MEASURE_LIST_LIMIT,
-    measureSelectedClassifier: null,
     moodState: null,
     moodSession: null,
     moodIndex: 0,
@@ -4598,73 +4597,6 @@
     const visible = matched.slice(0, state.measureDirectoryVisible);
     els.measureDirectory.replaceChildren();
 
-    const selected = state.measureSelectedClassifier
-      ? api.getClassifier(state.measureSelectedClassifier)
-      : null;
-    if (selected) {
-      const detail = document.createElement('div');
-      detail.className = 'measure-directory-detail';
-      const head = document.createElement('div');
-      head.className = 'measure-directory-detail-head';
-      const zhEl = document.createElement('span');
-      zhEl.className = 'measure-detail-zh';
-      zhEl.textContent = selected.zh;
-      const pinyinEl = document.createElement('span');
-      pinyinEl.className = 'measure-detail-pinyin';
-      pinyinEl.textContent = selected.pinyin;
-      const enEl = document.createElement('span');
-      enEl.className = 'measure-detail-en';
-      enEl.textContent = selected.en;
-      head.append(zhEl, pinyinEl, enEl, createWordAudioButton(selected.zh));
-      const closeBtn = document.createElement('button');
-      closeBtn.type = 'button';
-      closeBtn.className = 'measure-detail-close';
-      closeBtn.setAttribute('aria-label', t('Close'));
-      closeBtn.title = t('Close');
-      closeBtn.textContent = '×';
-      closeBtn.addEventListener('click', () => {
-        state.measureSelectedClassifier = null;
-        renderMeasureDirectory();
-      });
-      head.append(closeBtn);
-      detail.append(head);
-
-      const examplesLabel = document.createElement('span');
-      examplesLabel.className = 'measure-detail-label';
-      examplesLabel.textContent = t('Examples');
-      detail.append(examplesLabel);
-
-      const nouns = api.getNounsForClassifier(selected.zh);
-      if (!nouns.length) {
-        const empty = document.createElement('p');
-        empty.className = 'measure-empty';
-        empty.textContent = t('No nouns use this measure word yet.');
-        detail.append(empty);
-      } else {
-        const examples = document.createElement('div');
-        examples.className = 'measure-detail-examples';
-        for (const noun of nouns.slice(0, 24)) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'measure-example';
-          button.dataset.noun = noun.zh;
-          const exampleZh = document.createElement('span');
-          exampleZh.className = 'measure-example-zh';
-          exampleZh.textContent = '一' + selected.zh + noun.zh;
-          const exampleEn = document.createElement('span');
-          exampleEn.className = 'measure-example-en';
-          exampleEn.textContent = noun.en;
-          button.append(exampleZh, exampleEn);
-          button.addEventListener('click', () =>
-            startMeasureNoun(noun.zh, { scroll: true })
-          );
-          examples.append(button);
-        }
-        detail.append(examples);
-      }
-      els.measureDirectory.append(detail);
-    }
-
     if (!visible.length) {
       const empty = document.createElement('p');
       empty.className = 'measure-empty';
@@ -4676,12 +4608,6 @@
         button.type = 'button';
         button.className = 'measure-directory-item';
         button.dataset.classifier = classifier.zh;
-        if (
-          state.measureSelectedClassifier &&
-          classifier.zh === state.measureSelectedClassifier
-        ) {
-          button.classList.add('is-selected');
-        }
         const zhEl = document.createElement('span');
         zhEl.className = 'measure-item-zh';
         zhEl.textContent = classifier.zh;
@@ -4693,11 +4619,10 @@
         enEl.textContent = classifier.en;
         button.append(zhEl, pinyinEl, enEl);
         button.addEventListener('click', () => {
-          state.measureSelectedClassifier =
-            state.measureSelectedClassifier === classifier.zh
-              ? null
-              : classifier.zh;
-          renderMeasureDirectory();
+          openFloatingDictionary(classifier.zh, {
+            pinyin: classifier.pinyin,
+            definition: classifier.en,
+          });
         });
         els.measureDirectory.append(button);
       }

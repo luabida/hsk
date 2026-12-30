@@ -104,6 +104,13 @@ assert.strictEqual(R.getContext('渡').text, '渡过');
 const sellContext = R.getContext('卖');
 assert.ok(sellContext && sellContext.text.includes('卖'));
 assert.strictEqual(R.getStructure('卖').decodable, false);
+const ring = R.getStructure('环');
+assert.ok(ring);
+assert.strictEqual(ring.decodable, false);
+assert.strictEqual(ring.soundShortcut, true);
+assert.strictEqual(ring.semanticComponents[0].meaning, 'jade');
+assert.strictEqual(ring.soundComponents[0].glyph, '睘');
+assert.strictEqual(R.getStructure('珠').semanticComponents[0].meaning, 'jade');
 
 const families = R.listSoundFamilies();
 assert.ok(families.length > 20);

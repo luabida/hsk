@@ -182,6 +182,49 @@
     };
   }
 
+  function pinyinReadingSet(component) {
+    const set = new Set();
+    const normalize = (value) =>
+      String(value || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, '');
+    for (const part of String(component.detail || '').split(/[;,]/)) {
+      const value = normalize(part);
+      if (value) set.add(value);
+    }
+    for (const part of String(component.pinyin || '').split(/[;,]/)) {
+      const value = normalize(part);
+      if (value) set.add(value);
+    }
+    const meanings = root.HANZI_MEANINGS && root.HANZI_MEANINGS[component.glyph];
+    if (Array.isArray(meanings)) {
+      for (const row of meanings) {
+        if (!Array.isArray(row) || !row[0]) continue;
+        for (const part of String(row[0]).split(/[;,]/)) {
+          const value = normalize(part);
+          if (value) set.add(value);
+        }
+      }
+    }
+    return set;
+  }
+
+  function soundsEquivalent(current, traditional) {
+    if (!current.length || !traditional.length) return false;
+    const currentSet = new Set();
+    for (const component of current) {
+      pinyinReadingSet(component).forEach((value) => currentSet.add(value));
+    }
+    for (const component of traditional) {
+      for (const value of pinyinReadingSet(component)) {
+        if (currentSet.has(value)) return true;
+      }
+    }
+    return false;
+  }
+
   function getStructure(char) {
     const value = String(char == null ? '' : char).trim();
     if (!value) return null;
@@ -193,17 +236,106 @@
       structureCache.set(value, null);
       return null;
     }
-    const explanation = String(raw[0] || '');
+    let explanation = String(raw[0] || '');
     const rawComponents = Array.isArray(raw[1]) ? raw[1] : [];
     const definition = String(raw[2] || '');
     const pinyin = String(raw[3] || '');
-    const components = rawComponents
+    let components = rawComponents
       .map((component, index) => normalizeComponent(component, index))
       .filter((component) => !!component.glyph);
 
     if (!components.length) {
       structureCache.set(value, null);
       return null;
+    }
+
+    const radicalInfo =
+      root.HANZI_DECOMPOSITION_DATA &&
+      root.HANZI_DECOMPOSITION_DATA.entries &&
+      root.HANZI_DECOMPOSITION_DATA.entries[value]
+        ? root.HANZI_DECOMPOSITION_DATA.entries[value][2]
+        : null;
+    const radical = Array.isArray(radicalInfo)
+      ? {
+          number: radicalInfo[0],
+          glyph: String(radicalInfo[1] || ''),
+          meaning: String(radicalInfo[2] || ''),
+        }
+      : null;
+
+    if (radical && radical.meaning === 'jade') {
+      for (const component of components) {
+        if (component.glyph === '王' && component.role === 'meaning') {
+          component.detail = 'jade';
+          component.meaning = 'jade';
+        }
+      }
+    }
+
+    let soundShortcut = false;
+    const simplifiedMatch = explanation.match(
+      /Simplified form of\s+([\u3400-\u9fff]+)/
+    );
+    const traditionalChar = simplifiedMatch
+      ? Array.from(simplifiedMatch[1])[0]
+      : '';
+    if (
+      traditionalChar &&
+      traditionalChar !== value &&
+      root.HANZI_ETYMOLOGY &&
+      root.HANZI_ETYMOLOGY[traditionalChar]
+    ) {
+      const traditionalRaw = root.HANZI_ETYMOLOGY[traditionalChar];
+      const traditionalComponents = (
+        Array.isArray(traditionalRaw[1]) ? traditionalRaw[1] : []
+      )
+        .map((component, index) =>
+          normalizeComponent(component, components.length + index)
+        )
+        .filter((component) => !!component.glyph);
+      const currentSounds = components.filter(
+        (component) => component.role === 'sound' && !component.placeholder
+      );
+      const traditionalSounds = traditionalComponents.filter(
+        (component) => component.role === 'sound' && !component.placeholder
+      );
+      const glyphKey = (list) =>
+        list
+          .map((component) => component.glyph)
+          .sort()
+          .join('|');
+      if (
+        traditionalSounds.length &&
+        glyphKey(traditionalSounds) !== glyphKey(currentSounds) &&
+        !soundsEquivalent(currentSounds, traditionalSounds)
+      ) {
+        components = components
+          .filter((component) => component.role !== 'sound')
+          .concat(traditionalSounds);
+        soundShortcut = true;
+        explanation =
+          String(traditionalRaw[0] || explanation) +
+          ' Simplified form of ' +
+          traditionalChar +
+          '.';
+      }
+    }
+
+    let radicalRole = null;
+    if (radical) {
+      let matched = components.find(
+        (component) =>
+          !component.placeholder && component.glyph === radical.glyph
+      );
+      if (!matched) {
+        matched = components.find(
+          (component) =>
+            !component.placeholder &&
+            component.note &&
+            component.note.includes(radical.glyph)
+        );
+      }
+      if (matched) radicalRole = matched.role;
     }
 
     const meaningComponents = components.filter(
@@ -223,37 +355,6 @@
     const simplifiedComponents = components.filter(
       (component) => component.role === 'simplified' && !component.placeholder
     );
-
-    const radicalInfo =
-      root.HANZI_DECOMPOSITION_DATA &&
-      root.HANZI_DECOMPOSITION_DATA.entries &&
-      root.HANZI_DECOMPOSITION_DATA.entries[value]
-        ? root.HANZI_DECOMPOSITION_DATA.entries[value][2]
-        : null;
-    const radical = Array.isArray(radicalInfo)
-      ? {
-          number: radicalInfo[0],
-          glyph: String(radicalInfo[1] || ''),
-          meaning: String(radicalInfo[2] || ''),
-        }
-      : null;
-
-    let radicalRole = null;
-    if (radical) {
-      let matched = components.find(
-        (component) =>
-          !component.placeholder && component.glyph === radical.glyph
-      );
-      if (!matched) {
-        matched = components.find(
-          (component) =>
-            !component.placeholder &&
-            component.note &&
-            component.note.includes(radical.glyph)
-        );
-      }
-      if (matched) radicalRole = matched.role;
-    }
 
     const recognizable = (component) =>
       state.commonChars.has(component.glyph) ||
@@ -309,6 +410,7 @@
       recognizable(soundComponents[0]) &&
       hasSurfaceForm(semanticComponents[0]) &&
       hasSurfaceForm(soundComponents[0]) &&
+      !soundShortcut &&
       !!context;
 
     const structure = {
@@ -325,6 +427,7 @@
       simplifiedComponents,
       radical,
       radicalRole,
+      soundShortcut,
       decodable,
     };
     structureCache.set(value, structure);

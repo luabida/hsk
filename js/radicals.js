@@ -413,9 +413,14 @@
       !soundShortcut &&
       !!context;
 
+    const logic =
+      root.HANZI_LOGIC_NOTES && root.HANZI_LOGIC_NOTES[value]
+        ? String(root.HANZI_LOGIC_NOTES[value])
+        : '';
     const structure = {
       char: value,
       context,
+      logic,
       explanation,
       definition,
       pinyin,

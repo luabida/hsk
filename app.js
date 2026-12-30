@@ -5064,6 +5064,13 @@
     });
     wrap.append(formula);
 
+    if (structure.logic) {
+      const logic = document.createElement('p');
+      logic.className = 'radical-structure-logic';
+      logic.textContent = structure.logic;
+      wrap.append(logic);
+    }
+
     const notes = [];
     for (const component of visible) {
       if (component.note && !notes.includes(component.note)) {

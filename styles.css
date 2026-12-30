@@ -9845,3 +9845,102 @@ button.adverbs-adverb {
 .radical-sound-split {
   margin-top: 7px;
 }
+
+/* ---------- Distinct meaning/sound visual system ---------- */
+
+:root {
+  --radical-meaning: #1f6b5c;
+  --radical-meaning-soft: #e2f1ec;
+  --radical-sound: #365a96;
+  --radical-sound-soft: #e8eefb;
+}
+
+.radical-context-target {
+  background: #fff1c9;
+  color: #6b4e00;
+  box-shadow: inset 0 -3px 0 #d4a72c;
+}
+
+.radical-slot[data-role="meaning"].is-active,
+.radical-slot[data-role="meaning"].is-filled {
+  border-color: var(--radical-meaning);
+  background: var(--radical-meaning-soft);
+  box-shadow: inset 0 0 0 1px var(--radical-meaning);
+}
+
+.radical-slot[data-role="meaning"] .radical-slot-label {
+  color: var(--radical-meaning);
+}
+
+.radical-slot[data-role="sound"].is-active,
+.radical-slot[data-role="sound"].is-filled {
+  border-color: var(--radical-sound);
+  background: var(--radical-sound-soft);
+  box-shadow: inset 0 0 0 1px var(--radical-sound);
+}
+
+.radical-slot[data-role="sound"] .radical-slot-label {
+  color: var(--radical-sound);
+}
+
+.radical-slot-tag {
+  background: var(--radical-sound);
+}
+
+.radical-structure-chip.is-meaning {
+  border-color: rgba(31, 107, 92, 0.35);
+  background: var(--radical-meaning-soft);
+}
+
+.radical-structure-chip.is-sound {
+  border-color: rgba(54, 90, 150, 0.35);
+  background: var(--radical-sound-soft);
+}
+
+.radical-structure-chip.is-meaning .radical-structure-role {
+  color: var(--radical-meaning);
+}
+
+.radical-structure-chip.is-sound .radical-structure-role {
+  color: var(--radical-sound);
+}
+
+.radical-rhyme-item.is-sound {
+  background: var(--radical-sound-soft);
+  color: var(--radical-sound);
+}
+
+.radical-rhyme-item.is-meaning {
+  background: var(--radical-meaning-soft);
+  color: var(--radical-meaning);
+}
+
+.radical-split-part.is-sound {
+  background: var(--radical-sound-soft);
+}
+
+.radical-split-part.is-meaning {
+  background: var(--radical-meaning-soft);
+}
+
+.radical-meaning-example.is-active {
+  border-color: var(--radical-meaning);
+  background: var(--radical-meaning-soft);
+}
+
+.radical-sound-family-char.is-active {
+  border-color: var(--radical-sound);
+  background: var(--radical-sound-soft);
+}
+
+.radical-sound-family {
+  border-color: rgba(54, 90, 150, 0.25);
+}
+
+.radical-sound-family-label {
+  color: var(--radical-sound);
+}
+
+.radical-structure-logic {
+  border-left-color: var(--radical-meaning);
+}

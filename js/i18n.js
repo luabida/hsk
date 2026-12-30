@@ -69,6 +69,16 @@
       'Dica sonora: {component} ({readings}) fornece principalmente a pronúncia.',
     'Other {component} characters: {examples}.':
       'Outros caracteres com {component}: {examples}.',
+    'More with {component} ({detail})': 'Mais com {component} ({detail})',
+    'Quick check': 'Verificação rápida',
+    'Which character also uses {component} ({detail})?':
+      'Qual caractere também usa {component} ({detail})?',
+    'Which character also shares the sound clue {component} ({readings})?':
+      'Qual caractere também compartilha a dica sonora {component} ({readings})?',
+    'Yes — {answer} also uses {component}.':
+      'Sim — {answer} também usa {component}.',
+    'Not quite. {answer} also uses {component}.':
+      'Não foi dessa vez. {answer} também usa {component}.',
     'Oracle bone': 'Ossos oraculares',
     Bronze: 'Bronze',
     Seal: 'Selo',

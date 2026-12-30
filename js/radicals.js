@@ -7,6 +7,7 @@
   let soundFamiliesCache = null;
   let contextCache = null;
   let meaningExamplesCache = null;
+  let checkableCharsCache = null;
 
   function radicalPinyin(glyph) {
     const meanings = root.HANZI_MEANINGS || {};
@@ -578,6 +579,104 @@
       .slice(0, limit || 4);
   }
 
+  function summaryForChar(char) {
+    const row = root.WORD_LEXICON && root.WORD_LEXICON[char];
+    const structure = getStructure(char);
+    return {
+      char,
+      pinyin: Array.isArray(row)
+        ? String(row[0] || '').split(/[;,]/)[0].trim()
+        : '',
+      definition: Array.isArray(row)
+        ? String(row[2] || '').split(';')[0].trim()
+        : String((structure && structure.definition) || '')
+            .split(';')[0]
+            .trim(),
+    };
+  }
+
+  function checkableChars() {
+    if (checkableCharsCache) return checkableCharsCache;
+    const state = ensureBuilt();
+    const list = [];
+    for (const char of state.lexiconChars) {
+      const structure = getStructure(char);
+      if (!structure || !structure.decodable) continue;
+      const summary = summaryForChar(char);
+      list.push({
+        ...summary,
+        semantic: structure.semanticComponents[0].glyph,
+        sound: structure.soundComponents[0].glyph,
+      });
+    }
+    checkableCharsCache = list;
+    return list;
+  }
+
+  function buildFamilyCheck(char, rng) {
+    const structure = getStructure(char);
+    if (!structure || !structure.decodable) return null;
+    const random = rng || Math.random;
+    const semantic = structure.semanticComponents[0];
+    const sound = structure.soundComponents[0];
+    const all = checkableChars();
+    const meaningExamples = getMeaningExamples(semantic.glyph, char, 20);
+    if (meaningExamples.length) {
+      const correct = pick(meaningExamples, rng);
+      const distractorPool = all.filter(
+        (item) =>
+          item.char !== char &&
+          item.char !== correct.char &&
+          item.semantic !== semantic.glyph
+      );
+      const distractors = shuffle(distractorPool, rng).slice(0, 2);
+      if (distractors.length === 2) {
+        return {
+          type: 'meaning',
+          target: char,
+          component: {
+            glyph: semantic.glyph,
+            detail: semantic.meaning || semantic.detail || '',
+          },
+          correct: correct.char,
+          options: shuffle([correct, ...distractors], rng),
+        };
+      }
+    }
+    const family = listSoundFamilies().find(
+      (item) => item.glyph === sound.glyph
+    );
+    if (family) {
+      const candidates = family.chars.filter(
+        (item) => item !== char && item !== sound.glyph
+      );
+      if (candidates.length) {
+        const correctChar = pick(candidates, rng);
+        const correct = summaryForChar(correctChar);
+        const distractorPool = all.filter(
+          (item) =>
+            item.char !== char &&
+            item.char !== correctChar &&
+            item.sound !== sound.glyph
+        );
+        const distractors = shuffle(distractorPool, rng).slice(0, 2);
+        if (distractors.length === 2) {
+          return {
+            type: 'sound',
+            target: char,
+            component: {
+              glyph: sound.glyph,
+              detail: sound.pinyin || sound.detail || '',
+            },
+            correct: correctChar,
+            options: shuffle([correct, ...distractors], rng),
+          };
+        }
+      }
+    }
+    return null;
+  }
+
   function listRadicals() {
     return ensureBuilt().radicalList.slice();
   }
@@ -930,6 +1029,7 @@
     getStructure,
     getContext,
     getMeaningExamples,
+    buildFamilyCheck,
     hasDecodeExample,
     buildCharacterQuestion,
     buildRadicalQuestion,

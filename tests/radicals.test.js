@@ -117,6 +117,12 @@ assert.strictEqual(R.getStructure('珠').semanticComponents[0].meaning, 'jade');
 const waterExamples = R.getMeaningExamples('氵', '河', 3);
 assert.ok(waterExamples.length >= 2);
 assert.ok(waterExamples.every((item) => item.char !== '河' && item.char !== '氵'));
+const waterCheck = R.buildFamilyCheck('河', () => 0.2);
+assert.ok(waterCheck);
+assert.strictEqual(waterCheck.type, 'meaning');
+assert.ok(waterCheck.component.glyph === '氵');
+assert.ok(waterCheck.options.some((item) => item.char === waterCheck.correct));
+assert.strictEqual(new Set(waterCheck.options.map((item) => item.char)).size, 3);
 
 const families = R.listSoundFamilies();
 assert.ok(families.length > 20);

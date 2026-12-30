@@ -109,6 +109,10 @@
     radicalMistakes: 0,
     radicalWrongGlyph: null,
     radicalAnswered: false,
+    radicalCheck: null,
+    radicalCheckFor: null,
+    radicalCheckChoice: '',
+    radicalCheckAnswered: false,
     radicalStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     radicalQuestionStartedAt: 0,
     radicalQuery: '',
@@ -4801,6 +4805,10 @@
     state.radicalMistakes = 0;
     state.radicalWrongGlyph = null;
     state.radicalAnswered = false;
+    state.radicalCheck = null;
+    state.radicalCheckFor = null;
+    state.radicalCheckChoice = '';
+    state.radicalCheckAnswered = false;
     state.radicalQuestionStartedAt = Date.now();
   }
 
@@ -4991,6 +4999,95 @@
     return { glyph, pinyin, meaning };
   }
 
+  function answerRadicalCheck(choice) {
+    if (state.radicalCheckAnswered) return;
+    state.radicalCheckChoice = String(choice == null ? '' : choice);
+    state.radicalCheckAnswered = true;
+    renderRadicalQuiz();
+  }
+
+  function appendFamilyCheck(container, question) {
+    const check = state.radicalCheck;
+    if (!check) return;
+    const box = document.createElement('div');
+    box.className = 'radical-check';
+    const head = document.createElement('div');
+    head.className = 'radical-check-head';
+    const label = document.createElement('span');
+    label.className = 'radical-check-label';
+    label.textContent = t('Quick check');
+    head.append(label);
+    box.append(head);
+    const prompt = document.createElement('p');
+    prompt.className = 'radical-check-prompt';
+    prompt.textContent =
+      check.type === 'meaning'
+        ? t('Which character also uses {component} ({detail})?', {
+            component: check.component.glyph,
+            detail: check.component.detail || '—',
+          })
+        : t(
+            'Which character also shares the sound clue {component} ({readings})?',
+            {
+              component: check.component.glyph,
+              readings: check.component.detail || '—',
+            }
+          );
+    box.append(prompt);
+    const options = document.createElement('div');
+    options.className = 'radical-check-options';
+    for (const option of check.options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'radical-check-option';
+      button.dataset.choice = option.char;
+      const glyph = document.createElement('b');
+      glyph.textContent = option.char;
+      const pinyin = document.createElement('span');
+      pinyin.className = 'radical-check-pinyin';
+      pinyin.textContent = option.pinyin || '';
+      const definition = document.createElement('span');
+      definition.className = 'radical-check-definition';
+      definition.textContent = option.definition || '';
+      button.append(glyph, pinyin, definition);
+      if (state.radicalCheckAnswered) {
+        if (option.char === check.correct) button.classList.add('is-correct');
+        if (
+          option.char === state.radicalCheckChoice &&
+          option.char !== check.correct
+        ) {
+          button.classList.add('is-wrong');
+        }
+        button.disabled = true;
+        button.setAttribute('aria-disabled', 'true');
+      } else {
+        button.addEventListener('click', () => answerRadicalCheck(option.char));
+      }
+      options.append(button);
+    }
+    box.append(options);
+    if (state.radicalCheckAnswered) {
+      const correctOption = check.options.find(
+        (item) => item.char === check.correct
+      );
+      const same = state.radicalCheckChoice === check.correct;
+      const feedback = document.createElement('p');
+      feedback.className =
+        'radical-check-feedback ' + (same ? 'is-correct' : 'is-wrong');
+      feedback.textContent = t(same ? 'Yes — {answer} also uses {component}.' : 'Not quite. {answer} also uses {component}.', {
+        answer:
+          check.correct +
+          (correctOption && correctOption.definition
+            ? ' (' + correctOption.definition + ')'
+            : ''),
+        component:
+          check.component.glyph + ' (' + (check.component.detail || '—') + ')',
+      });
+      box.append(feedback);
+    }
+    container.append(box);
+  }
+
   function appendGenericStructureLogic(wrapper, structure, char) {
     const api = window.Radicals;
     if (!api || !structure) return;
@@ -5042,17 +5139,40 @@
         ? api.getMeaningExamples(semantic.glyph, char, 4)
         : [];
     if (examples.length) {
-      const compare = document.createElement('p');
-      compare.textContent = t('Other {component} characters: {examples}.', {
+      const family = document.createElement('div');
+      family.className = 'radical-meaning-family';
+      const familyLabel = document.createElement('span');
+      familyLabel.className = 'radical-meaning-family-label';
+      familyLabel.textContent = t('More with {component} ({detail})', {
         component: semantic.glyph,
-        examples: examples
-          .map(
-            (item) =>
-              item.char + (item.definition ? ' (' + item.definition + ')' : '')
-          )
-          .join(' · '),
+        detail,
       });
-      box.append(compare);
+      family.append(familyLabel);
+      for (const item of examples) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'radical-meaning-example';
+        button.title = [item.char, item.pinyin, item.definition]
+          .filter(Boolean)
+          .join(' · ');
+        const glyph = document.createElement('b');
+        glyph.textContent = item.char;
+        const pinyin = document.createElement('span');
+        pinyin.className = 'radical-meaning-example-pinyin';
+        pinyin.textContent = item.pinyin || '';
+        const meaning = document.createElement('span');
+        meaning.className = 'radical-meaning-example-meaning';
+        meaning.textContent = item.definition || '';
+        button.append(glyph, pinyin, meaning);
+        button.addEventListener('click', () =>
+          openFloatingDictionary(item.char, {
+            pinyin: item.pinyin,
+            definition: item.definition,
+          })
+        );
+        family.append(button);
+      }
+      box.append(family);
     }
     wrapper.append(box);
   }
@@ -5470,13 +5590,23 @@
     if (els.radicalResult) {
       els.radicalResult.replaceChildren();
       if (state.radicalAnswered) {
+        if (state.radicalCheckFor !== question.char) {
+          state.radicalCheckFor = question.char;
+          state.radicalCheck =
+            typeof api.buildFamilyCheck === 'function'
+              ? api.buildFamilyCheck(question.char)
+              : null;
+          state.radicalCheckChoice = '';
+          state.radicalCheckAnswered = false;
+        }
         appendStructureAnalysis(els.radicalResult, question.char, radical);
-        appendHistoricalForms(els.radicalResult, question.char);
         appendSoundFamilyBlock(
           els.radicalResult,
           question.soundComponent,
           question.char
         );
+        appendFamilyCheck(els.radicalResult, question);
+        appendHistoricalForms(els.radicalResult, question.char);
         appendRadicalExamples(els.radicalResult, radical);
       }
     }

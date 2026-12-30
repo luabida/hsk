@@ -114,6 +114,9 @@ assert.strictEqual(ring.soundShortcut, true);
 assert.strictEqual(ring.semanticComponents[0].meaning, 'jade');
 assert.strictEqual(ring.soundComponents[0].glyph, '睘');
 assert.strictEqual(R.getStructure('珠').semanticComponents[0].meaning, 'jade');
+const waterExamples = R.getMeaningExamples('氵', '河', 3);
+assert.ok(waterExamples.length >= 2);
+assert.ok(waterExamples.every((item) => item.char !== '河' && item.char !== '氵'));
 
 const families = R.listSoundFamilies();
 assert.ok(families.length > 20);

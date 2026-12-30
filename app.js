@@ -4991,6 +4991,72 @@
     return { glyph, pinyin, meaning };
   }
 
+  function appendGenericStructureLogic(wrapper, structure, char) {
+    const api = window.Radicals;
+    if (!api || !structure) return;
+    const semantic = structure.semanticComponents && structure.semanticComponents[0];
+    const sound = structure.soundComponents && structure.soundComponents[0];
+    if (!semantic || !sound) return;
+    const box = document.createElement('div');
+    box.className = 'radical-structure-logic';
+    const definition = String(structure.definition || getCharDetails(char).definition || '')
+      .split(';')[0]
+      .trim();
+    const detail = semantic.meaning || semantic.detail || '—';
+    const meaningLine = document.createElement('p');
+    meaningLine.textContent = t(
+      'Meaning field: {component} (“{detail}”) gives {char} (“{definition}”) its semantic direction.',
+      {
+        component: semantic.glyph,
+        detail,
+        char,
+        definition: definition || '—',
+      }
+    );
+    box.append(meaningLine);
+    const readings = String(sound.pinyin || sound.detail || '').trim();
+    const soundDetails = getCharDetails(sound.glyph);
+    const ownMeaning = String(soundDetails.definition || '')
+      .split(';')[0]
+      .trim();
+    const soundLine = document.createElement('p');
+    soundLine.textContent = ownMeaning
+      ? t(
+          'Sound clue: {component} ({readings}) mainly supplies the pronunciation; its own meaning—“{ownMeaning}”—does not have to fit.',
+          {
+            component: sound.glyph,
+            readings: readings || '—',
+            ownMeaning,
+          }
+        )
+      : t(
+          'Sound clue: {component} ({readings}) mainly supplies the pronunciation.',
+          {
+            component: sound.glyph,
+            readings: readings || '—',
+          }
+        );
+    box.append(soundLine);
+    const examples =
+      typeof api.getMeaningExamples === 'function'
+        ? api.getMeaningExamples(semantic.glyph, char, 4)
+        : [];
+    if (examples.length) {
+      const compare = document.createElement('p');
+      compare.textContent = t('Other {component} characters: {examples}.', {
+        component: semantic.glyph,
+        examples: examples
+          .map(
+            (item) =>
+              item.char + (item.definition ? ' (' + item.definition + ')' : '')
+          )
+          .join(' · '),
+      });
+      box.append(compare);
+    }
+    wrapper.append(box);
+  }
+
   function appendStructureAnalysis(container, char, radical) {
     const api = window.Radicals;
     if (!api) return;
@@ -5069,6 +5135,8 @@
       logic.className = 'radical-structure-logic';
       logic.textContent = structure.logic;
       wrap.append(logic);
+    } else {
+      appendGenericStructureLogic(wrap, structure, char);
     }
 
     const notes = [];

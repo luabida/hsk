@@ -6,6 +6,7 @@
   let componentPoolCache = null;
   let soundFamiliesCache = null;
   let contextCache = null;
+  let meaningExamplesCache = null;
 
   function radicalPinyin(glyph) {
     const meanings = root.HANZI_MEANINGS || {};
@@ -543,6 +544,40 @@
     return componentPoolCache;
   }
 
+  function getMeaningExamples(glyph, excludeChar, limit) {
+    const key = String(glyph == null ? '' : glyph);
+    if (!key) return [];
+    if (!meaningExamplesCache) {
+      meaningExamplesCache = new Map();
+      const state = ensureBuilt();
+      for (const char of state.lexiconChars) {
+        const structure = getStructure(char);
+        if (!structure || !structure.decodable) continue;
+        const row = root.WORD_LEXICON && root.WORD_LEXICON[char];
+        const pinyin = Array.isArray(row)
+          ? String(row[0] || '').split(/[;,]/)[0].trim()
+          : '';
+        const definition = Array.isArray(row)
+          ? String(row[2] || '').split(';')[0].trim()
+          : String(structure.definition || '').split(';')[0].trim();
+        for (const component of structure.semanticComponents || []) {
+          if (!meaningExamplesCache.has(component.glyph)) {
+            meaningExamplesCache.set(component.glyph, []);
+          }
+          meaningExamplesCache.get(component.glyph).push({
+            char,
+            pinyin,
+            definition,
+          });
+        }
+      }
+    }
+    const list = meaningExamplesCache.get(key) || [];
+    return list
+      .filter((item) => item.char !== glyph && item.char !== excludeChar)
+      .slice(0, limit || 4);
+  }
+
   function listRadicals() {
     return ensureBuilt().radicalList.slice();
   }
@@ -894,6 +929,7 @@
     getRadicalForCharacter,
     getStructure,
     getContext,
+    getMeaningExamples,
     hasDecodeExample,
     buildCharacterQuestion,
     buildRadicalQuestion,

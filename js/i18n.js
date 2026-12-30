@@ -61,6 +61,14 @@
       'Dica de significado colocada: {component} ({meaning}). Agora encontre a dica sonora.',
     'Sound family: {component}': 'Família sonora: {component}',
     'Historical forms': 'Formas históricas',
+    'Meaning field: {component} (“{detail}”) gives {char} (“{definition}”) its semantic direction.':
+      'Campo semântico: {component} (“{detail}”) dá a {char} (“{definition}”) sua direção de significado.',
+    'Sound clue: {component} ({readings}) mainly supplies the pronunciation; its own meaning—“{ownMeaning}”—does not have to fit.':
+      'Dica sonora: {component} ({readings}) fornece principalmente a pronúncia; seu próprio significado — “{ownMeaning}” — não precisa se encaixar.',
+    'Sound clue: {component} ({readings}) mainly supplies the pronunciation.':
+      'Dica sonora: {component} ({readings}) fornece principalmente a pronúncia.',
+    'Other {component} characters: {examples}.':
+      'Outros caracteres com {component}: {examples}.',
     'Oracle bone': 'Ossos oraculares',
     Bronze: 'Bronze',
     Seal: 'Selo',

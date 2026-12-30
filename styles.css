@@ -9391,3 +9391,12 @@ button.adverbs-adverb {
   font-size: 11.5px;
   line-height: 1.45;
 }
+
+
+.radical-structure-logic p {
+  margin: 0;
+}
+
+.radical-structure-logic p + p {
+  margin-top: 3px;
+}

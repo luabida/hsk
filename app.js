@@ -2122,6 +2122,7 @@
     const plain = { pinyin: opts.pinyin, definition: opts.definition };
     if (Array.isArray(opts.roles)) plain.roles = opts.roles.slice();
     if (opts.contextRole) plain.contextRole = opts.contextRole;
+    if (opts.measure) plain.measure = true;
     return plain;
   }
 
@@ -2145,6 +2146,52 @@
     }
   }
 
+  function createMeasureCallout(classifier) {
+    const api = window.MeasureWords;
+    const box = document.createElement('div');
+    box.className = 'floating-measure-callout';
+    const head = document.createElement('div');
+    head.className = 'floating-measure-callout-head';
+    const label = document.createElement('span');
+    label.className = 'floating-measure-callout-label';
+    label.textContent = t('Measure word');
+    const pinyin = document.createElement('span');
+    pinyin.className = 'floating-measure-callout-pinyin';
+    pinyin.textContent = classifier.pinyin || '';
+    head.append(label, pinyin);
+    const definition = document.createElement('p');
+    definition.className = 'floating-measure-callout-definition';
+    definition.textContent = classifier.en || '';
+    box.append(head, definition);
+    const nouns =
+      api && typeof api.getNounsForClassifier === 'function'
+        ? api.getNounsForClassifier(classifier.zh)
+        : [];
+    if (nouns.length) {
+      const examples = document.createElement('div');
+      examples.className = 'floating-measure-callout-examples';
+      const examplesLabel = document.createElement('span');
+      examplesLabel.className = 'floating-measure-callout-examples-label';
+      examplesLabel.textContent = t('Examples') + ':';
+      examples.append(examplesLabel);
+      for (const noun of nouns.slice(0, 8)) {
+        const chip = document.createElement('span');
+        chip.className = 'floating-measure-callout-example';
+        chip.textContent = '一' + classifier.zh + noun.zh;
+        chip.title = noun.en || '';
+        examples.append(chip);
+      }
+      if (nouns.length > 8) {
+        const more = document.createElement('span');
+        more.className = 'floating-measure-callout-more';
+        more.textContent = '+' + (nouns.length - 8);
+        examples.append(more);
+      }
+      box.append(examples);
+    }
+    return box;
+  }
+
   function renderFloatingDictionary() {
     const container = els.floatingDictionaryBody;
     if (!container) return;
@@ -2164,6 +2211,10 @@
     }
     const text = current.text;
     const options = current.options || {};
+    if (options.measure && window.MeasureWords) {
+      const classifier = window.MeasureWords.getClassifier(text);
+      if (classifier) container.append(createMeasureCallout(classifier));
+    }
     if (Array.from(text).length > 1) {
       const wordEntry = getOriginWordEntry(text, options);
       if (wordEntry) {
@@ -4622,6 +4673,7 @@
           openFloatingDictionary(classifier.zh, {
             pinyin: classifier.pinyin,
             definition: classifier.en,
+            measure: true,
           });
         });
         els.measureDirectory.append(button);

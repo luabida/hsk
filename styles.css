@@ -9283,3 +9283,91 @@ button.adverbs-adverb {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+
+/* ---------- Floating measure-word callout ---------- */
+
+.floating-measure-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border: 1px solid rgba(169, 52, 42, 0.22);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.floating-measure-callout-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.floating-measure-callout-label {
+  color: var(--accent-dark);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.floating-measure-callout-pinyin {
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.floating-measure-callout-definition {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.floating-measure-callout-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.floating-measure-callout-examples-label {
+  color: var(--muted);
+}
+
+.floating-measure-callout-example {
+  padding: 2px 6px;
+  border: 1px solid rgba(169, 52, 42, 0.18);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--hanzi-font);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.floating-measure-callout-more {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.origin-chip {
+  align-items: center;
+}
+
+.floating-dictionary .origin-chip {
+  min-height: 0;
+  padding: 2px 6px;
+  gap: 3px;
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+
+.floating-dictionary .origin-chip b {
+  font-size: 13px;
+  line-height: 1;
+}

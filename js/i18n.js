@@ -501,6 +501,7 @@
 
     'Guess the measure word': 'Adivinhe o classificador',
     'Measure word practice': 'Prática de classificadores',
+    'Measure word': 'Classificador',
     'Measure word options': 'Opções de classificadores',
     'Next noun': 'Próximo substantivo',
     Skip: 'Pular',

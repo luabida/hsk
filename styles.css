@@ -9365,3 +9365,22 @@ button.adverbs-adverb {
 .radicals-result:empty {
   display: none;
 }
+
+/* ---------- Keep next actions reachable while scrolling ---------- */
+
+.measure-actions,
+.radicals-actions,
+.mood-actions,
+.adverbs-actions {
+  position: sticky;
+  bottom: calc(var(--mobile-nav-h, 0px) + 10px + env(safe-area-inset-bottom));
+  z-index: 15;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 20px rgba(25, 28, 24, 0.1);
+  backdrop-filter: blur(10px);
+}

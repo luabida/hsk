@@ -9346,3 +9346,12 @@ button.adverbs-adverb {
   color: var(--muted);
   font-size: 11px;
 }
+
+
+.radicals-result {
+  margin-top: 14px;
+}
+
+.radicals-result:empty {
+  display: none;
+}

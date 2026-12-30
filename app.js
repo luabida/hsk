@@ -5389,84 +5389,17 @@
       }
     }
 
-    if (els.radicalFeedback) {
-      els.radicalFeedback.replaceChildren();
-      if (
-        state.radicalStep === 'meaning' &&
-        state.radicalWrongGlyph &&
-        !state.radicalAnswered
-      ) {
-        const wrongInfo = componentTileInfo(
-          state.radicalWrongGlyph,
-          question
-        );
-        const p = document.createElement('p');
-        p.className = 'radical-try-feedback';
-        p.textContent = t(
-          '{component} means “{meaning}”. That is not the meaning clue for {char}. Try another component.',
-          {
-            component:
-              wrongInfo.glyph +
-              (wrongInfo.pinyin ? ' (' + wrongInfo.pinyin + ')' : ''),
-            meaning: wrongInfo.meaning || '—',
-            char: question.char,
-          }
-        );
-        els.radicalFeedback.append(p);
-      } else if (
-        state.radicalStep === 'sound' &&
-        state.radicalWrongGlyph &&
-        !state.radicalAnswered
-      ) {
-        const wrongInfo = componentTileInfo(
-          state.radicalWrongGlyph,
-          question
-        );
-        const p = document.createElement('p');
-        p.className = 'radical-try-feedback';
-        p.textContent = wrongInfo.pinyin
-          ? t(
-              '{component} reads {pinyin}, which does not hint {char}. Try another component.',
-              {
-                component: wrongInfo.glyph,
-                pinyin: wrongInfo.pinyin,
-                char: question.char,
-              }
-            )
-          : t(
-              '{component} does not hint the sound of {char}. Try another component.',
-              {
-                component: wrongInfo.glyph,
-                char: question.char,
-              }
-            );
-        els.radicalFeedback.append(p);
-      } else if (
-        state.radicalStep === 'sound' &&
-        state.radicalMeaningPlaced &&
-        !state.radicalAnswered
-      ) {
-        const p = document.createElement('p');
-        p.className = 'radical-step-confirm';
-        p.textContent = t(
-          'Meaning clue placed: {component} ({meaning}). Now find the sound clue.',
-          {
-            component: question.meaningComponent.glyph,
-            meaning: meaningInfo.meaning || '—',
-          }
-        );
-        els.radicalFeedback.append(p);
-      }
-
+    if (els.radicalResult) {
+      els.radicalResult.replaceChildren();
       if (state.radicalAnswered) {
-        appendStructureAnalysis(els.radicalFeedback, question.char, radical);
-        appendHistoricalForms(els.radicalFeedback, question.char);
+        appendStructureAnalysis(els.radicalResult, question.char, radical);
+        appendHistoricalForms(els.radicalResult, question.char);
         appendSoundFamilyBlock(
-          els.radicalFeedback,
+          els.radicalResult,
           question.soundComponent,
           question.char
         );
-        appendRadicalExamples(els.radicalFeedback, radical);
+        appendRadicalExamples(els.radicalResult, radical);
       }
     }
 
@@ -8298,7 +8231,7 @@
     els.radicalSoundSlot = $('radicalSoundSlot');
     els.radicalSoundValue = $('radicalSoundValue');
     els.radicalOptions = $('radicalOptions');
-    els.radicalFeedback = $('radicalFeedback');
+    els.radicalResult = $('radicalResult');
     els.radicalNextBtn = $('radicalNextBtn');
     els.radicalSkipBtn = $('radicalSkipBtn');
     els.radicalsDirectoryMeta = $('radicalsDirectoryMeta');

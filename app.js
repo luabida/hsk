@@ -2155,14 +2155,11 @@
     const label = document.createElement('span');
     label.className = 'floating-measure-callout-label';
     label.textContent = t('Measure word');
-    const pinyin = document.createElement('span');
-    pinyin.className = 'floating-measure-callout-pinyin';
-    pinyin.textContent = classifier.pinyin || '';
-    head.append(label, pinyin);
-    const definition = document.createElement('p');
+    const definition = document.createElement('span');
     definition.className = 'floating-measure-callout-definition';
     definition.textContent = classifier.en || '';
-    box.append(head, definition);
+    head.append(label, definition);
+    box.append(head);
     const nouns =
       api && typeof api.getNounsForClassifier === 'function'
         ? api.getNounsForClassifier(classifier.zh)
@@ -2170,23 +2167,14 @@
     if (nouns.length) {
       const examples = document.createElement('div');
       examples.className = 'floating-measure-callout-examples';
-      const examplesLabel = document.createElement('span');
-      examplesLabel.className = 'floating-measure-callout-examples-label';
-      examplesLabel.textContent = t('Examples') + ':';
-      examples.append(examplesLabel);
-      for (const noun of nouns.slice(0, 8)) {
-        const chip = document.createElement('span');
-        chip.className = 'floating-measure-callout-example';
-        chip.textContent = '一' + classifier.zh + noun.zh;
-        chip.title = noun.en || '';
-        examples.append(chip);
-      }
-      if (nouns.length > 8) {
-        const more = document.createElement('span');
-        more.className = 'floating-measure-callout-more';
-        more.textContent = '+' + (nouns.length - 8);
-        examples.append(more);
-      }
+      const items = nouns
+        .slice(0, 4)
+        .map((noun) => '一' + classifier.zh + noun.zh);
+      examples.textContent =
+        t('Examples') +
+        ': ' +
+        items.join(' · ') +
+        (nouns.length > items.length ? ' …' : '');
       box.append(examples);
     }
     return box;

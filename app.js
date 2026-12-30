@@ -113,6 +113,7 @@
     radicalCheckFor: null,
     radicalCheckChoice: '',
     radicalCheckAnswered: false,
+    radicalCheckCount: 0,
     radicalStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     radicalQuestionStartedAt: 0,
     radicalQuery: '',
@@ -5020,72 +5021,211 @@
     box.append(head);
     const prompt = document.createElement('p');
     prompt.className = 'radical-check-prompt';
-    prompt.textContent =
-      check.type === 'meaning'
-        ? t('Which character also uses {component} ({detail})?', {
-            component: check.component.glyph,
-            detail: check.component.detail || '—',
-          })
-        : t(
-            'Which character also shares the sound clue {component} ({readings})?',
-            {
-              component: check.component.glyph,
-              readings: check.component.detail || '—',
-            }
-          );
+    if (check.type === 'unseen') {
+      prompt.textContent = t('Which meaning field fits {char} ({pinyin})?', {
+        char: check.word.char,
+        pinyin: check.word.pinyin || '—',
+      });
+    } else if (check.type === 'swap') {
+      prompt.textContent = t('Which character means “{definition}”?', {
+        definition: check.word.definition || '—',
+      });
+    } else if (check.type === 'blind') {
+      prompt.textContent = t('Which character also uses {component}?', {
+        component: check.component.glyph,
+      });
+    } else {
+      prompt.textContent = t(
+        'Which character also shares the sound clue {component} ({readings})?',
+        {
+          component: check.component.glyph,
+          readings: check.component.detail || '—',
+        }
+      );
+    }
     box.append(prompt);
     const options = document.createElement('div');
-    options.className = 'radical-check-options';
+    options.className =
+      'radical-check-options' +
+      (check.type === 'unseen' ? ' is-text' : '');
     for (const option of check.options) {
+      const value =
+        check.type === 'unseen' ? option.label : option.char;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'radical-check-option';
-      button.dataset.choice = option.char;
-      const glyph = document.createElement('b');
-      glyph.textContent = option.char;
-      const pinyin = document.createElement('span');
-      pinyin.className = 'radical-check-pinyin';
-      pinyin.textContent = option.pinyin || '';
-      const definition = document.createElement('span');
-      definition.className = 'radical-check-definition';
-      definition.textContent = option.definition || '';
-      button.append(glyph, pinyin, definition);
+      button.className =
+        'radical-check-option' + (check.type === 'unseen' ? ' is-text' : '');
+      button.dataset.choice = value;
+      if (check.type === 'unseen') {
+        const text = document.createElement('span');
+        text.className = 'radical-check-text';
+        text.textContent = option.label;
+        button.append(text);
+      } else {
+        const glyph = document.createElement('b');
+        glyph.textContent = option.char;
+        const pinyin = document.createElement('span');
+        pinyin.className = 'radical-check-pinyin';
+        pinyin.textContent = option.pinyin || '';
+        button.append(glyph, pinyin);
+        if (check.type === 'sound') {
+          const definition = document.createElement('span');
+          definition.className = 'radical-check-definition';
+          definition.textContent = option.definition || '';
+          button.append(definition);
+        }
+      }
       if (state.radicalCheckAnswered) {
-        if (option.char === check.correct) button.classList.add('is-correct');
-        if (
-          option.char === state.radicalCheckChoice &&
-          option.char !== check.correct
-        ) {
+        if (value === check.correct) button.classList.add('is-correct');
+        if (value === state.radicalCheckChoice && value !== check.correct) {
           button.classList.add('is-wrong');
         }
         button.disabled = true;
         button.setAttribute('aria-disabled', 'true');
       } else {
-        button.addEventListener('click', () => answerRadicalCheck(option.char));
+        button.addEventListener('click', () => answerRadicalCheck(value));
       }
       options.append(button);
     }
     box.append(options);
     if (state.radicalCheckAnswered) {
-      const correctOption = check.options.find(
-        (item) => item.char === check.correct
-      );
       const same = state.radicalCheckChoice === check.correct;
       const feedback = document.createElement('p');
       feedback.className =
         'radical-check-feedback ' + (same ? 'is-correct' : 'is-wrong');
-      feedback.textContent = t(same ? 'Yes — {answer} also uses {component}.' : 'Not quite. {answer} also uses {component}.', {
-        answer:
-          check.correct +
-          (correctOption && correctOption.definition
-            ? ' (' + correctOption.definition + ')'
-            : ''),
-        component:
-          check.component.glyph + ' (' + (check.component.detail || '—') + ')',
-      });
+      if (check.type === 'unseen') {
+        feedback.textContent = t(
+          same
+            ? 'Yes — {word} belongs to “{field}”.'
+            : 'Not quite. {word} belongs to “{field}”.',
+          {
+            word:
+              check.word.char +
+              (check.word.definition ? ' (' + check.word.definition + ')' : ''),
+            field: check.correct,
+          }
+        );
+      } else if (check.type === 'swap') {
+        feedback.textContent = t(
+          same
+            ? 'Yes — {answer} means “{definition}”.'
+            : 'Not quite. {answer} means “{definition}”.',
+          {
+            answer:
+              check.word.char +
+              (check.word.pinyin ? ' (' + check.word.pinyin + ')' : ''),
+            definition: check.word.definition || '—',
+          }
+        );
+      } else {
+        const correctOption = check.options.find(
+          (item) => item.char === check.correct
+        );
+        feedback.textContent = t(
+          same
+            ? 'Yes — {answer} also uses {component}.'
+            : 'Not quite. {answer} also uses {component}.',
+          {
+            answer:
+              check.correct +
+              (correctOption && correctOption.definition
+                ? ' (' + correctOption.definition + ')'
+                : ''),
+            component:
+              check.component.glyph +
+              ' (' +
+              (check.component.detail || '—') +
+              ')',
+          }
+        );
+      }
       box.append(feedback);
     }
     container.append(box);
+  }
+
+  function splitPinyinReadings(value) {
+    return String(value || '')
+      .split(/[;,/]/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+
+  function toneSkeleton(value) {
+    return String(value || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function bestPinyinRhyme(targetPinyin, soundPinyin) {
+    const targets = splitPinyinReadings(targetPinyin);
+    const sounds = splitPinyinReadings(soundPinyin);
+    let best = null;
+    for (const target of targets) {
+      for (const sound of sounds) {
+        const t = toneSkeleton(target);
+        const s = toneSkeleton(sound);
+        let length = 0;
+        while (
+          length < Math.min(t.length, s.length) &&
+          t[t.length - 1 - length] === s[s.length - 1 - length]
+        ) {
+          length += 1;
+        }
+        if (!length) continue;
+        if (!best || length > best.length) {
+          best = { length, target, sound };
+        }
+      }
+    }
+    if (!best) return null;
+    return {
+      targetPrefix: best.target.slice(0, -best.length),
+      targetSuffix: best.target.slice(-best.length),
+      soundPrefix: best.sound.slice(0, -best.length),
+      soundSuffix: best.sound.slice(-best.length),
+    };
+  }
+
+  function appendRhymeSegment(container, prefix, suffix) {
+    container.append(document.createTextNode(prefix));
+    const mark = document.createElement('mark');
+    mark.className = 'radical-rhyme-mark';
+    mark.textContent = suffix;
+    container.append(mark);
+  }
+
+  function appendRhymeCompare(wrapper, structure, char) {
+    const sound = structure.soundComponents && structure.soundComponents[0];
+    if (!sound) return;
+    const rhyme = bestPinyinRhyme(
+      structure.pinyin,
+      sound.pinyin || sound.detail
+    );
+    if (!rhyme) return;
+    const line = document.createElement('p');
+    line.className = 'radical-rhyme-line';
+    line.append(document.createTextNode(t('Sound match') + ': '));
+    const soundSpan = document.createElement('span');
+    soundSpan.className = 'radical-rhyme-item is-sound';
+    const soundGlyph = document.createElement('b');
+    soundGlyph.textContent = sound.glyph;
+    const soundReading = document.createElement('span');
+    appendRhymeSegment(soundReading, rhyme.soundPrefix, rhyme.soundSuffix);
+    soundSpan.append(soundGlyph, document.createTextNode(' '), soundReading);
+    const targetSpan = document.createElement('span');
+    targetSpan.className = 'radical-rhyme-item is-meaning';
+    const targetGlyph = document.createElement('b');
+    targetGlyph.textContent = char;
+    const targetReading = document.createElement('span');
+    appendRhymeSegment(targetReading, rhyme.targetPrefix, rhyme.targetSuffix);
+    targetSpan.append(targetGlyph, document.createTextNode(' '), targetReading);
+    const arrow = document.createElement('span');
+    arrow.className = 'radical-rhyme-arrow';
+    arrow.textContent = '→';
+    line.append(soundSpan, arrow, targetSpan);
+    wrapper.append(line);
   }
 
   function appendGenericStructureLogic(wrapper, structure, char) {
@@ -5148,6 +5288,55 @@
         detail,
       });
       family.append(familyLabel);
+      const splitPanel = document.createElement('div');
+      splitPanel.className = 'radical-meaning-split hidden';
+      const showSplit = (item) => {
+        const exampleStructure = api.getStructure(item.char);
+        splitPanel.replaceChildren();
+        const line = document.createElement('div');
+        line.className = 'radical-split-formula';
+        const head = document.createElement('b');
+        head.textContent = item.char;
+        line.append(head);
+        if (exampleStructure) {
+          const parts = exampleStructure.components.filter(
+            (component) =>
+              !component.placeholder && component.role !== 'deleted'
+          );
+          if (parts.length) {
+            const eq = document.createElement('span');
+            eq.textContent = '=';
+            line.append(eq);
+            parts.forEach((component, index) => {
+              if (index > 0) {
+                const plus = document.createElement('span');
+                plus.textContent = '+';
+                line.append(plus);
+              }
+              const part = document.createElement('span');
+              part.className =
+                'radical-split-part is-' + component.role;
+              const glyph = document.createElement('b');
+              glyph.textContent = component.glyph;
+              const detail = document.createElement('small');
+              detail.textContent =
+                component.role === 'sound'
+                  ? component.pinyin || component.detail || ''
+                  : component.meaning || component.detail || '';
+              part.append(glyph, detail);
+              line.append(part);
+            });
+          }
+        }
+        if (item.definition) {
+          const gloss = document.createElement('span');
+          gloss.className = 'radical-split-gloss';
+          gloss.textContent = '— ' + item.definition;
+          line.append(gloss);
+        }
+        splitPanel.append(line);
+        splitPanel.classList.remove('hidden');
+      };
       for (const item of examples) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -5164,15 +5353,21 @@
         meaning.className = 'radical-meaning-example-meaning';
         meaning.textContent = item.definition || '';
         button.append(glyph, pinyin, meaning);
-        button.addEventListener('click', () =>
-          openFloatingDictionary(item.char, {
-            pinyin: item.pinyin,
-            definition: item.definition,
-          })
-        );
+        button.addEventListener('click', () => {
+          const wasActive = button.classList.contains('is-active');
+          family
+            .querySelectorAll('.radical-meaning-example.is-active')
+            .forEach((node) => node.classList.remove('is-active'));
+          if (wasActive) {
+            splitPanel.classList.add('hidden');
+            return;
+          }
+          button.classList.add('is-active');
+          showSplit(item);
+        });
         family.append(button);
       }
-      box.append(family);
+      box.append(family, splitPanel);
     }
     wrapper.append(box);
   }
@@ -5249,6 +5444,7 @@
       formula.append(chip);
     });
     wrap.append(formula);
+    appendRhymeCompare(wrap, structure, char);
 
     if (structure.logic) {
       const logic = document.createElement('p');
@@ -5593,9 +5789,13 @@
       if (state.radicalAnswered) {
         if (state.radicalCheckFor !== question.char) {
           state.radicalCheckFor = question.char;
+          const checkTypes = ['blind', 'unseen', 'sound', 'swap'];
+          const preferredType =
+            checkTypes[state.radicalCheckCount % checkTypes.length];
+          state.radicalCheckCount += 1;
           state.radicalCheck =
             typeof api.buildFamilyCheck === 'function'
-              ? api.buildFamilyCheck(question.char)
+              ? api.buildFamilyCheck(question.char, null, preferredType)
               : null;
           state.radicalCheckChoice = '';
           state.radicalCheckAnswered = false;

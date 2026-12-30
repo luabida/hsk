@@ -79,6 +79,22 @@
       'Sim — {answer} também usa {component}.',
     'Not quite. {answer} also uses {component}.':
       'Não foi dessa vez. {answer} também usa {component}.',
+    'Sound only': 'Apenas som',
+    'Sound match': 'Correspondência sonora',
+    'Which character also uses {component}?':
+      'Qual caractere também usa {component}?',
+    'Which meaning field fits {char} ({pinyin})?':
+      'Qual campo de significado se encaixa em {char} ({pinyin})?',
+    'Which character means “{definition}”?':
+      'Qual caractere significa “{definition}”?',
+    'Yes — {word} belongs to “{field}”.':
+      'Sim — {word} pertence a “{field}”.',
+    'Not quite. {word} belongs to “{field}”.':
+      'Não foi dessa vez. {word} pertence a “{field}”.',
+    'Yes — {answer} means “{definition}”.':
+      'Sim — {answer} significa “{definition}”.',
+    'Not quite. {answer} means “{definition}”.':
+      'Não foi dessa vez. {answer} significa “{definition}”.',
     'Oracle bone': 'Ossos oraculares',
     Bronze: 'Bronze',
     Seal: 'Selo',

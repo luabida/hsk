@@ -603,17 +603,21 @@
       const structure = getStructure(char);
       if (!structure || !structure.decodable) continue;
       const summary = summaryForChar(char);
+      const semanticComponent = structure.semanticComponents[0];
+      const soundComponent = structure.soundComponents[0];
       list.push({
         ...summary,
-        semantic: structure.semanticComponents[0].glyph,
-        sound: structure.soundComponents[0].glyph,
+        semantic: semanticComponent.glyph,
+        semanticDetail: semanticComponent.meaning || semanticComponent.detail || '',
+        sound: soundComponent.glyph,
+        soundReadings: soundComponent.pinyin || soundComponent.detail || '',
       });
     }
     checkableCharsCache = list;
     return list;
   }
 
-  function buildFamilyCheck(char, rng) {
+  function buildFamilyCheck(char, rng, preferredType) {
     const structure = getStructure(char);
     if (!structure || !structure.decodable) return null;
     const random = rng || Math.random;
@@ -621,6 +625,10 @@
     const sound = structure.soundComponents[0];
     const all = checkableChars();
     const meaningExamples = getMeaningExamples(semantic.glyph, char, 20);
+    const semanticDetail = semantic.meaning || semantic.detail || '';
+    const soundReadings = sound.pinyin || sound.detail || '';
+    const checks = {};
+
     if (meaningExamples.length) {
       const correct = pick(meaningExamples, rng);
       const distractorPool = all.filter(
@@ -631,18 +639,44 @@
       );
       const distractors = shuffle(distractorPool, rng).slice(0, 2);
       if (distractors.length === 2) {
-        return {
-          type: 'meaning',
+        checks.blind = {
+          type: 'blind',
           target: char,
-          component: {
-            glyph: semantic.glyph,
-            detail: semantic.meaning || semantic.detail || '',
-          },
+          component: { glyph: semantic.glyph, detail: semanticDetail },
           correct: correct.char,
           options: shuffle([correct, ...distractors], rng),
         };
       }
+      if (semanticDetail) {
+        const fieldPool = Array.from(
+          new Set(
+            all
+              .filter((item) => item.semantic !== semantic.glyph)
+              .map((item) => item.semanticDetail)
+              .filter(Boolean)
+          )
+        );
+        const fieldDistractors = shuffle(fieldPool, rng).slice(0, 2);
+        if (fieldDistractors.length === 2) {
+          checks.unseen = {
+            type: 'unseen',
+            target: char,
+            component: { glyph: semantic.glyph, detail: semanticDetail },
+            word: {
+              char: correct.char,
+              pinyin: correct.pinyin,
+              definition: correct.definition,
+            },
+            correct: semanticDetail,
+            options: shuffle(
+              [semanticDetail, ...fieldDistractors].map((label) => ({ label })),
+              rng
+            ),
+          };
+        }
+      }
     }
+
     const family = listSoundFamilies().find(
       (item) => item.glyph === sound.glyph
     );
@@ -661,20 +695,61 @@
         );
         const distractors = shuffle(distractorPool, rng).slice(0, 2);
         if (distractors.length === 2) {
-          return {
+          checks.sound = {
             type: 'sound',
             target: char,
-            component: {
-              glyph: sound.glyph,
-              detail: sound.pinyin || sound.detail || '',
-            },
+            component: { glyph: sound.glyph, detail: soundReadings },
             correct: correctChar,
             options: shuffle([correct, ...distractors], rng),
           };
         }
       }
     }
-    return null;
+
+    const sameSound = all.filter(
+      (item) =>
+        item.char !== char &&
+        item.char !== sound.glyph &&
+        item.sound === sound.glyph &&
+        item.definition
+    );
+    if (sameSound.length) {
+      const correct = pick(sameSound, rng);
+      const distractors = sameSound.filter(
+        (item) =>
+          item.char !== correct.char && item.semantic !== correct.semantic
+      );
+      if (distractors.length) {
+        const picked = shuffle(distractors, rng).slice(0, 2);
+        checks.swap = {
+          type: 'swap',
+          target: char,
+          component: { glyph: sound.glyph, detail: soundReadings },
+          word: {
+            char: correct.char,
+            pinyin: correct.pinyin,
+            definition: correct.definition,
+          },
+          correct: correct.char,
+          options: shuffle(
+            [correct, ...picked].map((item) => ({
+              char: item.char,
+              pinyin: item.pinyin,
+              definition: item.definition,
+            })),
+            rng
+          ),
+        };
+      }
+    }
+
+    const order = ['blind', 'unseen', 'sound', 'swap'];
+    const chosenType = order.includes(preferredType) ? preferredType : null;
+    if (chosenType && checks[chosenType]) return checks[chosenType];
+    const available = order.filter((type) => checks[type]);
+    if (!available.length) return null;
+    const fallback = available[Math.floor(random() * available.length)];
+    return checks[fallback];
   }
 
   function listRadicals() {

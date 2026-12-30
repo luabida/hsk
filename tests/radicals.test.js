@@ -117,12 +117,27 @@ assert.strictEqual(R.getStructure('珠').semanticComponents[0].meaning, 'jade');
 const waterExamples = R.getMeaningExamples('氵', '河', 3);
 assert.ok(waterExamples.length >= 2);
 assert.ok(waterExamples.every((item) => item.char !== '河' && item.char !== '氵'));
-const waterCheck = R.buildFamilyCheck('河', () => 0.2);
-assert.ok(waterCheck);
-assert.strictEqual(waterCheck.type, 'meaning');
-assert.ok(waterCheck.component.glyph === '氵');
-assert.ok(waterCheck.options.some((item) => item.char === waterCheck.correct));
-assert.strictEqual(new Set(waterCheck.options.map((item) => item.char)).size, 3);
+for (const type of ['blind', 'unseen', 'sound', 'swap']) {
+  const check = R.buildFamilyCheck('河', () => 0.2, type);
+  if (!check) continue;
+  assert.strictEqual(check.type, type);
+  assert.ok(check.options.length >= 2);
+  if (type === 'unseen') {
+    assert.ok(check.options.some((item) => item.label === check.correct));
+  } else {
+    assert.ok(check.options.some((item) => item.char === check.correct));
+    assert.strictEqual(
+      new Set(check.options.map((item) => item.char)).size,
+      check.options.length
+    );
+  }
+}
+const blindCheck = R.buildFamilyCheck('河', () => 0.2, 'blind');
+assert.ok(blindCheck && blindCheck.type === 'blind');
+assert.strictEqual(blindCheck.component.glyph, '氵');
+const unseenCheck = R.buildFamilyCheck('河', () => 0.2, 'unseen');
+assert.ok(unseenCheck && unseenCheck.type === 'unseen');
+assert.strictEqual(unseenCheck.word.char.length, 1);
 
 const families = R.listSoundFamilies();
 assert.ok(families.length > 20);

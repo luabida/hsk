@@ -5551,6 +5551,7 @@
     );
 
     if (els.radicalOptions) {
+      els.radicalOptions.classList.toggle('hidden', state.radicalAnswered);
       els.radicalOptions.replaceChildren();
       for (const tile of question.tiles) {
         const tileInfo = componentTileInfo(tile.glyph, question);

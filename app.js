@@ -5125,6 +5125,9 @@
     label.textContent = t('Historical forms');
     head.append(label);
     wrap.append(head);
+    const groups = document.createElement('div');
+    groups.className = 'radical-history-groups';
+    wrap.append(groups);
     for (const type of order) {
       const items = all.filter((item) => item.type === type);
       if (!items.length) continue;
@@ -5163,9 +5166,9 @@
         row.append(figure);
       }
       group.append(typeLabel, row);
-      wrap.append(group);
+      groups.append(group);
     }
-    if (!wrap.querySelector('.radical-history-group')) return;
+    if (!groups.querySelector('.radical-history-group')) return;
     container.append(wrap);
   }
 

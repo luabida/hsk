@@ -398,7 +398,18 @@
         bestLength = length;
       }
     }
-    const result = best ? { text: best, source: 'word' } : null;
+    let result = null;
+    if (best) {
+      const row = lexicon[best];
+      result = {
+        text: best,
+        source: 'word',
+        pinyin: Array.isArray(row) ? String(row[0] || '') : '',
+        definition: Array.isArray(row)
+          ? String(row[2] || '').split(';')[0].trim()
+          : '',
+      };
+    }
     contextCache.set(value, result);
     return result;
   }

@@ -98,6 +98,8 @@ assert.ok(board.tiles.some((tile) => !tile.isActual));
 
 assert.strictEqual(R.getContext('书').text, '一本书');
 assert.strictEqual(R.getContext('张').text, '开张');
+assert.strictEqual(R.getContext('张').pinyin, 'kāizhāng');
+assert.ok(R.getContext('俗').definition.length > 0);
 assert.strictEqual(R.getContext('渡').text, '渡过');
 const sellContext = R.getContext('卖');
 assert.ok(sellContext && sellContext.text.includes('卖'));

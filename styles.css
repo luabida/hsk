@@ -9340,3 +9340,9 @@ button.adverbs-adverb {
   font-size: 13px;
   line-height: 1;
 }
+
+
+.radical-context-info {
+  color: var(--muted);
+  font-size: 11px;
+}

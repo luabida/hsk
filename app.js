@@ -5311,6 +5311,16 @@
     if (state.radicalAnswered) {
       info.append(pinyinEl, enEl);
       els.radicalPrompt.append(wrap, info);
+      if (context && context.source === 'word' && context.definition) {
+        const contextInfo = document.createElement('div');
+        contextInfo.className = 'radical-prompt-info radical-context-info';
+        contextInfo.textContent =
+          context.text +
+          ' · ' +
+          (context.pinyin ? context.pinyin + ' · ' : '') +
+          context.definition;
+        els.radicalPrompt.append(contextInfo);
+      }
     } else {
       els.radicalPrompt.append(wrap);
     }

@@ -12,4 +12,4 @@ https://creativecommons.org/licenses/by-sa/4.0/
 Historical glyph images are sourced by Dong Chinese from Academia Sinica
 (academia-sinica) and zdic; the source is recorded for each image in
 data/historical-images.js. The image files are stored under
-assets/historical-images/.
+assets/historical-images/ and assets/radical-hints/.

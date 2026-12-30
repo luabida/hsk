@@ -114,6 +114,7 @@
     radicalCheckChoice: '',
     radicalCheckAnswered: false,
     radicalCheckCount: 0,
+    recentRadicalChars: [],
     radicalStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     radicalQuestionStartedAt: 0,
     radicalQuery: '',
@@ -4757,6 +4758,20 @@
     if (window.ProgressSync) window.ProgressSync.schedule();
   }
 
+  function pickFreshRadicalQuestion(radical, excludeChar) {
+    let question = createRadicalQuestion(radical, excludeChar);
+    if (!question) return null;
+    const recent = state.recentRadicalChars || [];
+    if (!recent.includes(question.char)) return question;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const alt = createRadicalQuestion(radical, question.char);
+      if (!alt) break;
+      if (!recent.includes(alt.char)) return alt;
+      question = alt;
+    }
+    return question;
+  }
+
   function pickRadicalTarget(excludeId) {
     const api = window.Radicals;
     if (!api) return null;
@@ -4772,15 +4787,29 @@
     if (!profileApi) return list[Math.floor(Math.random() * list.length)];
     const summary = getLearningSummary();
     const now = Date.now();
+    const recentMistakes = new Map();
+    const events =
+      state.learningState && Array.isArray(state.learningState.events)
+        ? state.learningState.events.slice(-80)
+        : [];
+    for (const event of events) {
+      if (event.feature !== 'radical' || event.correct) continue;
+      recentMistakes.set(
+        event.skillId,
+        (recentMistakes.get(event.skillId) || 0) + 1
+      );
+    }
     const weighted = [];
     let total = 0;
     for (const radical of list) {
-      const skill = summary && summary.skillMap.get('radical:' + radical.id);
+      const skillId = 'radical:' + radical.id;
+      const skill = summary && summary.skillMap.get(skillId);
       const commonBoost =
         0.7 + Math.min(1.3, Math.log10(Math.max(1, radical.examples.length) + 1));
-      const weight = skill
+      let weight = skill
         ? profileApi.weightForSkill(skill, now)
         : 1.4 * commonBoost;
+      if ((recentMistakes.get(skillId) || 0) >= 2) weight *= 1.6;
       weighted.push([radical, weight]);
       total += weight;
     }
@@ -4819,7 +4848,7 @@
     if (!state.radicalQuestion) {
       const radical = pickRadicalTarget(null);
       if (!radical) return null;
-      state.radicalQuestion = createRadicalQuestion(radical, null);
+      state.radicalQuestion = pickFreshRadicalQuestion(radical, null);
       if (!state.radicalQuestion) return null;
       resetRadicalExerciseState();
     }
@@ -4846,7 +4875,7 @@
       radical = pickRadicalTarget(excludeId);
     }
     if (!radical) return;
-    let question = createRadicalQuestion(
+    let question = pickFreshRadicalQuestion(
       radical,
       opts.excludeChar != null ? opts.excludeChar : null
     );
@@ -4854,7 +4883,7 @@
       const fallback = pickRadicalTarget(radical.id);
       if (fallback) {
         radical = fallback;
-        question = createRadicalQuestion(radical, null);
+        question = pickFreshRadicalQuestion(radical, null);
       }
     }
     if (!question) return;
@@ -4912,6 +4941,10 @@
     });
     state.radicalAnswered = true;
     state.radicalStep = 'done';
+    state.recentRadicalChars = (state.recentRadicalChars || [])
+      .filter((item) => item !== question.char)
+      .concat(question.char)
+      .slice(-10);
     state.radicalStats.total += 1;
     if (firstTry) {
       state.radicalStats.correct += 1;
@@ -5228,6 +5261,81 @@
     wrapper.append(line);
   }
 
+  function populateInstantSplit(panel, item) {
+    const api = window.Radicals;
+    const exampleStructure = api ? api.getStructure(item.char) : null;
+    panel.replaceChildren();
+    const line = document.createElement('div');
+    line.className = 'radical-split-formula';
+    const head = document.createElement('b');
+    head.textContent = item.char;
+    line.append(head);
+    if (exampleStructure) {
+      const parts = exampleStructure.components.filter(
+        (component) => !component.placeholder && component.role !== 'deleted'
+      );
+      if (parts.length) {
+        const eq = document.createElement('span');
+        eq.textContent = '=';
+        line.append(eq);
+        parts.forEach((component, index) => {
+          if (index > 0) {
+            const plus = document.createElement('span');
+            plus.textContent = '+';
+            line.append(plus);
+          }
+          const part = document.createElement('span');
+          part.className = 'radical-split-part is-' + component.role;
+          const glyph = document.createElement('b');
+          glyph.textContent = component.glyph;
+          const detail = document.createElement('small');
+          detail.textContent =
+            component.role === 'sound'
+              ? component.pinyin || component.detail || ''
+              : component.meaning || component.detail || '';
+          part.append(glyph, detail);
+          line.append(part);
+        });
+      }
+    }
+    if (item.definition) {
+      const gloss = document.createElement('span');
+      gloss.className = 'radical-split-gloss';
+      gloss.textContent = '— ' + item.definition;
+      line.append(gloss);
+    }
+    panel.append(line);
+    panel.classList.remove('hidden');
+  }
+
+  function radicalHintFor(glyph) {
+    const hints = window.RADICAL_HINTS;
+    const hint = hints && hints[glyph];
+    if (!hint || !hint.icon) return null;
+    return hint;
+  }
+
+  function appendSlotHint(container, glyph) {
+    const hint = radicalHintFor(glyph);
+    if (!hint || !container) return;
+    const row = document.createElement('span');
+    row.className = 'radical-slot-hint';
+    row.title =
+      t('Radical form') +
+      ' · ' +
+      (hint.type || '') +
+      (hint.era ? ' · ' + hint.era : '');
+    const img = document.createElement('img');
+    img.src = hint.icon;
+    img.alt = '';
+    img.loading = 'lazy';
+    const pos = document.createElement('span');
+    pos.className = 'radical-hint-position';
+    pos.textContent = t(hint.position);
+    row.append(img, pos);
+    container.append(row);
+  }
+
   function appendGenericStructureLogic(wrapper, structure, char) {
     const api = window.Radicals;
     if (!api || !structure) return;
@@ -5290,53 +5398,7 @@
       family.append(familyLabel);
       const splitPanel = document.createElement('div');
       splitPanel.className = 'radical-meaning-split hidden';
-      const showSplit = (item) => {
-        const exampleStructure = api.getStructure(item.char);
-        splitPanel.replaceChildren();
-        const line = document.createElement('div');
-        line.className = 'radical-split-formula';
-        const head = document.createElement('b');
-        head.textContent = item.char;
-        line.append(head);
-        if (exampleStructure) {
-          const parts = exampleStructure.components.filter(
-            (component) =>
-              !component.placeholder && component.role !== 'deleted'
-          );
-          if (parts.length) {
-            const eq = document.createElement('span');
-            eq.textContent = '=';
-            line.append(eq);
-            parts.forEach((component, index) => {
-              if (index > 0) {
-                const plus = document.createElement('span');
-                plus.textContent = '+';
-                line.append(plus);
-              }
-              const part = document.createElement('span');
-              part.className =
-                'radical-split-part is-' + component.role;
-              const glyph = document.createElement('b');
-              glyph.textContent = component.glyph;
-              const detail = document.createElement('small');
-              detail.textContent =
-                component.role === 'sound'
-                  ? component.pinyin || component.detail || ''
-                  : component.meaning || component.detail || '';
-              part.append(glyph, detail);
-              line.append(part);
-            });
-          }
-        }
-        if (item.definition) {
-          const gloss = document.createElement('span');
-          gloss.className = 'radical-split-gloss';
-          gloss.textContent = '— ' + item.definition;
-          line.append(gloss);
-        }
-        splitPanel.append(line);
-        splitPanel.classList.remove('hidden');
-      };
+      const showSplit = (item) => populateInstantSplit(splitPanel, item);
       for (const item of examples) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -5440,6 +5502,20 @@
         detail.textContent = detailText;
         chip.append(detail);
       }
+      if (component.role === 'meaning' || component.role === 'form') {
+        const hint = radicalHintFor(component.glyph);
+        if (hint) {
+          const icon = document.createElement('img');
+          icon.className = 'radical-structure-hint-icon';
+          icon.src = hint.icon;
+          icon.alt = '';
+          icon.loading = 'lazy';
+          const position = document.createElement('span');
+          position.className = 'radical-structure-position';
+          position.textContent = t(hint.position);
+          chip.append(icon, position);
+        }
+      }
       if (component.note) chip.title = component.note;
       formula.append(chip);
     });
@@ -5477,6 +5553,17 @@
       explanation.className = 'radical-structure-explanation';
       explanation.textContent = structure.explanation;
       wrap.append(explanation);
+    }
+
+    if (structure.mnemonic) {
+      const details = document.createElement('details');
+      details.className = 'radical-mnemonic';
+      const summary = document.createElement('summary');
+      summary.textContent = t('Memory hook');
+      const hint = document.createElement('p');
+      hint.textContent = structure.mnemonic;
+      details.append(summary, hint);
+      wrap.append(details);
     }
 
     container.append(wrap);
@@ -5590,6 +5677,8 @@
     const chars = document.createElement('div');
     chars.className = 'radical-sound-family-chars';
     const shown = family.chars.slice(0, 10);
+    const splitPanel = document.createElement('div');
+    splitPanel.className = 'radical-meaning-split radical-sound-split hidden';
     for (const char of shown) {
       const details = getCharDetails(char);
       const button = document.createElement('button');
@@ -5605,7 +5694,22 @@
       const pinyin = document.createElement('small');
       pinyin.textContent = (details.pinyin || '').split(';')[0].trim();
       button.append(glyph, pinyin);
-      button.addEventListener('click', () => openFloatingDictionary(char));
+      button.addEventListener('click', () => {
+        const wasActive = button.classList.contains('is-active');
+        chars
+          .querySelectorAll('.radical-sound-family-char.is-active')
+          .forEach((node) => node.classList.remove('is-active'));
+        if (wasActive) {
+          splitPanel.classList.add('hidden');
+          return;
+        }
+        button.classList.add('is-active');
+        populateInstantSplit(splitPanel, {
+          char,
+          pinyin: details.pinyin || '',
+          definition: String(details.definition || '').split(';')[0].trim(),
+        });
+      });
       chars.append(button);
     }
     if (family.chars.length > shown.length) {
@@ -5614,7 +5718,7 @@
       more.textContent = '+' + (family.chars.length - shown.length);
       chars.append(more);
     }
-    wrap.append(head, chars);
+    wrap.append(head, chars, splitPanel);
     container.append(wrap);
   }
 
@@ -5737,6 +5841,9 @@
       state.radicalStep === 'meaning',
       meaningPlaced
     );
+    if (meaningPlaced && els.radicalMeaningValue) {
+      appendSlotHint(els.radicalMeaningValue, question.meaningComponent.glyph);
+    }
     fillRadicalSlot(
       els.radicalSoundSlot,
       els.radicalSoundValue,

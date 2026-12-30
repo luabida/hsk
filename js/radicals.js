@@ -419,10 +419,15 @@
       root.HANZI_LOGIC_NOTES && root.HANZI_LOGIC_NOTES[value]
         ? String(root.HANZI_LOGIC_NOTES[value])
         : '';
+    const mnemonic =
+      root.HANZI_MNEMONICS && root.HANZI_MNEMONICS[value]
+        ? String(root.HANZI_MNEMONICS[value])
+        : '';
     const structure = {
       char: value,
       context,
       logic,
+      mnemonic,
       explanation,
       definition,
       pinyin,

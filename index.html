@@ -527,6 +527,30 @@
   </main>
 
   <main id="wubiPage" class="wubi-page hidden" aria-label="Wubi layout" data-i18n-aria-label="Wubi layout">
+    <section id="wubiRoadmapPanel" class="panel wubi-roadmap-panel" aria-label="Wubi progression roadmap" data-i18n-aria-label="Wubi progression roadmap">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Wubi progression roadmap">Wubi progression roadmap</h2>
+        <span id="wubiRoadmapSummary" class="dictionary-results-meta"></span>
+      </div>
+      <div id="wubiRoadmapLevels" class="wubi-roadmap-levels" role="tablist" aria-label="Roadmap levels" data-i18n-aria-label="Roadmap levels"></div>
+      <div id="wubiRoadmapSubLevels" class="wubi-roadmap-sublevels" role="tablist" aria-label="Sublevels" data-i18n-aria-label="Sublevels"></div>
+      <div id="wubiRoadmapInfo" class="wubi-roadmap-info"></div>
+      <div id="wubiRoadmapMastery" class="wubi-roadmap-mastery"></div>
+      <div id="wubiRoadmapPrompt" class="wubi-prompt wubi-roadmap-prompt" aria-live="polite"></div>
+      <div id="wubiRoadmapHint" class="wubi-hint hidden" aria-live="polite"></div>
+      <div id="wubiRoadmapChoices" class="wubi-options wubi-roadmap-choices hidden" role="group" aria-label="Answer choices" data-i18n-aria-label="Answer choices"></div>
+      <div id="wubiRoadmapKeyboardWrap" class="wubi-roadmap-keyboard-wrap">
+        <div id="wubiRoadmapKeyboard" class="wubi-keyboard wubi-roadmap-keyboard" role="group" aria-label="Wubi roadmap keyboard" data-i18n-aria-label="Wubi roadmap keyboard"></div>
+      </div>
+      <div id="wubiRoadmapResult" class="wubi-result" aria-live="polite"></div>
+      <div class="wubi-actions">
+        <button id="wubiRoadmapNextBtn" class="btn btn-primary btn-next" type="button" data-i18n="Next">Next</button>
+        <button id="wubiRoadmapHintBtn" class="btn" type="button" data-i18n="Hint">Hint</button>
+        <button id="wubiRoadmapRestartBtn" class="btn" type="button" data-i18n="Restart round">Restart round</button>
+        <button id="wubiRoadmapKeyboardBtn" class="btn" type="button" data-i18n="Show keyboard">Show keyboard</button>
+      </div>
+    </section>
+
     <section class="panel wubi-quiz-panel" aria-label="Wubi layout practice" data-i18n-aria-label="Wubi layout practice">
       <div class="dictionary-section-head">
         <h2 data-i18n="Practice the Wubi layout">Practice the Wubi layout</h2>
@@ -536,12 +560,15 @@
         <button class="mode-tab active" data-wubi-mode="rootToKey" role="tab" aria-selected="true" type="button" data-i18n="Root → key">Root → key</button>
         <button class="mode-tab" data-wubi-mode="keyToRoot" role="tab" aria-selected="false" type="button" data-i18n="Key → roots">Key → roots</button>
       </div>
+      <div id="wubiPracticeZones" class="wubi-zones wubi-practice-zones" aria-label="Wubi zones" data-i18n-aria-label="Wubi zones"></div>
       <div id="wubiPrompt" class="wubi-prompt" aria-live="polite"></div>
+      <div id="wubiHint" class="wubi-hint hidden" aria-live="polite"></div>
       <div id="wubiOptions" class="wubi-options hidden" role="group" aria-label="Wubi root options" data-i18n-aria-label="Wubi root options"></div>
       <div id="wubiKeyboard" class="wubi-keyboard" role="group" aria-label="Wubi practice keyboard" data-i18n-aria-label="Wubi practice keyboard"></div>
       <div id="wubiResult" class="wubi-result" aria-live="polite"></div>
       <div class="wubi-actions">
         <button id="wubiNextBtn" class="btn btn-primary btn-next" type="button" data-i18n="Next root">Next root</button>
+        <button id="wubiHintBtn" class="btn" type="button" data-i18n="Hint">Hint</button>
         <button id="wubiSkipBtn" class="btn" type="button" data-i18n="Skip">Skip</button>
       </div>
     </section>
@@ -551,7 +578,15 @@
         <h2 data-i18n="Wubi 86 keyboard layout">Wubi 86 keyboard layout</h2>
         <span id="wubiReferenceMeta" class="dictionary-results-meta"></span>
       </div>
-      <p class="radicals-hint" data-i18n="Each key holds a group of roots. The two digits give the zone and position code; Z is the universal learning key.">Each key holds a group of roots. The two digits give the zone and position code; Z is the universal learning key.</p>
+      <div id="wubiGuide" class="wubi-guide">
+        <h3 data-i18n="How Wubi works">How Wubi works</h3>
+        <ul class="wubi-guide-list">
+          <li data-i18n="Each key has a two-digit code: the first digit is the stroke zone (1–5), the second is its position inside that zone.">Each key has a two-digit code: the first digit is the stroke zone (1–5), the second is its position inside that zone.</li>
+          <li data-i18n="Roots are grouped by their first stroke into five zones: 1 横, 2 竖, 3 撇, 4 点, 5 折.">Roots are grouped by their first stroke into five zones: 1 横, 2 竖, 3 撇, 4 点, 5 折.</li>
+          <li data-i18n="Each mnemonic rhyme lists the roots on that key. Read the rhyme to connect a root to its letter.">Each mnemonic rhyme lists the roots on that key. Read the rhyme to connect a root to its letter.</li>
+          <li data-i18n="Z is not a root key; it is the universal learning key.">Z is not a root key; it is the universal learning key.</li>
+        </ul>
+      </div>
       <div id="wubiZones" class="wubi-zones" aria-label="Wubi zones" data-i18n-aria-label="Wubi zones"></div>
       <div id="wubiReference" class="wubi-reference" role="group" aria-label="Wubi keyboard layout" data-i18n-aria-label="Wubi keyboard layout"></div>
     </section>
@@ -976,6 +1011,8 @@
   <script src="js/radicals.js"></script>
   <script src="data/wubi-layout.js"></script>
   <script src="js/wubi.js"></script>
+  <script src="data/wubi-roadmap.js"></script>
+  <script src="js/wubi-roadmap.js"></script>
   <script src="js/mood-words.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/sync.js"></script>

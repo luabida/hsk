@@ -25,7 +25,7 @@
     'help.radicals':
       'The <strong>Radicals</strong> page guides you through decoding a character step by step: first choose the component that suggests its meaning, then choose the component that hints its sound. The completed formula shows the real functional structure from etymology, distinguishes the dictionary radical from the meaning component, highlights variant forms, and links the finding to its sound family. Where available, historical forms in oracle bone, bronze, seal, and clerical scripts show how the glyph changed over time. The directory shows radical mastery and lets you focus practice on one radical.',
     'help.wubi':
-      'The <strong>Wubi</strong> page trains the 86 Wubi keyboard layout. In <strong>Root → key</strong> mode, identify which key holds a displayed root by clicking the keyboard or pressing its letter. In <strong>Key → roots</strong> mode, choose a root that belongs to the displayed key. The reference keyboard shows every key’s roots, zone-position code, and mnemonic rhyme.',
+      'The <strong>Wubi</strong> page teaches the 86 Wubi keyboard layout. A short guide explains the five stroke zones, two-digit key codes, and mnemonic rhymes. The progression roadmap at the top runs nine locked levels (0–8) covering stroke zones, key-name characters, secondary roots, one-key characters, decomposition, identification codes, short codes, compound words, and real text. Each sublevel unlocks the next when its accuracy, speed, response-time, streak, or item-count criteria are met, with fading hints and spaced review. In <strong>Root → key</strong> mode, identify which key holds a displayed root by clicking the keyboard or pressing its letter. In <strong>Key → roots</strong> mode, choose a root that belongs to the displayed key. Use <strong>Hint</strong> for a zone clue and then a mnemonic/answer clue; mistakes also trigger hints. The reference keyboard shows every key’s roots, zone-position code, and mnemonic rhyme.',
     'help.mood':
       'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
     'help.origin':
@@ -740,6 +740,29 @@
     Suffix: 'Sufixo',
     Unknown: 'Desconhecido',
     Wubi: 'Wubi',
+    'How Wubi works': 'Como funciona o Wubi',
+    'Each key has a two-digit code: the first digit is the stroke zone (1–5), the second is its position inside that zone.':
+      'Cada tecla tem um código de dois dígitos: o primeiro é a zona de traço (1–5), o segundo é a posição dentro da zona.',
+    'Roots are grouped by their first stroke into five zones: 1 横, 2 竖, 3 撇, 4 点, 5 折.':
+      'As raízes são agrupadas pelo primeiro traço em cinco zonas: 1 横, 2 竖, 3 撇, 4 点, 5 折.',
+    'Each mnemonic rhyme lists the roots on that key. Read the rhyme to connect a root to its letter.':
+      'Cada rima mnemônica lista as raízes daquela tecla. Leia a rima para ligar uma raiz à sua letra.',
+    'Z is not a root key; it is the universal learning key.':
+      'Z não é uma tecla de raiz; é a tecla universal de aprendizagem.',
+    Hint: 'Dica',
+    'More hint': 'Mais dica',
+    'Answer shown': 'Resposta mostrada',
+    'Zone clue: {root} belongs to zone {zoneCode} · {zh} ({name}, {stroke}). Try one of these keys: {letters}.':
+      'Dica de zona: {root} pertence à zona {zoneCode} · {zh} ({name}, {stroke}). Tente uma destas teclas: {letters}.',
+    'Answer: {root} is on key {letter} ({code}) — “{mnemonic}”.':
+      'Resposta: {root} fica na tecla {letter} ({code}) — “{mnemonic}”.',
+    'Key clue: {letter} ({code}) is in zone {zoneCode} · {zh} ({name}, {stroke}). Its rhyme is “{mnemonic}”.':
+      'Dica da tecla: {letter} ({code}) fica na zona {zoneCode} · {zh} ({name}, {stroke}). Sua rima é “{mnemonic}”.',
+    'Answer: key {letter} holds these roots: {roots}.':
+      'Resposta: a tecla {letter} contém estas raízes: {roots}.',
+    'Zone: {zoneCode} · {zh} ({name}, {stroke}) · position {position}.':
+      'Zona: {zoneCode} · {zh} ({name}, {stroke}) · posição {position}.',
+    'Mnemonic: {mnemonic}': 'Mnemônico: {mnemonic}',
     '写字 · Wubi layout': '写字 · Layout Wubi',
     'Wubi layout': 'Layout Wubi',
     'Wubi layout practice': 'Prática de layout Wubi',
@@ -755,6 +778,100 @@
     'Each key holds a group of roots. The two digits give the zone and position code; Z is the universal learning key.':
       'Cada tecla reúne um grupo de raízes. Os dois dígitos indicam o código de zona e posição; Z é a tecla universal de aprendizagem.',
     'Wubi zones': 'Zonas Wubi',
+    'Wubi progression roadmap': 'Roteiro de progressão Wubi',
+    'Roadmap levels': 'Níveis do roteiro',
+    Sublevels: 'Subníveis',
+    'Answer choices': 'Opções de resposta',
+    'Wubi roadmap keyboard': 'Teclado do roteiro Wubi',
+    Next: 'Próximo',
+    'Restart round': 'Reiniciar rodada',
+    'Show keyboard': 'Mostrar teclado',
+    'Hide keyboard': 'Ocultar teclado',
+    'Level {number}': 'Nível {number}',
+    Locked: 'Bloqueado',
+    Open: 'Aberto',
+    Mastered: 'Dominado',
+    Practising: 'Praticando',
+    Accuracy: 'Precisão',
+    'Avg response': 'Tempo médio',
+    Speed: 'Velocidade',
+    Classifier: 'Classificador',
+    'Items mastered': 'Itens dominados',
+    'Streak or rounds': 'Sequência ou rodadas',
+    'Session: {correct}/{attempts} correct · {accuracy}% accuracy · {avg}s avg · {cpm} CPM':
+      'Sessão: {correct}/{attempts} corretos · {accuracy}% de precisão · {avg}s médio · {cpm} CPM',
+    'Sublevel mastered': 'Subnível dominado',
+    'Mastery reached': 'Maestria alcançada',
+    'Keep practising this sublevel': 'Continue praticando este subnível',
+    'Click or press any key in the zone of this stroke.':
+      'Clique ou pressione qualquer tecla da zona deste traço.',
+    'Press the key that holds this key-name character.':
+      'Pressione a tecla que contém este caractere-chave.',
+    'Type the key-name code four times.': 'Digite o código da tecla quatro vezes.',
+    'Press the key that holds this root.': 'Pressione a tecla que contém esta raiz.',
+    'Spaced review': 'Revisão espaçada',
+    'Type each character with its short code, then Space.':
+      'Digite cada caractere com seu código curto e depois Espaço.',
+    'Character {current} of {total}': 'Caractere {current} de {total}',
+    'Type the short code, then Space.': 'Digite o código curto e depois Espaço.',
+    'Full code: {code}': 'Código completo: {code}',
+    'Full code: {code}.': 'Código completo: {code}.',
+    'Follow the highlighted root and type its key.':
+      'Siga a raiz destacada e digite sua tecla.',
+    'Type the Wubi code using the first, second, third and last root rule.':
+      'Digite o código Wubi usando a regra do primeiro, segundo, terceiro e último radical.',
+    'Identification code': 'Código de identificação',
+    'Identification code → key {letter}.': 'Código de identificação → tecla {letter}.',
+    'Next root: {glyph} → key {letter}.': 'Próxima raiz: {glyph} → tecla {letter}.',
+    'Classify the structure of {char}.': 'Classifique a estrutura de {char}.',
+    'Choose the last stroke of {char}.': 'Escolha o último traço de {char}.',
+    'Type the full Wubi code for {char}.': 'Digite o código Wubi completo de {char}.',
+    'Structure: {structure}': 'Estrutura: {structure}',
+    'Structure: {structure}.': 'Estrutura: {structure}.',
+    'Last stroke: {stroke}': 'Último traço: {stroke}',
+    'Last stroke: {stroke} → recognition key {letter}.':
+      'Último traço: {stroke} → tecla de identificação {letter}.',
+    'Recognition key is {letter}.': 'A tecla de identificação é {letter}.',
+    'Recognition key: {letter}': 'Tecla de identificação: {letter}',
+    'Left-right': 'Esquerda-direita',
+    'Top-bottom': 'Cima-baixo',
+    'Mixed / enclosed': 'Misto / envolvente',
+    'Look at how {char} is arranged: left-right, top-bottom, or mixed/enclosed.':
+      'Veja como {char} está organizado: esquerda-direita, cima-baixo ou misto/envolvente.',
+    'Look at the last stroke of {char}: horizontal, vertical, left-falling, dot, or folding.':
+      'Veja o último traço de {char}: horizontal, vertical, à esquerda, ponto ou dobra.',
+    'Type the four-key phrase code. A hint appears if you pause.':
+      'Digite o código de quatro teclas da palavra. Uma dica aparece se você pausar.',
+    'Next key comes from {source} (position {position}).':
+      'A próxima tecla vem de {source} (posição {position}).',
+    'Type the code for the highlighted character, then Space.':
+      'Digite o código do caractere destacado e depois Espaço.',
+    'Codes for {char}: {codes}.': 'Códigos de {char}: {codes}.',
+    'Passage complete — {chars} characters.': 'Trecho concluído — {chars} caracteres.',
+    'Accuracy {accuracy}% · {cpm} CPM · top error keys: {errors}':
+      'Precisão {accuracy}% · {cpm} CPM · teclas com mais erros: {errors}',
+    none: 'nenhuma',
+    'Correct — {glyph} belongs to zone {zone}.': 'Correto — {glyph} pertence à zona {zone}.',
+    'Correct — {char} is on key {letter}.': 'Correto — {char} fica na tecla {letter}.',
+    'Correct — {text} = {code}.': 'Correto — {text} = {code}.',
+    'Correct — {char} = {code}.': 'Correto — {char} = {code}.',
+    'Correct — {word} = {code}.': 'Correto — {word} = {code}.',
+    'Not quite. Try the correct key again.': 'Não foi dessa vez. Tente a tecla correta novamente.',
+    'Not quite. Classify {char} again.': 'Não foi dessa vez. Classifique {char} novamente.',
+    'Not quite. Choose the last stroke of {char} again.':
+      'Não foi dessa vez. Escolha o último traço de {char} novamente.',
+    'Not quite. Retype the short code for {char}.':
+      'Não foi dessa vez. Digite novamente o código curto de {char}.',
+    'Not quite. Retype a valid code for {char}.':
+      'Não foi dessa vez. Digite novamente um código válido para {char}.',
+    'Zone {zoneCode} · {zh} ({name}, {stroke}). Any of these keys works: {letters}.':
+      'Zona {zoneCode} · {zh} ({name}, {stroke}). Qualquer uma destas teclas serve: {letters}.',
+    'Short code for {char}: {count} key(s). Next key: {letter}.':
+      'Código curto de {char}: {count} tecla(s). Próxima tecla: {letter}.',
+    'Answer: {char} → {code} + Space.': 'Resposta: {char} → {code} + Espaço.',
+    'Code: {code}.': 'Código: {code}.',
+    '{completed} sublevels mastered · {items} practice items':
+      '{completed} subníveis dominados · {items} itens de prática',
     'Could not load this page.': 'Não foi possível carregar esta página.',
     'Wubi keyboard layout': 'Layout do teclado Wubi',
     'Which key holds this root?': 'Qual tecla tem esta raiz?',
@@ -778,7 +895,7 @@
     'Dot / right-falling': 'Ponto / traço à direita',
     Folding: 'Dobras',
     'help.wubi':
-      'A página <strong>Wubi</strong> treina o layout do teclado Wubi 86. No modo <strong>Raiz → tecla</strong>, identifique em qual tecla fica a raiz exibida clicando no teclado ou pressionando a letra. No modo <strong>Tecla → raízes</strong>, escolha uma raiz que pertence à tecla exibida. O teclado de referência mostra as raízes de cada tecla, o código de zona e posição e a rima mnemônica.',
+      'A página <strong>Wubi</strong> ensina o layout do teclado Wubi 86. Um guia curto explica as cinco zonas de traço, os códigos de dois dígitos e as rimas mnemônicas. O roteiro de progressão no topo tem nove níveis bloqueados (0–8) com zonas de traço, teclas-chave, raízes secundárias, caracteres de tecla única, decomposição, códigos de identificação, códigos curtos, palavras compostas e texto real. Cada subnível desbloqueia o próximo ao cumprir critérios de precisão, velocidade, tempo de resposta, sequência ou quantidade de itens, com dicas que desaparecem e revisão espaçada. No modo <strong>Raiz → tecla</strong>, identifique em qual tecla fica a raiz exibida clicando no teclado ou pressionando a letra. No modo <strong>Tecla → raízes</strong>, escolha uma raiz que pertence à tecla exibida. Use <strong>Dica</strong> para ver a zona e depois o mnemônico ou a resposta; erros também mostram dicas. O teclado de referência mostra as raízes de cada tecla, o código de zona e posição e a rima mnemônica.',
     '写字 · Mood words': '写字 · Palavras de entonação',
     '写字 · Dictionary': '写字 · Dicionário',
     '写字 · Adverbs': '写字 · Advérbios',

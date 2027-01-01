@@ -24,6 +24,7 @@
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
   const RADICAL_STORAGE_KEY = 'hskwriter:radicals';
   const WUBI_STORAGE_KEY = 'hskwriter:wubi';
+  const WUBI_ROADMAP_STORAGE_KEY = 'hskwriter:wubi-roadmap';
   const ADVERB_STORAGE_KEY = 'hskwriter:adverb-practice';
   const PAGE_DATA_GROUPS = {
     dictionary: ['dictionary'],
@@ -132,8 +133,12 @@
     wubiWrongRoot: null,
     wubiAnswered: false,
     wubiMistakes: 0,
+    wubiHintLevel: 0,
     wubiStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     wubiQuestionStartedAt: 0,
+    wubiFocus: 'roadmap',
+    wubiRoadmapProgress: null,
+    wubiRoadmapView: null,
     soundFamilyQuery: '',
     soundFamilyVisible: SOUND_FAMILY_LIMIT,
     learningState: null,
@@ -6254,6 +6259,1661 @@
     renderSoundFamilies();
   }
 
+  function wubiRoadmapApi() {
+    return window.WubiRoadmap || null;
+  }
+
+  function wubiRoadmapIsPt() {
+    return !!(window.I18N && window.I18N.lang === 'pt-BR');
+  }
+
+  function wubiRoadmapLevelTitle(level) {
+    return wubiRoadmapIsPt() && level.titlePt ? level.titlePt : level.title;
+  }
+
+  function wubiRoadmapLevelDescription(level) {
+    return wubiRoadmapIsPt() && level.descriptionPt
+      ? level.descriptionPt
+      : level.description;
+  }
+
+  function wubiRoadmapSubLevelTitle(subLevel) {
+    return wubiRoadmapIsPt() && subLevel.titlePt
+      ? subLevel.titlePt
+      : subLevel.title;
+  }
+
+  function loadWubiRoadmapProgress() {
+    const api = wubiRoadmapApi();
+    if (!api) {
+      state.wubiRoadmapProgress = null;
+      return;
+    }
+    state.wubiRoadmapProgress = api.normalizeProgress(
+      storeGet(WUBI_ROADMAP_STORAGE_KEY, null)
+    );
+  }
+
+  function saveWubiRoadmapProgress() {
+    if (!state.wubiRoadmapProgress) return;
+    storeSet(WUBI_ROADMAP_STORAGE_KEY, state.wubiRoadmapProgress);
+  }
+
+  function createWubiRoadmapView() {
+    return {
+      subLevelId: '',
+      queue: [],
+      queueIndex: 0,
+      item: null,
+      itemSubLevelId: '',
+      review: false,
+      startedAt: 0,
+      mistakes: 0,
+      firstTry: true,
+      classifierCorrect: true,
+      answered: false,
+      hintLevel: 0,
+      hintTimer: null,
+      autoTimer: null,
+      keyboardVisible: null,
+      codeIndex: 0,
+      wrongKey: null,
+      wrongStructure: null,
+      wrongStroke: null,
+      step: 'input',
+      guideRevealed: false,
+      shortIndex: 0,
+      shortBuffer: '',
+      shortTokens: [],
+      textTokens: [],
+      textIndex: 0,
+      textBuffer: '',
+      textCorrectChars: 0,
+      textCommittedChars: 0,
+      textCurrentMistake: false,
+      wrongKeys: [],
+      timedStart: 0,
+      timedEnd: 0,
+      lastResult: null,
+    };
+  }
+
+  function clearWubiRoadmapTimers(view) {
+    if (!view) return;
+    if (view.hintTimer) {
+      clearTimeout(view.hintTimer);
+      view.hintTimer = null;
+    }
+    if (view.autoTimer) {
+      clearTimeout(view.autoTimer);
+      view.autoTimer = null;
+    }
+  }
+
+  function currentWubiRoadmapActive() {
+    const api = wubiRoadmapApi();
+    const progress = state.wubiRoadmapProgress;
+    if (!api || !progress) return null;
+    return api.getSubLevel(progress.activeSubLevelId);
+  }
+
+  function wubiRoadmapHintsFaded(active, session) {
+    if (!active || !active.subLevel || active.subLevel.hintMode !== 'fade') {
+      return false;
+    }
+    const currentIds = new Set(active.subLevel.items.map((item) => item.id));
+    const seen = Object.keys(session.distinctItems || {}).filter((id) =>
+      currentIds.has(id)
+    ).length;
+    return seen >= active.subLevel.items.length;
+  }
+
+  function wubiRoadmapHintLevel() {
+    const view = state.wubiRoadmapView;
+    return view ? view.hintLevel || 0 : 0;
+  }
+
+  function wubiRoadmapZoneHintAllowed(active, session) {
+    if (!active || !active.subLevel) return false;
+    const view = state.wubiRoadmapView;
+    const level = wubiRoadmapHintLevel();
+    if (level > 0) return true;
+    if (!active.subLevel.hintsEnabled) return false;
+    if (active.subLevel.mode === 'zone') return true;
+    if (wubiRoadmapHintsFaded(active, session)) return false;
+    return true;
+  }
+
+  function wubiRoadmapPrepareQueue(active) {
+    const api = wubiRoadmapApi();
+    const view = state.wubiRoadmapView;
+    if (!api || !view || !active) return;
+    view.queue = api.buildQueue(active.subLevel, state.wubiRoadmapProgress);
+    view.queueIndex = 0;
+  }
+
+  function beginWubiRoadmapSubLevel(active, options) {
+    const view = state.wubiRoadmapView;
+    clearWubiRoadmapTimers(view);
+    view.subLevelId = active.subLevel.id;
+    view.item = null;
+    view.answered = false;
+    view.hintLevel = 0;
+    view.wrongKey = null;
+    view.wrongStructure = null;
+    view.wrongStroke = null;
+    view.lastResult = null;
+    if (!options || !options.preserveTimed) view.timedStart = 0;
+    if (active.subLevel.timed || active.subLevel.items.some((item) => item.timed)) {
+      view.timedStart = Date.now();
+    }
+    wubiRoadmapPrepareQueue(active);
+  }
+
+  function loadNextWubiRoadmapItem() {
+    const api = wubiRoadmapApi();
+    const progress = state.wubiRoadmapProgress;
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!api || !progress || !view || !active) return;
+    clearWubiRoadmapTimers(view);
+    if (active.subLevel.timed || active.subLevel.items.some((entry) => entry.timed)) {
+      view.timedStart = Date.now();
+      view.timedEnd = 0;
+    }
+    if (!view.queue.length || view.queueIndex >= view.queue.length) {
+      view.queue = api.buildQueue(active.subLevel, progress);
+      view.queueIndex = 0;
+    }
+    const entry = view.queue[view.queueIndex++];
+    if (!entry) {
+      view.item = null;
+      return;
+    }
+    const item = entry.item;
+    const subLevel = active.subLevel;
+    view.item = item;
+    view.itemSubLevelId = entry.subLevelId;
+    view.review = Boolean(entry.review);
+    view.startedAt = Date.now();
+    view.mistakes = 0;
+    view.firstTry = true;
+    view.classifierCorrect = true;
+    view.answered = false;
+    view.hintLevel = 0;
+    view.codeIndex = 0;
+    view.wrongKey = null;
+    view.wrongStructure = null;
+    view.wrongStroke = null;
+    view.guideRevealed = false;
+    view.shortIndex = 0;
+    view.shortBuffer = '';
+    view.shortTokens = api.shortCodeTokens(item);
+    view.textTokens = subLevel.mode === 'text' ? api.textTokens(item.text) : [];
+    view.textIndex = 0;
+    view.textBuffer = '';
+    view.textCorrectChars = 0;
+    view.textCommittedChars = 0;
+    view.textCurrentMistake = false;
+    view.wrongKeys = [];
+    view.lastResult = null;
+    if (subLevel.mode === 'shibiema') view.step = 'structure';
+    else view.step = 'input';
+    if (subLevel.mode === 'word') {
+      view.hintTimer = setTimeout(() => {
+        if (
+          state.page === 'wubi' &&
+          state.wubiRoadmapView === view &&
+          view.item === item &&
+          !view.answered &&
+          view.hintLevel < 1
+        ) {
+          view.hintLevel = 1;
+          renderWubiRoadmap();
+        }
+      }, 3000);
+    }
+  }
+
+  function ensureWubiRoadmap() {
+    const api = wubiRoadmapApi();
+    if (!api) return null;
+    if (!state.wubiRoadmapProgress) loadWubiRoadmapProgress();
+    const progress = state.wubiRoadmapProgress;
+    if (!progress) return null;
+    if (!state.wubiRoadmapView) state.wubiRoadmapView = createWubiRoadmapView();
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!active) return null;
+    if (view.subLevelId !== active.subLevel.id) {
+      beginWubiRoadmapSubLevel(active);
+    }
+    if (!view.item) {
+      loadNextWubiRoadmapItem();
+    }
+    return { api, progress, view, active };
+  }
+
+  function startWubiRoadmapSubLevel(levelId, subLevelId, options) {
+    const api = wubiRoadmapApi();
+    if (!api || !state.wubiRoadmapProgress) return;
+    const active = api.setActive(state.wubiRoadmapProgress, levelId, subLevelId);
+    if (!active) return;
+    if (!state.wubiRoadmapView) state.wubiRoadmapView = createWubiRoadmapView();
+    beginWubiRoadmapSubLevel(active, options);
+    loadNextWubiRoadmapItem();
+    saveWubiRoadmapProgress();
+    renderWubiRoadmap();
+  }
+
+  function currentWubiRoadmapNextLetter() {
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!view || !view.item || !active) return '';
+    const mode = active.subLevel.mode;
+    const item = view.item;
+    if (mode === 'key' || mode === 'radical') {
+      return String(item.key || '').toLowerCase();
+    }
+    if (mode === 'decompose' || mode === 'word') {
+      const code = String(item.code || '').toLowerCase();
+      if (!view.answered) return code[view.codeIndex] || '';
+    }
+    if (mode === 'shibiema' && view.step === 'code') {
+      const code = String(item.code || '').toLowerCase();
+      return code[view.codeIndex] || '';
+    }
+    if (mode === 'short_code') {
+      const token = view.shortTokens[view.shortIndex];
+      if (!token) return '';
+      return token.code[view.shortBuffer.length] || '';
+    }
+    return '';
+  }
+
+  function wubiRoadmapHintText() {
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    const api = wubiRoadmapApi();
+    if (!view || !view.item || !active || !api) return '';
+    const level = view.hintLevel || 0;
+    if (level <= 0) return '';
+    const mode = active.subLevel.mode;
+    const item = view.item;
+    const keyInfo = item.key ? window.Wubi.getKey(item.key) : null;
+    const zone = keyInfo ? keyInfo.zoneInfo : null;
+    const zoneName = zone ? wubiZoneName(zone) : '';
+    if (mode === 'zone') {
+      const targetZone = window.Wubi.getZone(item.zone);
+      const letters = window.Wubi.listKeys()
+        .filter((key) => key.zone === item.zone)
+        .map((key) => key.letter)
+        .join(' ');
+      return t('Zone {zoneCode} · {zh} ({name}, {stroke}). Any of these keys works: {letters}.', {
+        zoneCode: targetZone ? targetZone.code : String(item.zone),
+        zh: targetZone ? targetZone.zh : '',
+        name: targetZone ? wubiZoneName(targetZone) : '',
+        stroke: targetZone && targetZone.stroke ? targetZone.stroke : '',
+        letters,
+      });
+    }
+    if (mode === 'key' || mode === 'radical') {
+      if (!keyInfo) return '';
+      if (level === 1) {
+        const letters = window.Wubi.listKeys()
+          .filter((key) => key.zone === keyInfo.zone)
+          .map((key) => key.letter)
+          .join(' ');
+        return t(
+          'Zone clue: {root} belongs to zone {zoneCode} · {zh} ({name}, {stroke}). Try one of these keys: {letters}.',
+          {
+            root: item.char || item.glyph,
+            zoneCode: zone ? zone.code : '',
+            zh: zone ? zone.zh : '',
+            name: zoneName,
+            stroke: zone && zone.stroke ? zone.stroke : '',
+            letters,
+          }
+        );
+      }
+      return t('Answer: {root} is on key {letter} ({code}) — “{mnemonic}”.', {
+        root: item.char || item.glyph,
+        letter: keyInfo.letter,
+        code: keyInfo.code,
+        mnemonic: keyInfo.mnemonic,
+      });
+    }
+    if (mode === 'short_code') {
+      const token = view.shortTokens[view.shortIndex];
+      if (!token) return '';
+      if (level === 1) {
+        return t('Short code for {char}: {count} key(s). Next key: {letter}.', {
+          char: token.char,
+          count: token.code.length,
+          letter: token.code[view.shortBuffer.length] || '',
+        });
+      }
+      return t('Answer: {char} → {code} + Space.', {
+        char: token.char,
+        code: token.code,
+      });
+    }
+    if (mode === 'decompose') {
+      const code = String(item.code || '').toLowerCase();
+      const part = (item.parts || [])[view.codeIndex];
+      if (level === 1) {
+        if (!part) return '';
+        if (part.recognition) {
+          return t('Identification code → key {letter}.', {
+            letter: String(part.key || '').toUpperCase(),
+          });
+        }
+        return t('Next root: {glyph} → key {letter}.', {
+          glyph: part.glyph,
+          letter: String(part.key || '').toUpperCase(),
+        });
+      }
+      return t('Full code: {code}.', { code });
+    }
+    if (mode === 'shibiema') {
+      const structureLabel = t(
+        item.structure === 'lr'
+          ? 'Left-right'
+          : item.structure === 'tb'
+            ? 'Top-bottom'
+            : 'Mixed / enclosed'
+      );
+      const strokeLabel = t(
+        ['Horizontal', 'Vertical', 'Left-falling', 'Dot / right-falling', 'Folding'][
+          Number(item.lastStroke) - 1
+        ] || ''
+      );
+      if (view.step === 'structure') {
+        if (level >= 2) {
+          return t('Structure: {structure}.', { structure: structureLabel });
+        }
+        return t('Look at how {char} is arranged: left-right, top-bottom, or mixed/enclosed.', {
+          char: item.char,
+        });
+      }
+      if (view.step === 'stroke') {
+        if (level >= 2) {
+          return t('Last stroke: {stroke} → recognition key {letter}.', {
+            stroke: strokeLabel,
+            letter: item.recognition,
+          });
+        }
+        return t('Look at the last stroke of {char}: horizontal, vertical, left-falling, dot, or folding.', {
+          char: item.char,
+        });
+      }
+      if (level === 1) {
+        return t('Recognition key is {letter}.', { letter: item.recognition });
+      }
+      return t('Full code: {code}.', { code: item.code });
+    }
+    if (mode === 'word') {
+      if (level === 1) {
+        const source = (item.rule || [])[view.codeIndex] || '';
+        return t('Next key comes from {source} (position {position}).', {
+          source,
+          position: view.codeIndex + 1,
+        });
+      }
+      return t('Code: {code}.', { code: String(item.code || '').toLowerCase() });
+    }
+    if (mode === 'text') {
+      const token = view.textTokens[view.textIndex];
+      if (!token) return '';
+      return t('Codes for {char}: {codes}.', {
+        char: token.char,
+        codes: token.codes.join(', '),
+      });
+    }
+    return '';
+  }
+
+  function scheduleWubiRoadmapNext(delay) {
+    const view = state.wubiRoadmapView;
+    if (!view) return;
+    if (view.autoTimer) clearTimeout(view.autoTimer);
+    view.autoTimer = setTimeout(() => {
+      if (state.page !== 'wubi') return;
+      if (state.wubiRoadmapView !== view || !view.answered) return;
+      loadNextWubiRoadmapItem();
+      renderWubiRoadmap();
+    }, delay);
+  }
+
+  function registerWubiRoadmapMistake(options) {
+    const view = state.wubiRoadmapView;
+    if (!view) return;
+    const opts = options || {};
+    view.mistakes += 1;
+    if (opts.typing !== false) view.firstTry = false;
+    if (opts.classifier) view.classifierCorrect = false;
+    view.hintLevel = Math.max(view.hintLevel, view.mistakes >= 2 ? 2 : 1);
+    if (opts.letter) {
+      const letter = String(opts.letter).toUpperCase();
+      view.wrongKey = letter;
+      view.wrongKeys.push(letter);
+    }
+  }
+
+  function completeWubiRoadmapItem() {
+    const api = wubiRoadmapApi();
+    const progress = state.wubiRoadmapProgress;
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!api || !progress || !view || !view.item || !active) return;
+    const item = view.item;
+    const subLevel = active.subLevel;
+    const mode = subLevel.mode;
+    const now = Date.now();
+    const elapsed = Math.max(0, now - view.startedAt);
+    let responseMs = elapsed;
+    if (mode === 'key' && item.presses) {
+      responseMs = elapsed / Number(item.presses);
+    }
+    let chars = 1;
+    if (mode === 'short_code' && Array.isArray(item.chars)) {
+      chars = item.chars.length || 1;
+    } else if (mode === 'word') {
+      chars =
+        Array.from(String(item.text || '')).filter((ch) => api.isHanzi(ch)).length ||
+        1;
+    } else if (mode === 'text') {
+      chars = view.textTokens.length || 1;
+    }
+    const textCorrectChars =
+      mode === 'text'
+        ? Math.min(view.textTokens.length, view.textCorrectChars)
+        : undefined;
+    const outcome = api.recordAttempt(progress, subLevel, {
+      itemId: item.id,
+      correct: view.firstTry,
+      mastered: mode === 'text' ? true : undefined,
+      gradedAttempts: mode === 'text' ? view.textTokens.length || 1 : undefined,
+      gradedCorrect: mode === 'text' ? textCorrectChars : undefined,
+      responseMs,
+      chars,
+      classifierAttempted: mode === 'shibiema',
+      classifierCorrect: mode === 'shibiema' ? view.classifierCorrect : undefined,
+      wrongKeys: view.wrongKeys.slice(),
+      now,
+    });
+    view.answered = true;
+    view.lastResult = outcome;
+    if (mode === 'text' && view.timedStart) {
+      view.timedEnd = now;
+    }
+    clearWubiRoadmapTimers(view);
+    saveWubiRoadmapProgress();
+    renderWubiRoadmap();
+    if (mode !== 'text') {
+      scheduleWubiRoadmapNext(outcome.newlyCompleted ? 1600 : 900);
+    }
+  }
+
+  function registerWubiRoadmapClassify(value) {
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!view || !view.item || !active || view.answered) return;
+    if (active.subLevel.mode !== 'shibiema') return;
+    if (view.step === 'structure') {
+      if (value === view.item.structure) {
+        view.wrongStructure = null;
+        view.step = active.subLevel.classifyLastStroke ? 'stroke' : 'code';
+        view.codeIndex = 0;
+        view.wrongKey = null;
+        renderWubiRoadmap();
+      } else {
+        registerWubiRoadmapMistake({ classifier: true, typing: false });
+        view.wrongStructure = value;
+        renderWubiRoadmap();
+      }
+      return;
+    }
+    if (view.step === 'stroke') {
+      if (Number(value) === Number(view.item.lastStroke)) {
+        view.wrongStroke = null;
+        view.step = 'code';
+        view.codeIndex = 0;
+        view.wrongKey = null;
+        renderWubiRoadmap();
+      } else {
+        registerWubiRoadmapMistake({ classifier: true, typing: false });
+        view.wrongStroke = Number(value);
+        renderWubiRoadmap();
+      }
+    }
+  }
+
+  function commitWubiRoadmapTextToken() {
+    const view = state.wubiRoadmapView;
+    if (!view) return;
+    if (!view.textCurrentMistake) view.textCorrectChars += 1;
+    view.textCommittedChars += 1;
+    view.textCurrentMistake = false;
+    view.textBuffer = '';
+    view.wrongKey = null;
+    view.textIndex += 1;
+    if (view.textIndex >= view.textTokens.length) {
+      completeWubiRoadmapItem();
+    } else {
+      renderWubiRoadmap();
+    }
+  }
+
+  function inputWubiRoadmapLetter(rawLetter) {
+    const api = wubiRoadmapApi();
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!api || !view || !view.item || !active || view.answered) return;
+    const letter = String(rawLetter || '').toUpperCase();
+    if (!/^[A-Z]$/.test(letter)) return;
+    const mode = active.subLevel.mode;
+    const item = view.item;
+    if (mode === 'zone') {
+      const key = window.Wubi && window.Wubi.getKey(letter);
+      if (key && Number(key.zone) === Number(item.zone)) {
+        view.wrongKey = null;
+        completeWubiRoadmapItem();
+      } else {
+        registerWubiRoadmapMistake({ letter });
+        renderWubiRoadmap();
+      }
+      return;
+    }
+    if (mode === 'key' || mode === 'radical') {
+      const expected = String(item.key || '').toUpperCase();
+      if (letter === expected) {
+        view.wrongKey = null;
+        view.codeIndex += 1;
+        const total =
+          mode === 'key' && item.presses ? Number(item.presses) : 1;
+        if (view.codeIndex >= total) {
+          completeWubiRoadmapItem();
+        } else {
+          renderWubiRoadmap();
+        }
+      } else {
+        registerWubiRoadmapMistake({ letter });
+        renderWubiRoadmap();
+      }
+      return;
+    }
+    if (mode === 'decompose' || (mode === 'shibiema' && view.step === 'code')) {
+      if (mode === 'shibiema' && view.step !== 'code') return;
+      const code = String(item.code || '').toLowerCase();
+      const expected = code[view.codeIndex] || '';
+      if (letter.toLowerCase() === expected) {
+        view.wrongKey = null;
+        view.codeIndex += 1;
+        if (view.codeIndex >= code.length) {
+          completeWubiRoadmapItem();
+        } else {
+          renderWubiRoadmap();
+        }
+      } else {
+        registerWubiRoadmapMistake({ letter });
+        if (mode === 'decompose' && view.mistakes >= 2) {
+          view.guideRevealed = true;
+        }
+        renderWubiRoadmap();
+      }
+      return;
+    }
+    if (mode === 'short_code') {
+      const token = view.shortTokens[view.shortIndex];
+      if (!token) return;
+      const next = view.shortBuffer + letter.toLowerCase();
+      if (token.code.startsWith(next) && next.length <= token.code.length) {
+        view.wrongKey = null;
+        view.shortBuffer = next;
+        renderWubiRoadmap();
+      } else {
+        registerWubiRoadmapMistake({ letter });
+        view.shortBuffer = '';
+        renderWubiRoadmap();
+      }
+      return;
+    }
+    if (mode === 'word') {
+      const code = String(item.code || '').toLowerCase();
+      const expected = code[view.codeIndex] || '';
+      if (letter.toLowerCase() === expected) {
+        view.wrongKey = null;
+        view.codeIndex += 1;
+        if (view.codeIndex >= code.length) {
+          completeWubiRoadmapItem();
+        } else {
+          renderWubiRoadmap();
+        }
+      } else {
+        registerWubiRoadmapMistake({ letter });
+        renderWubiRoadmap();
+      }
+      return;
+    }
+    if (mode === 'text') {
+      const token = view.textTokens[view.textIndex];
+      if (!token) return;
+      const next = view.textBuffer + letter.toLowerCase();
+      if (token.codes.some((code) => code.startsWith(next))) {
+        view.wrongKey = null;
+        view.textBuffer = next;
+        const exact = token.codes.includes(next);
+        const longer = token.codes.some(
+          (code) => code.length > next.length && code.startsWith(next)
+        );
+        if (exact && next.length >= 3 && !longer) {
+          commitWubiRoadmapTextToken();
+        } else {
+          renderWubiRoadmap();
+        }
+      } else {
+        registerWubiRoadmapMistake({ letter });
+        view.textCurrentMistake = true;
+        view.textBuffer = '';
+        renderWubiRoadmap();
+      }
+    }
+  }
+
+  function submitWubiRoadmapSpace() {
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!view || !view.item || !active || view.answered) return;
+    const mode = active.subLevel.mode;
+    if (mode === 'short_code') {
+      const token = view.shortTokens[view.shortIndex];
+      if (!token) return;
+      if (view.shortBuffer === token.code) {
+        view.shortBuffer = '';
+        view.wrongKey = null;
+        view.shortIndex += 1;
+        if (view.shortIndex >= view.shortTokens.length) {
+          completeWubiRoadmapItem();
+        } else {
+          renderWubiRoadmap();
+        }
+      } else {
+        registerWubiRoadmapMistake();
+        view.shortBuffer = '';
+        renderWubiRoadmap();
+      }
+      return;
+    }
+    if (mode === 'text') {
+      const token = view.textTokens[view.textIndex];
+      if (!token) return;
+      if (token.codes.includes(view.textBuffer)) {
+        commitWubiRoadmapTextToken();
+      } else {
+        registerWubiRoadmapMistake();
+        view.textCurrentMistake = true;
+        view.textBuffer = '';
+        renderWubiRoadmap();
+      }
+    }
+  }
+
+  function nextWubiRoadmapItem() {
+    const view = state.wubiRoadmapView;
+    if (!view || !view.answered) return;
+    loadNextWubiRoadmapItem();
+    renderWubiRoadmap();
+  }
+
+  function restartWubiRoadmapRound() {
+    const api = wubiRoadmapApi();
+    const progress = state.wubiRoadmapProgress;
+    const active = currentWubiRoadmapActive();
+    if (!api || !progress || !active) return;
+    api.resetSubLevelSession(progress, active.subLevel.id);
+    saveWubiRoadmapProgress();
+    if (!state.wubiRoadmapView) state.wubiRoadmapView = createWubiRoadmapView();
+    beginWubiRoadmapSubLevel(active);
+    loadNextWubiRoadmapItem();
+    renderWubiRoadmap();
+  }
+
+  function increaseWubiRoadmapHint() {
+    const view = state.wubiRoadmapView;
+    if (!view || view.answered) return;
+    view.hintLevel = Math.min(2, (view.hintLevel || 0) + 1);
+    renderWubiRoadmap();
+  }
+
+  function toggleWubiRoadmapKeyboard() {
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!view || !active) return;
+    const current =
+      view.keyboardVisible != null
+        ? view.keyboardVisible
+        : active.subLevel.hintsEnabled !== false;
+    view.keyboardVisible = !current;
+    renderWubiRoadmap();
+  }
+
+  function wubiRoadmapStructureLabel(structure) {
+    if (structure === 'lr') return t('Left-right');
+    if (structure === 'tb') return t('Top-bottom');
+    return t('Mixed / enclosed');
+  }
+
+  function wubiRoadmapStrokeLabel(stroke) {
+    return t(
+      ['Horizontal', 'Vertical', 'Left-falling', 'Dot / right-falling', 'Folding'][
+        Number(stroke) - 1
+      ] || ''
+    );
+  }
+
+  function wubiRoadmapMasteryLabel(key) {
+    if (key === 'accuracy') return t('Accuracy');
+    if (key === 'streakOrRounds') return t('Streak or rounds');
+    if (key === 'avgResponseMs') return t('Avg response');
+    if (key === 'cpm') return t('Speed');
+    if (key === 'classifierAccuracy') return t('Classifier');
+    if (key === 'requiredItems') return t('Items mastered');
+    return key;
+  }
+
+  function wubiRoadmapMasteryValue(check) {
+    const value = Number(check.value) || 0;
+    const target = Number(check.target) || 0;
+    if (check.key === 'accuracy' || check.key === 'classifierAccuracy') {
+      return Math.round(value * 100) + '% / ' + Math.round(target * 100) + '%';
+    }
+    if (check.key === 'avgResponseMs') {
+      return (value / 1000).toFixed(1) + 's / ' + (target / 1000).toFixed(1) + 's';
+    }
+    if (check.key === 'cpm') {
+      return Math.round(value) + ' / ' + Math.round(target) + ' CPM';
+    }
+    if (check.key === 'requiredItems') {
+      return Math.round(value) + ' / ' + Math.round(target);
+    }
+    if (check.key === 'streakOrRounds') {
+      const parts = [];
+      if (check.requiredStreak) {
+        parts.push(
+          Math.min(check.streak, check.requiredStreak) +
+            '/' +
+            check.requiredStreak
+        );
+      }
+      if (check.requiredRounds) {
+        parts.push(
+          Math.min(check.rounds, check.requiredRounds) +
+            '/' +
+            check.requiredRounds
+        );
+      }
+      return parts.join(' · ') || Math.round(value) + ' / ' + Math.round(target);
+    }
+    return String(value) + ' / ' + String(target);
+  }
+
+  function renderWubiRoadmapLevels(progress, activeLevelId) {
+    const api = wubiRoadmapApi();
+    if (!els.wubiRoadmapLevels || !api) return;
+    els.wubiRoadmapLevels.replaceChildren();
+    for (const level of api.listLevels()) {
+      const unlocked = api.isLevelUnlocked(progress, level.id);
+      const complete = api.isLevelComplete(progress, level.id);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'wubi-roadmap-level';
+      button.dataset.wubiRoadmapLevel = String(level.id);
+      button.dataset.i18nAriaLabel = '';
+      button.setAttribute('role', 'tab');
+      const active = Number(level.id) === Number(activeLevelId);
+      button.classList.toggle('is-active', active);
+      button.classList.toggle('is-locked', !unlocked);
+      button.classList.toggle('is-complete', complete);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.disabled = !unlocked;
+      const number = document.createElement('span');
+      number.className = 'wubi-roadmap-level-number';
+      number.textContent = t('Level {number}', { number: level.id });
+      const title = document.createElement('span');
+      title.className = 'wubi-roadmap-level-title';
+      title.textContent = wubiRoadmapLevelTitle(level);
+      const stateLabel = document.createElement('span');
+      stateLabel.className = 'wubi-roadmap-level-state';
+      stateLabel.textContent = complete
+        ? t('Mastered')
+        : unlocked
+          ? t('Open')
+          : t('Locked');
+      button.append(number, title, stateLabel);
+      els.wubiRoadmapLevels.append(button);
+    }
+  }
+
+  function renderWubiRoadmapSubLevels(progress, level) {
+    const api = wubiRoadmapApi();
+    if (!els.wubiRoadmapSubLevels || !api || !level) return;
+    els.wubiRoadmapSubLevels.replaceChildren();
+    const activeId = progress.activeSubLevelId;
+    for (const subLevel of level.subLevels) {
+      const complete = api.isSubLevelComplete(progress, subLevel.id);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'wubi-roadmap-sublevel';
+      button.dataset.wubiRoadmapSublevel = subLevel.id;
+      button.setAttribute('role', 'tab');
+      const active = subLevel.id === activeId;
+      button.classList.toggle('is-active', active);
+      button.classList.toggle('is-complete', complete);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      const idEl = document.createElement('span');
+      idEl.className = 'wubi-roadmap-sublevel-id';
+      idEl.textContent = subLevel.id;
+      const titleEl = document.createElement('span');
+      titleEl.className = 'wubi-roadmap-sublevel-title';
+      titleEl.textContent = wubiRoadmapSubLevelTitle(subLevel);
+      const mark = document.createElement('span');
+      mark.className = 'wubi-roadmap-sublevel-state';
+      mark.textContent = complete ? t('Mastered') : active ? t('Practising') : '';
+      button.append(idEl, titleEl, mark);
+      els.wubiRoadmapSubLevels.append(button);
+    }
+  }
+
+  function renderWubiRoadmapMastery(active, progress) {
+    const api = wubiRoadmapApi();
+    if (!els.wubiRoadmapMastery || !api || !active) return;
+    const session = api.peekSessionStats(progress, active.subLevel.id);
+    const evaluation = api.evaluateMastery(active.subLevel, session);
+    els.wubiRoadmapMastery.replaceChildren();
+    const summary = document.createElement('div');
+    summary.className = 'wubi-roadmap-mastery-stats';
+    const accuracy = Math.round(evaluation.metrics.accuracy * 100);
+    const cpm = Math.round(evaluation.metrics.cpm);
+    const avg = (evaluation.metrics.avgResponseMs / 1000).toFixed(1);
+    summary.textContent = t(
+      'Session: {correct}/{attempts} correct · {accuracy}% accuracy · {avg}s avg · {cpm} CPM',
+      {
+        correct: evaluation.metrics.correct,
+        attempts: evaluation.metrics.attempts,
+        accuracy,
+        avg,
+        cpm,
+      }
+    );
+    const list = document.createElement('ul');
+    list.className = 'wubi-roadmap-checks';
+    for (const check of evaluation.checks) {
+      const item = document.createElement('li');
+      item.className = 'wubi-roadmap-check';
+      item.classList.toggle('is-passed', check.passed);
+      const label = document.createElement('span');
+      label.className = 'wubi-roadmap-check-label';
+      label.textContent = wubiRoadmapMasteryLabel(check.key);
+      const value = document.createElement('span');
+      value.className = 'wubi-roadmap-check-value';
+      value.textContent = wubiRoadmapMasteryValue(check);
+      item.append(label, value);
+      list.append(item);
+    }
+    const status = document.createElement('p');
+    status.className = 'wubi-roadmap-mastery-status';
+    const complete = api.isSubLevelComplete(progress, active.subLevel.id);
+    status.textContent = complete
+      ? t('Sublevel mastered')
+      : evaluation.passed
+        ? t('Mastery reached')
+        : t('Keep practising this sublevel');
+    els.wubiRoadmapMastery.append(summary, list, status);
+  }
+
+  function renderWubiRoadmapInfo(active) {
+    if (!els.wubiRoadmapInfo || !active) return;
+    els.wubiRoadmapInfo.replaceChildren();
+    const title = document.createElement('h3');
+    title.className = 'wubi-roadmap-info-title';
+    title.textContent = wubiRoadmapLevelTitle(active.level);
+    const description = document.createElement('p');
+    description.className = 'wubi-roadmap-info-description';
+    description.textContent = wubiRoadmapLevelDescription(active.level);
+    const sub = document.createElement('p');
+    sub.className = 'wubi-roadmap-info-sublevel';
+    sub.textContent =
+      active.subLevel.id + ' · ' + wubiRoadmapSubLevelTitle(active.subLevel);
+    els.wubiRoadmapInfo.append(title, description, sub);
+  }
+
+  function appendWubiRoadmapSlots(container, code, filled, options) {
+    const opts = options || {};
+    const wrap = document.createElement('div');
+    wrap.className = 'wubi-roadmap-slots';
+    const length = opts.length != null ? opts.length : code.length;
+    for (let i = 0; i < length; i++) {
+      const slot = document.createElement('span');
+      slot.className = 'wubi-roadmap-slot';
+      if (i < filled) {
+        slot.classList.add('is-filled');
+        slot.textContent = String(code[i] || '').toUpperCase();
+      }
+      wrap.append(slot);
+    }
+    if (opts.space) {
+      const space = document.createElement('span');
+      space.className = 'wubi-roadmap-slot wubi-roadmap-space-slot';
+      space.textContent = t('Space');
+      wrap.append(space);
+    }
+    container.append(wrap);
+  }
+
+  function renderWubiRoadmapPrompt(api, progress, active, view) {
+    if (!els.wubiRoadmapPrompt) return;
+    els.wubiRoadmapPrompt.replaceChildren();
+    const subLevel = active.subLevel;
+    const mode = subLevel.mode;
+    const item = view.item;
+    if (!item) return;
+    const session = api.peekSessionStats(progress, subLevel.id);
+    const hintLevel = view.hintLevel || 0;
+    const label = document.createElement('span');
+    label.className = 'wubi-prompt-label';
+    const glyph = document.createElement('span');
+    glyph.className = 'wubi-prompt-glyph';
+    const meta = document.createElement('div');
+    meta.className = 'wubi-roadmap-prompt-meta';
+
+    if (mode === 'zone') {
+      label.textContent = t('Click or press any key in the zone of this stroke.');
+      glyph.textContent = item.glyph;
+      els.wubiRoadmapPrompt.append(label, glyph);
+    } else if (mode === 'key') {
+      label.textContent =
+        item.phase === 'name'
+          ? t('Type the key-name code four times.')
+          : t('Press the key that holds this key-name character.');
+      glyph.textContent = item.char;
+      els.wubiRoadmapPrompt.append(label, glyph);
+      const code = Array(item.presses || 1).fill(String(item.key || '')).join('');
+      appendWubiRoadmapSlots(els.wubiRoadmapPrompt, code, view.codeIndex, {
+        length: item.presses || 1,
+      });
+    } else if (mode === 'radical') {
+      label.textContent = t('Press the key that holds this root.');
+      glyph.textContent = item.glyph;
+      els.wubiRoadmapPrompt.append(label, glyph);
+      if (view.review) {
+        const review = document.createElement('span');
+        review.className = 'wubi-roadmap-review-tag';
+        review.textContent = t('Spaced review');
+        meta.append(review);
+      }
+    } else if (mode === 'short_code') {
+      if (item.chars && item.chars.length > 1) {
+        label.textContent = t('Type each character with its short code, then Space.');
+        const phrase = document.createElement('div');
+        phrase.className = 'wubi-roadmap-phrase';
+        item.chars.forEach((char, index) => {
+          const span = document.createElement('span');
+          span.className = 'wubi-roadmap-phrase-char';
+          if (index === view.shortIndex) span.classList.add('is-current');
+          if (index < view.shortIndex) span.classList.add('is-done');
+          span.textContent = char;
+          phrase.append(span);
+        });
+        els.wubiRoadmapPrompt.append(label, phrase);
+        const token = view.shortTokens[view.shortIndex];
+        if (token) {
+          const tokenMeta = document.createElement('span');
+          tokenMeta.className = 'wubi-roadmap-token-meta';
+          tokenMeta.textContent = t('Character {current} of {total}', {
+            current: view.shortIndex + 1,
+            total: item.chars.length,
+          });
+          els.wubiRoadmapPrompt.append(tokenMeta);
+          appendWubiRoadmapSlots(
+            els.wubiRoadmapPrompt,
+            token.code,
+            view.shortBuffer.length,
+            { length: token.code.length, space: true }
+          );
+        }
+      } else {
+        label.textContent = t('Type the short code, then Space.');
+        glyph.textContent = item.char || (item.chars && item.chars[0]) || '';
+        els.wubiRoadmapPrompt.append(label, glyph);
+        const token = view.shortTokens[view.shortIndex];
+        if (token) {
+          appendWubiRoadmapSlots(
+            els.wubiRoadmapPrompt,
+            token.code,
+            view.shortBuffer.length,
+            { length: token.code.length, space: true }
+          );
+          if (item.fullCodes && item.fullCodes[0]) {
+            const fullMeta = document.createElement('span');
+            fullMeta.className = 'wubi-roadmap-token-meta';
+            fullMeta.textContent =
+              view.hintLevel >= 2
+                ? t('Full code: {code}', {
+                    code: String(item.fullCodes[0]).toUpperCase(),
+                  })
+                : '';
+            if (fullMeta.textContent) els.wubiRoadmapPrompt.append(fullMeta);
+          }
+        }
+      }
+      if (view.review) {
+        const review = document.createElement('span');
+        review.className = 'wubi-roadmap-review-tag';
+        review.textContent = t('Spaced review');
+        meta.append(review);
+      }
+    } else if (mode === 'decompose') {
+      const guided =
+        subLevel.guided ||
+        view.guideRevealed ||
+        view.hintLevel >= 2;
+      label.textContent = guided
+        ? t('Follow the highlighted root and type its key.')
+        : t('Type the Wubi code using the first, second, third and last root rule.');
+      glyph.textContent = item.char;
+      els.wubiRoadmapPrompt.append(label, glyph);
+      const parts = document.createElement('div');
+      parts.className = 'wubi-roadmap-parts';
+      const code = String(item.code || '').toLowerCase();
+      (item.parts || []).forEach((part, index) => {
+        const chip = document.createElement('span');
+        chip.className = 'wubi-roadmap-part';
+        if (guided) {
+          if (index < view.codeIndex) chip.classList.add('is-done');
+          if (index === view.codeIndex) chip.classList.add('is-current');
+          chip.textContent = part.recognition
+            ? t('Identification code')
+            : part.glyph;
+          if (part.recognition) chip.classList.add('is-recognition');
+          const keyTag = document.createElement('small');
+          keyTag.textContent = String(part.key || '').toUpperCase();
+          chip.append(keyTag);
+        } else {
+          chip.textContent = index < view.codeIndex ? '·' : '?';
+          if (index < view.codeIndex) chip.classList.add('is-done');
+        }
+        parts.append(chip);
+      });
+      els.wubiRoadmapPrompt.append(parts);
+      appendWubiRoadmapSlots(
+        els.wubiRoadmapPrompt,
+        code,
+        view.codeIndex,
+        { length: code.length }
+      );
+    } else if (mode === 'shibiema') {
+      label.textContent =
+        view.step === 'structure'
+          ? t('Classify the structure of {char}.', { char: item.char })
+          : view.step === 'stroke'
+            ? t('Choose the last stroke of {char}.', { char: item.char })
+            : t('Type the full Wubi code for {char}.', { char: item.char });
+      glyph.textContent = item.char;
+      els.wubiRoadmapPrompt.append(label, glyph);
+      if (view.step === 'code') {
+        if (!subLevel.classifyLastStroke) {
+          const structureLine = document.createElement('span');
+          structureLine.className = 'wubi-roadmap-token-meta';
+          structureLine.textContent = t('Structure: {structure}', {
+            structure: wubiRoadmapStructureLabel(item.structure),
+          });
+          els.wubiRoadmapPrompt.append(structureLine);
+        } else {
+          const summaryLine = document.createElement('span');
+          summaryLine.className = 'wubi-roadmap-token-meta';
+          summaryLine.textContent =
+            t('Structure: {structure}', {
+              structure: wubiRoadmapStructureLabel(item.structure),
+            }) +
+            ' · ' +
+            t('Last stroke: {stroke}', {
+              stroke: wubiRoadmapStrokeLabel(item.lastStroke),
+            });
+          els.wubiRoadmapPrompt.append(summaryLine);
+        }
+        const code = String(item.code || '').toLowerCase();
+        appendWubiRoadmapSlots(els.wubiRoadmapPrompt, code, view.codeIndex, {
+          length: code.length,
+        });
+      }
+    } else if (mode === 'word') {
+      label.textContent = t(
+        'Type the four-key phrase code. A hint appears if you pause.'
+      );
+      const word = document.createElement('div');
+      word.className = 'wubi-roadmap-word';
+      word.textContent = item.text;
+      els.wubiRoadmapPrompt.append(label, word);
+      const code = String(item.code || '').toLowerCase();
+      appendWubiRoadmapSlots(els.wubiRoadmapPrompt, code, view.codeIndex, {
+        length: code.length,
+      });
+      if (view.hintLevel >= 1) {
+        const rule = (item.rule || [])[view.codeIndex] || '';
+        const ruleLine = document.createElement('span');
+        ruleLine.className = 'wubi-roadmap-token-meta';
+        ruleLine.textContent = t('Next key comes from {source} (position {position}).', {
+          source: rule,
+          position: view.codeIndex + 1,
+        });
+        els.wubiRoadmapPrompt.append(ruleLine);
+      }
+    } else if (mode === 'text') {
+      label.textContent = t(
+        'Type the code for the highlighted character, then Space.'
+      );
+      const passage = document.createElement('div');
+      passage.className = 'wubi-roadmap-passage';
+      const chars = Array.from(String(item.text || ''));
+      let tokenCursor = 0;
+      chars.forEach((char) => {
+        const span = document.createElement('span');
+        span.className = 'wubi-roadmap-passage-char';
+        span.textContent = char;
+        if (api.isHanzi(char)) {
+          const index = tokenCursor++;
+          if (index < view.textIndex) span.classList.add('is-done');
+          else if (index === view.textIndex) span.classList.add('is-current');
+        } else {
+          span.classList.add('is-punctuation');
+        }
+        passage.append(span);
+      });
+      els.wubiRoadmapPrompt.append(label, passage);
+      if (item.timed) {
+        const timer = document.createElement('span');
+        timer.id = 'wubiRoadmapTimer';
+        timer.className = 'wubi-roadmap-timer';
+        timer.textContent = '00:00';
+        els.wubiRoadmapPrompt.append(timer);
+      }
+      const token = view.textTokens[view.textIndex];
+      if (token) {
+        const buffer = document.createElement('div');
+        buffer.className = 'wubi-roadmap-text-buffer';
+        buffer.textContent = view.textBuffer.toUpperCase();
+        els.wubiRoadmapPrompt.append(buffer);
+      }
+    }
+
+    if (meta.childNodes.length) els.wubiRoadmapPrompt.append(meta);
+  }
+
+  function renderWubiRoadmapChoices(active, view) {
+    if (!els.wubiRoadmapChoices) return;
+    els.wubiRoadmapChoices.replaceChildren();
+    const show =
+      active.subLevel.mode === 'shibiema' &&
+      !view.answered &&
+      (view.step === 'structure' || view.step === 'stroke');
+    els.wubiRoadmapChoices.classList.toggle('hidden', !show);
+    if (!show || !view.item) return;
+    const reveal = (view.hintLevel || 0) >= 2;
+    if (view.step === 'structure') {
+      const options = [
+        ['lr', t('Left-right')],
+        ['tb', t('Top-bottom')],
+        ['mixed', t('Mixed / enclosed')],
+      ];
+      options.forEach(([value, text], index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wubi-option wubi-roadmap-choice';
+        button.dataset.wubiRoadmapStructure = value;
+        button.textContent = text;
+        if (view.wrongStructure === value) button.classList.add('is-wrong');
+        if (reveal && value === view.item.structure) {
+          button.classList.add('is-answer-hinted');
+        }
+        button.addEventListener('click', () =>
+          registerWubiRoadmapClassify(value)
+        );
+        els.wubiRoadmapChoices.append(button);
+        if (index === 0) button.dataset.index = '1';
+        else button.dataset.index = String(index + 1);
+      });
+    } else {
+      [1, 2, 3, 4, 5].forEach((value) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wubi-option wubi-roadmap-choice';
+        button.dataset.wubiRoadmapStroke = String(value);
+        button.dataset.index = String(value);
+        button.textContent = wubiRoadmapStrokeLabel(value);
+        if (Number(view.wrongStroke) === value) {
+          button.classList.add('is-wrong');
+        }
+        if (reveal && Number(view.item.lastStroke) === value) {
+          button.classList.add('is-answer-hinted');
+        }
+        button.addEventListener('click', () =>
+          registerWubiRoadmapClassify(value)
+        );
+        els.wubiRoadmapChoices.append(button);
+      });
+    }
+  }
+
+  function renderWubiRoadmapKeyboard(active, view, progress) {
+    if (!els.wubiRoadmapKeyboard) return;
+    const api = wubiRoadmapApi();
+    if (!api) return;
+    const subLevel = active.subLevel;
+    const visible =
+      view.keyboardVisible != null
+        ? view.keyboardVisible
+        : subLevel.hintsEnabled !== false;
+    if (els.wubiRoadmapKeyboardWrap) {
+      els.wubiRoadmapKeyboardWrap.classList.toggle('hidden', !visible);
+    }
+    if (!visible) return;
+    const mode = subLevel.mode;
+    const session = api.peekSessionStats(progress, subLevel.id);
+    const hintsAllowed = wubiRoadmapZoneHintAllowed(active, session);
+    const hintLevel = view.hintLevel || 0;
+    const nextLetter = currentWubiRoadmapNextLetter();
+    const expectedZone =
+      view.item && view.item.zone != null
+        ? Number(view.item.zone)
+        : view.item && view.item.key
+          ? (window.Wubi.getKey(view.item.key) || {}).zone
+          : null;
+    els.wubiRoadmapKeyboard.replaceChildren();
+    els.wubiRoadmapKeyboard.classList.toggle(
+      'is-zone-colored',
+      !view.answered &&
+        (mode === 'zone' ||
+          ((mode === 'key' || mode === 'radical') && hintsAllowed))
+    );
+    for (const rowLetters of window.Wubi.rows()) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'wubi-keyboard-row';
+      for (const letter of rowLetters) {
+        if (letter === 'Z') {
+          const universal = document.createElement('button');
+          universal.type = 'button';
+          universal.className = 'wubi-key is-universal';
+          universal.disabled = true;
+          universal.setAttribute('aria-disabled', 'true');
+          universal.setAttribute('aria-label', t('Universal learning key'));
+          const letterEl = document.createElement('span');
+          letterEl.className = 'wubi-key-letter';
+          letterEl.textContent = 'Z';
+          const subEl = document.createElement('span');
+          subEl.className = 'wubi-key-code';
+          subEl.textContent = t('Universal');
+          universal.append(letterEl, subEl);
+          rowEl.append(universal);
+          continue;
+        }
+        const key = window.Wubi.getKey(letter);
+        if (!key) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wubi-key wubi-zone-' + key.zone;
+        button.dataset.letter = letter;
+        if (
+          !view.answered &&
+          hintsAllowed &&
+          expectedZone != null &&
+          Number(expectedZone) === Number(key.zone)
+        ) {
+          button.classList.add('is-zone-hinted');
+        }
+        if (
+          !view.answered &&
+          ((mode === 'key' || mode === 'radical') &&
+            letter.toLowerCase() === String(view.item.key || '').toLowerCase() ||
+            mode === 'zone' &&
+              Number(key.zone) === Number(view.item.zone))
+        ) {
+          if (hintLevel >= 2) button.classList.add('is-answer-hinted');
+        } else if (
+          !view.answered &&
+          hintLevel >= 2 &&
+          nextLetter &&
+          letter.toLowerCase() === nextLetter
+        ) {
+          button.classList.add('is-answer-hinted');
+        }
+        if (
+          view.answered &&
+          ((mode === 'key' || mode === 'radical') &&
+            letter.toLowerCase() === String(view.item.key || '').toLowerCase() ||
+            mode === 'zone' && Number(key.zone) === Number(view.item.zone))
+        ) {
+          button.classList.add('is-correct');
+        }
+        if (view.wrongKey === letter) button.classList.add('is-wrong');
+        const letterEl = document.createElement('span');
+        letterEl.className = 'wubi-key-letter';
+        letterEl.textContent = letter;
+        const codeEl = document.createElement('span');
+        codeEl.className = 'wubi-key-code';
+        codeEl.textContent = key.code;
+        button.append(letterEl, codeEl);
+        button.setAttribute(
+          'aria-label',
+          key.letter + ' · ' + key.code
+        );
+        if (view.answered) {
+          button.disabled = true;
+          button.setAttribute('aria-disabled', 'true');
+        } else {
+          button.addEventListener('click', () =>
+            inputWubiRoadmapLetter(letter)
+          );
+        }
+        rowEl.append(button);
+      }
+      els.wubiRoadmapKeyboard.append(rowEl);
+    }
+    if (mode === 'short_code' || mode === 'text') {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'wubi-keyboard-row wubi-roadmap-space-row';
+      const space = document.createElement('button');
+      space.type = 'button';
+      space.className = 'wubi-key wubi-roadmap-space-key';
+      space.textContent = t('Space');
+      if (view.answered) {
+        space.disabled = true;
+      } else {
+        space.addEventListener('click', submitWubiRoadmapSpace);
+      }
+      rowEl.append(space);
+      els.wubiRoadmapKeyboard.append(rowEl);
+    }
+  }
+
+  function renderWubiRoadmapFeedback(api, progress, active, view) {
+    if (!els.wubiRoadmapResult) return;
+    els.wubiRoadmapResult.replaceChildren();
+    const subLevel = active.subLevel;
+    const item = view.item;
+    if (!item) return;
+    if (view.answered) {
+      const session = api.peekSessionStats(progress, subLevel.id);
+      const evaluation = api.evaluateMastery(subLevel, session);
+      const card = document.createElement('div');
+      card.className = 'wubi-result-card';
+      const title = document.createElement('p');
+      title.className = 'wubi-result-title';
+      const mode = subLevel.mode;
+      if (mode === 'zone') {
+        title.textContent = t('Correct — {glyph} belongs to zone {zone}.', {
+          glyph: item.glyph,
+          zone: item.zone,
+        });
+      } else if (mode === 'key' || mode === 'radical') {
+        title.textContent = t('Correct — {char} is on key {letter}.', {
+          char: item.char || item.glyph,
+          letter: item.key,
+        });
+      } else if (mode === 'short_code') {
+        const label = item.text || item.char || '';
+        const code = (item.codes || (item.code ? [item.code] : [])).join(' ');
+        title.textContent = t('Correct — {text} = {code}.', {
+          text: label,
+          code: code.toUpperCase(),
+        });
+      } else if (mode === 'decompose') {
+        title.textContent = t('Correct — {char} = {code}.', {
+          char: item.char,
+          code: String(item.code || '').toUpperCase(),
+        });
+      } else if (mode === 'shibiema') {
+        title.textContent = t('Correct — {char} = {code}.', {
+          char: item.char,
+          code: String(item.code || '').toUpperCase(),
+        });
+      } else if (mode === 'word') {
+        title.textContent = t('Correct — {word} = {code}.', {
+          word: item.text,
+          code: String(item.code || '').toUpperCase(),
+        });
+      } else if (mode === 'text') {
+        title.textContent = t('Passage complete — {chars} characters.', {
+          chars: view.textTokens.length,
+        });
+      }
+      card.append(title);
+      if (mode === 'shibiema') {
+        const detail = document.createElement('p');
+        detail.className = 'wubi-result-zone';
+        detail.textContent =
+          t('Structure: {structure}', {
+            structure: wubiRoadmapStructureLabel(item.structure),
+          }) +
+          ' · ' +
+          t('Last stroke: {stroke}', {
+            stroke: wubiRoadmapStrokeLabel(item.lastStroke),
+          }) +
+          ' · ' +
+          t('Recognition key: {letter}', { letter: item.recognition });
+        card.append(detail);
+      }
+      if (mode === 'decompose' && item.parts) {
+        const parts = document.createElement('p');
+        parts.className = 'wubi-result-roots';
+        parts.textContent = item.parts
+          .map((part) => (part.recognition ? t('Identification code') : part.glyph))
+          .join(' · ');
+        card.append(parts);
+      }
+      if (subLevel.mode === 'text') {
+        const stats = document.createElement('p');
+        stats.className = 'wubi-result-zone';
+        stats.textContent = t(
+          'Accuracy {accuracy}% · {cpm} CPM · top error keys: {errors}',
+          {
+            accuracy: Math.round(evaluation.metrics.accuracy * 100),
+            cpm: Math.round(evaluation.metrics.cpm),
+            errors:
+              api
+                .topErrorKeys(progress, subLevel.id, 5)
+                .map((entry) => entry.key + ' (' + entry.count + ')')
+                .join(', ') || t('none'),
+          }
+        );
+        card.append(stats);
+      }
+      if (view.lastResult && view.lastResult.newlyCompleted) {
+        const complete = document.createElement('p');
+        complete.className = 'wubi-result-mnemonic';
+        complete.textContent = t('Sublevel mastered');
+        card.append(complete);
+      }
+      els.wubiRoadmapResult.append(card);
+      return;
+    }
+    if (view.mistakes > 0) {
+      const wrong = document.createElement('p');
+      wrong.className = 'wubi-result-wrong';
+      if (active.subLevel.mode === 'shibiema' && view.step === 'structure') {
+        wrong.textContent = t('Not quite. Classify {char} again.', {
+          char: item.char,
+        });
+      } else if (active.subLevel.mode === 'shibiema' && view.step === 'stroke') {
+        wrong.textContent = t('Not quite. Choose the last stroke of {char} again.', {
+          char: item.char,
+        });
+      } else if (active.subLevel.mode === 'short_code') {
+        const token = view.shortTokens[view.shortIndex];
+        wrong.textContent = t('Not quite. Retype the short code for {char}.', {
+          char: token ? token.char : item.char || '',
+        });
+      } else if (active.subLevel.mode === 'text') {
+        const token = view.textTokens[view.textIndex];
+        wrong.textContent = t('Not quite. Retype a valid code for {char}.', {
+          char: token ? token.char : '',
+        });
+      } else {
+        wrong.textContent = t('Not quite. Try the correct key again.');
+      }
+      els.wubiRoadmapResult.append(wrong);
+    }
+  }
+
+  function renderWubiRoadmap() {
+    const api = wubiRoadmapApi();
+    if (!api || !els.wubiRoadmapPrompt) return;
+    const context = ensureWubiRoadmap();
+    if (!context) return;
+    const { progress, view, active } = context;
+    if (els.wubiRoadmapSummary) {
+      const total = api.listItems().length;
+      const completed = api
+        .listLevels()
+        .reduce(
+          (count, level) =>
+            count +
+            level.subLevels.filter((sub) =>
+              api.isSubLevelComplete(progress, sub.id)
+            ).length,
+          0
+        );
+      els.wubiRoadmapSummary.textContent = t(
+        '{completed} sublevels mastered · {items} practice items',
+        { completed, items: total }
+      );
+    }
+    renderWubiRoadmapLevels(progress, active.level.id);
+    renderWubiRoadmapSubLevels(progress, active.level);
+    renderWubiRoadmapInfo(active);
+    renderWubiRoadmapMastery(active, progress);
+    renderWubiRoadmapPrompt(api, progress, active, view);
+    renderWubiRoadmapChoices(active, view);
+    renderWubiRoadmapKeyboard(active, view, progress);
+    renderWubiRoadmapFeedback(api, progress, active, view);
+    if (els.wubiRoadmapHint) {
+      const text = view.answered ? '' : wubiRoadmapHintText();
+      els.wubiRoadmapHint.classList.toggle('hidden', !text);
+      els.wubiRoadmapHint.replaceChildren();
+      if (text) {
+        const p = document.createElement('p');
+        p.textContent = text;
+        els.wubiRoadmapHint.append(p);
+      }
+    }
+    if (els.wubiRoadmapNextBtn) {
+      els.wubiRoadmapNextBtn.disabled = !view.answered;
+    }
+    if (els.wubiRoadmapHintBtn) {
+      els.wubiRoadmapHintBtn.disabled =
+        view.answered || (view.hintLevel || 0) >= 2;
+    }
+    if (els.wubiRoadmapKeyboardBtn) {
+      const visible =
+        view.keyboardVisible != null
+          ? view.keyboardVisible
+          : active.subLevel.hintsEnabled !== false;
+      els.wubiRoadmapKeyboardBtn.textContent = visible
+        ? t('Hide keyboard')
+        : t('Show keyboard');
+      els.wubiRoadmapKeyboardBtn.setAttribute(
+        'aria-pressed',
+        visible ? 'true' : 'false'
+      );
+    }
+    updateWubiRoadmapTimer();
+  }
+
+  function updateWubiRoadmapTimer() {
+    const view = state.wubiRoadmapView;
+    const timer = document.getElementById('wubiRoadmapTimer');
+    if (!timer || !view) return;
+    if (!view.timedStart) {
+      timer.textContent = '00:00';
+      return;
+    }
+    const end = view.timedEnd || Date.now();
+    const elapsed = Math.max(0, end - view.timedStart);
+    const seconds = Math.floor(elapsed / 1000);
+    const minutes = Math.floor(seconds / 60);
+    timer.textContent =
+      String(minutes).padStart(2, '0') +
+      ':' +
+      String(seconds % 60).padStart(2, '0');
+  }
+
+  function handleWubiRoadmapKey(event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return false;
+    const view = state.wubiRoadmapView;
+    const active = currentWubiRoadmapActive();
+    if (!view || !active) return false;
+    if (view.answered) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        nextWubiRoadmapItem();
+        return true;
+      }
+      return false;
+    }
+    if (active.subLevel.mode === 'shibiema' && view.step !== 'code') {
+      if (/^[1-5]$/.test(event.key)) {
+        const index = Number(event.key) - 1;
+        const buttons = Array.from(
+          els.wubiRoadmapChoices
+            ? els.wubiRoadmapChoices.querySelectorAll('.wubi-roadmap-choice')
+            : []
+        );
+        const button = buttons[index];
+        if (button) {
+          event.preventDefault();
+          button.click();
+          return true;
+        }
+      }
+    }
+    if (event.key === ' ' || event.key === 'Enter') {
+      if (
+        active.subLevel.mode === 'short_code' ||
+        active.subLevel.mode === 'text'
+      ) {
+        event.preventDefault();
+        if (view.answered) nextWubiRoadmapItem();
+        else submitWubiRoadmapSpace();
+        return true;
+      }
+      return false;
+    }
+    if (event.key === 'Backspace') {
+      if (
+        (active.subLevel.mode === 'short_code' ||
+          active.subLevel.mode === 'text') &&
+        (view.shortBuffer || view.textBuffer)
+      ) {
+        event.preventDefault();
+        if (active.subLevel.mode === 'short_code') {
+          view.shortBuffer = view.shortBuffer.slice(0, -1);
+        } else {
+          view.textBuffer = view.textBuffer.slice(0, -1);
+        }
+        renderWubiRoadmap();
+        return true;
+      }
+      return false;
+    }
+    if (/^[a-zA-Z]$/.test(event.key)) {
+      event.preventDefault();
+      inputWubiRoadmapLetter(event.key.toUpperCase());
+      return true;
+    }
+    return false;
+  }
+
+
   function normalizeWubiStats(raw) {
     const source =
       raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -6289,6 +7949,7 @@
     state.wubiWrongRoot = null;
     state.wubiAnswered = false;
     state.wubiMistakes = 0;
+    state.wubiHintLevel = 0;
     state.wubiQuestionStartedAt = Date.now();
   }
 
@@ -6367,6 +8028,10 @@
     }
     state.wubiMistakes += 1;
     state.wubiWrongLetter = guess;
+    state.wubiHintLevel = Math.min(
+      2,
+      Math.max(state.wubiHintLevel || 0, state.wubiMistakes >= 2 ? 2 : 1)
+    );
     renderWubiQuiz();
   }
 
@@ -6386,12 +8051,37 @@
     }
     state.wubiMistakes += 1;
     state.wubiWrongRoot = String(glyph || '');
+    state.wubiHintLevel = Math.min(
+      2,
+      Math.max(state.wubiHintLevel || 0, state.wubiMistakes >= 2 ? 2 : 1)
+    );
     renderWubiQuiz();
   }
 
   function wubiZoneName(zone) {
     if (!zone) return '';
     return t(zone.en || String(zone.id));
+  }
+
+  function renderWubiZoneLegend(container) {
+    if (!container) return;
+    const api = window.Wubi;
+    if (!api) return;
+    container.replaceChildren();
+    for (const zone of api.listZones()) {
+      const chip = document.createElement('span');
+      chip.className = 'wubi-zone-chip wubi-zone-' + zone.id;
+      chip.textContent =
+        zone.code +
+        ' · ' +
+        zone.zh +
+        ' ' +
+        (zone.stroke || '') +
+        ' (' +
+        wubiZoneName(zone) +
+        ')';
+      container.append(chip);
+    }
   }
 
   function renderWubiQuiz() {
@@ -6419,6 +8109,16 @@
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
       });
     }
+    if (els.wubiHintBtn) {
+      const level = state.wubiHintLevel || 0;
+      els.wubiHintBtn.disabled = state.wubiAnswered || level >= 2;
+      els.wubiHintBtn.textContent =
+        level >= 2
+          ? t('Answer shown')
+          : level === 1
+            ? t('More hint')
+            : t('Hint');
+    }
 
     els.wubiPrompt.replaceChildren();
     const label = document.createElement('span');
@@ -6436,14 +8136,79 @@
       const letterEl = document.createElement('span');
       letterEl.className = 'wubi-prompt-key-letter';
       letterEl.textContent = question.key.letter;
+      const zone = question.key.zoneInfo;
       const meta = document.createElement('span');
       meta.className = 'wubi-prompt-key-meta';
       meta.textContent =
         question.key.code +
         ' · ' +
-        wubiZoneName(question.key.zoneInfo);
+        (zone ? zone.zh + ' ' + (zone.stroke || '') + ' · ' : '') +
+        wubiZoneName(zone);
       keyInfo.append(letterEl, meta);
       els.wubiPrompt.append(label, keyInfo);
+    }
+
+    if (els.wubiHint) {
+      const level = state.wubiHintLevel || 0;
+      const showHint = !state.wubiAnswered && level > 0;
+      els.wubiHint.classList.toggle('hidden', !showHint);
+      els.wubiHint.replaceChildren();
+      if (showHint) {
+        const zone = question.key.zoneInfo;
+        const text = document.createElement('p');
+        if (question.mode === 'rootToKey') {
+          if (level === 1) {
+            const letters = api
+              .listKeys()
+              .filter((key) => key.zone === question.key.zone)
+              .map((key) => key.letter)
+              .join(' ');
+            text.textContent = t(
+              'Zone clue: {root} belongs to zone {zoneCode} · {zh} ({name}, {stroke}). Try one of these keys: {letters}.',
+              {
+                root: question.root,
+                zoneCode: zone ? zone.code : '',
+                zh: zone ? zone.zh : '',
+                name: wubiZoneName(zone),
+                stroke: zone && zone.stroke ? zone.stroke : '',
+                letters,
+              }
+            );
+          } else {
+            text.textContent = t(
+              'Answer: {root} is on key {letter} ({code}) — “{mnemonic}”.',
+              {
+                root: question.root,
+                letter: question.key.letter,
+                code: question.key.code,
+                mnemonic: question.key.mnemonic,
+              }
+            );
+          }
+        } else if (level === 1) {
+          text.textContent = t(
+            'Key clue: {letter} ({code}) is in zone {zoneCode} · {zh} ({name}, {stroke}). Its rhyme is “{mnemonic}”.',
+            {
+              letter: question.key.letter,
+              code: question.key.code,
+              zoneCode: zone ? zone.code : '',
+              zh: zone ? zone.zh : '',
+              name: wubiZoneName(zone),
+              stroke: zone && zone.stroke ? zone.stroke : '',
+              mnemonic: question.key.mnemonic,
+            }
+          );
+        } else {
+          text.textContent = t(
+            'Answer: key {letter} holds these roots: {roots}.',
+            {
+              letter: question.key.letter,
+              roots: question.key.roots.join(' '),
+            }
+          );
+        }
+        els.wubiHint.append(text);
+      }
     }
 
     if (els.wubiOptions) {
@@ -6458,6 +8223,13 @@
           button.textContent = glyph;
           if (state.wubiWrongRoot === glyph) {
             button.classList.add('is-wrong');
+          }
+          if (
+            !state.wubiAnswered &&
+            state.wubiHintLevel >= 2 &&
+            glyph === question.root
+          ) {
+            button.classList.add('is-answer-hinted');
           }
           if (state.wubiAnswered && glyph === question.root) {
             button.classList.add('is-correct');
@@ -6478,6 +8250,12 @@
       els.wubiKeyboard.classList.toggle('hidden', !showKeyboard);
       els.wubiKeyboard.replaceChildren();
       if (showKeyboard) {
+        const hintedZone =
+          !state.wubiAnswered && state.wubiHintLevel >= 1
+            ? question.key.zone
+            : null;
+        const hintedAnswer =
+          !state.wubiAnswered && state.wubiHintLevel >= 2;
         for (const rowLetters of api.rows()) {
           const rowEl = document.createElement('div');
           rowEl.className = 'wubi-keyboard-row';
@@ -6505,6 +8283,12 @@
             button.type = 'button';
             button.className = 'wubi-key wubi-zone-' + key.zone;
             button.dataset.letter = letter;
+            if (hintedZone === key.zone) {
+              button.classList.add('is-zone-hinted');
+            }
+            if (hintedAnswer && letter === question.key.letter) {
+              button.classList.add('is-answer-hinted');
+            }
             if (state.wubiAnswered && letter === question.key.letter) {
               button.classList.add('is-correct');
             }
@@ -6561,6 +8345,19 @@
             }
           );
         }
+        const zone = question.key.zoneInfo;
+        const zoneLine = document.createElement('p');
+        zoneLine.className = 'wubi-result-zone';
+        zoneLine.textContent = t(
+          'Zone: {zoneCode} · {zh} ({name}, {stroke}) · position {position}.',
+          {
+            zoneCode: zone ? zone.code : '',
+            zh: zone ? zone.zh : '',
+            name: wubiZoneName(zone),
+            stroke: zone && zone.stroke ? zone.stroke : '',
+            position: String(question.key.code || '').slice(1),
+          }
+        );
         const roots = document.createElement('p');
         roots.className = 'wubi-result-roots';
         roots.textContent = t('Roots: {roots}', {
@@ -6568,8 +8365,10 @@
         });
         const mnemonic = document.createElement('p');
         mnemonic.className = 'wubi-result-mnemonic';
-        mnemonic.textContent = question.key.mnemonic;
-        card.append(title, roots, mnemonic);
+        mnemonic.textContent = t('Mnemonic: {mnemonic}', {
+          mnemonic: question.key.mnemonic,
+        });
+        card.append(title, zoneLine, roots, mnemonic);
         els.wubiResult.append(card);
       } else if (
         question.mode === 'rootToKey' &&
@@ -6612,16 +8411,7 @@
         roots: api.rootCount,
       });
     }
-    if (els.wubiZones) {
-      els.wubiZones.replaceChildren();
-      for (const zone of api.listZones()) {
-        const chip = document.createElement('span');
-        chip.className = 'wubi-zone-chip wubi-zone-' + zone.id;
-        chip.textContent =
-          zone.code + ' · ' + zone.zh + ' (' + wubiZoneName(zone) + ')';
-        els.wubiZones.append(chip);
-      }
-    }
+    renderWubiZoneLegend(els.wubiZones);
     if (!els.wubiReference) return;
     els.wubiReference.replaceChildren();
     for (const rowLetters of api.rows()) {
@@ -6671,7 +8461,9 @@
 
   function renderWubiPage() {
     if (!els.wubiPage) return;
+    renderWubiZoneLegend(els.wubiPracticeZones);
     getWubiQuestion();
+    renderWubiRoadmap();
     renderWubiQuiz();
     renderWubiReference();
   }
@@ -9250,6 +11042,9 @@
     updateLanguageButton();
     renderHelpDeckList();
     renderCard();
+    if (state.page === 'wubi') {
+      renderWubiPage();
+    }
     if (
       els.floatingDictionary &&
       !els.floatingDictionary.classList.contains('hidden') &&
@@ -9331,15 +11126,34 @@
     els.wubiPage = $('wubiPage');
     els.wubiStats = $('wubiStats');
     els.wubiModeTabs = $('wubiModeTabs');
+    els.wubiPracticeZones = $('wubiPracticeZones');
     els.wubiPrompt = $('wubiPrompt');
+    els.wubiHint = $('wubiHint');
     els.wubiOptions = $('wubiOptions');
     els.wubiKeyboard = $('wubiKeyboard');
     els.wubiResult = $('wubiResult');
     els.wubiNextBtn = $('wubiNextBtn');
+    els.wubiHintBtn = $('wubiHintBtn');
     els.wubiSkipBtn = $('wubiSkipBtn');
     els.wubiReferenceMeta = $('wubiReferenceMeta');
     els.wubiZones = $('wubiZones');
     els.wubiReference = $('wubiReference');
+    els.wubiRoadmapPanel = $('wubiRoadmapPanel');
+    els.wubiRoadmapSummary = $('wubiRoadmapSummary');
+    els.wubiRoadmapLevels = $('wubiRoadmapLevels');
+    els.wubiRoadmapSubLevels = $('wubiRoadmapSubLevels');
+    els.wubiRoadmapInfo = $('wubiRoadmapInfo');
+    els.wubiRoadmapMastery = $('wubiRoadmapMastery');
+    els.wubiRoadmapPrompt = $('wubiRoadmapPrompt');
+    els.wubiRoadmapHint = $('wubiRoadmapHint');
+    els.wubiRoadmapChoices = $('wubiRoadmapChoices');
+    els.wubiRoadmapKeyboardWrap = $('wubiRoadmapKeyboardWrap');
+    els.wubiRoadmapKeyboard = $('wubiRoadmapKeyboard');
+    els.wubiRoadmapResult = $('wubiRoadmapResult');
+    els.wubiRoadmapNextBtn = $('wubiRoadmapNextBtn');
+    els.wubiRoadmapHintBtn = $('wubiRoadmapHintBtn');
+    els.wubiRoadmapRestartBtn = $('wubiRoadmapRestartBtn');
+    els.wubiRoadmapKeyboardBtn = $('wubiRoadmapKeyboardBtn');
     els.radicalsPage = $('radicalsPage');
     els.radicalsStats = $('radicalsStats');
     els.radicalPrompt = $('radicalPrompt');
@@ -9726,6 +11540,73 @@
         renderSoundFamilies();
       });
     }
+    if (els.wubiPage) {
+      els.wubiPage.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!target || !target.closest) return;
+        if (target.closest('#wubiRoadmapPanel')) {
+          state.wubiFocus = 'roadmap';
+        } else if (target.closest('.wubi-quiz-panel')) {
+          state.wubiFocus = 'quiz';
+        }
+      });
+    }
+    if (els.wubiRoadmapLevels) {
+      els.wubiRoadmapLevels.addEventListener('click', (event) => {
+        const button =
+          event.target && event.target.closest
+            ? event.target.closest('[data-wubi-roadmap-level]')
+            : null;
+        if (!button || button.disabled) return;
+        const api = wubiRoadmapApi();
+        if (!api || !state.wubiRoadmapProgress) return;
+        const levelId = Number(button.dataset.wubiRoadmapLevel);
+        if (!api.isLevelUnlocked(state.wubiRoadmapProgress, levelId)) return;
+        const level = api.getLevel(levelId);
+        if (!level) return;
+        const preferred =
+          level.subLevels.find(
+            (sub) => !api.isSubLevelComplete(state.wubiRoadmapProgress, sub.id)
+          ) || level.subLevels[0];
+        startWubiRoadmapSubLevel(levelId, preferred ? preferred.id : null);
+      });
+    }
+    if (els.wubiRoadmapSubLevels) {
+      els.wubiRoadmapSubLevels.addEventListener('click', (event) => {
+        const button =
+          event.target && event.target.closest
+            ? event.target.closest('[data-wubi-roadmap-sublevel]')
+            : null;
+        if (!button) return;
+        const active = currentWubiRoadmapActive();
+        if (!active) return;
+        startWubiRoadmapSubLevel(
+          active.level.id,
+          button.dataset.wubiRoadmapSublevel
+        );
+      });
+    }
+    if (els.wubiRoadmapNextBtn) {
+      els.wubiRoadmapNextBtn.addEventListener('click', nextWubiRoadmapItem);
+    }
+    if (els.wubiRoadmapHintBtn) {
+      els.wubiRoadmapHintBtn.addEventListener('click', () => {
+        if (state.page !== 'wubi') return;
+        increaseWubiRoadmapHint();
+      });
+    }
+    if (els.wubiRoadmapRestartBtn) {
+      els.wubiRoadmapRestartBtn.addEventListener(
+        'click',
+        restartWubiRoadmapRound
+      );
+    }
+    if (els.wubiRoadmapKeyboardBtn) {
+      els.wubiRoadmapKeyboardBtn.addEventListener(
+        'click',
+        toggleWubiRoadmapKeyboard
+      );
+    }
     if (els.wubiModeTabs) {
       els.wubiModeTabs.addEventListener('click', (event) => {
         const button =
@@ -9741,6 +11622,13 @@
     }
     if (els.wubiNextBtn) {
       els.wubiNextBtn.addEventListener('click', nextWubiQuestion);
+    }
+    if (els.wubiHintBtn) {
+      els.wubiHintBtn.addEventListener('click', () => {
+        if (state.page !== 'wubi' || state.wubiAnswered) return;
+        state.wubiHintLevel = Math.min(2, (state.wubiHintLevel || 0) + 1);
+        renderWubiQuiz();
+      });
     }
     if (els.wubiSkipBtn) {
       els.wubiSkipBtn.addEventListener('click', nextWubiQuestion);
@@ -9759,6 +11647,18 @@
         return;
       }
       if (document.querySelector('dialog[open]')) return;
+      if (state.wubiFocus !== 'quiz') {
+        if (handleWubiRoadmapKey(event)) return;
+        if (
+          /^[a-zA-Z]$/.test(event.key) ||
+          event.key === ' ' ||
+          event.key === 'Enter' ||
+          event.key === 'Backspace' ||
+          /^[1-5]$/.test(event.key)
+        ) {
+          return;
+        }
+      }
       if (state.wubiAnswered) {
         if (event.key === 'Enter') {
           event.preventDefault();
@@ -10048,6 +11948,9 @@
   }
 
   function tick() {
+    if (state.page === 'wubi') {
+      updateWubiRoadmapTimer();
+    }
     if (!state.currentDeck || !state.cards.length) return;
     if (state.page !== 'study') return;
     if (!state.daily || state.daily.date !== dateKey()) {
@@ -10097,6 +12000,7 @@
     loadMeasureStats();
     loadRadicalStats();
     loadWubiStats();
+    loadWubiRoadmapProgress();
     loadLearningState();
     initPad();
     bindEvents();

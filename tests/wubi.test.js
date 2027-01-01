@@ -9,6 +9,7 @@ assert.strictEqual(W.version, 86);
 assert.strictEqual(W.keyCount, 25);
 assert.ok(W.rootCount > 120, 'expected a substantial root list');
 assert.strictEqual(W.listZones().length, 5);
+assert.ok(W.listZones().every((zone) => zone.stroke && zone.zh));
 assert.deepStrictEqual(W.rows()[0], 'QWERTYUIOP'.split(''));
 assert.ok(W.rows()[2].includes('Z'));
 

@@ -2,11 +2,11 @@
   root.WUBI_LAYOUT_DATA = {
     version: 86,
     zones: [
-      { id: 1, code: '1', zh: '横区', en: 'Horizontal', pt: 'Horizontal' },
-      { id: 2, code: '2', zh: '竖区', en: 'Vertical', pt: 'Vertical' },
-      { id: 3, code: '3', zh: '撇区', en: 'Left-falling', pt: 'Esquerda' },
-      { id: 4, code: '4', zh: '点区', en: 'Dot / right-falling', pt: 'Ponto' },
-      { id: 5, code: '5', zh: '折区', en: 'Folding', pt: 'Dobras' },
+      { id: 1, code: '1', zh: '横区', en: 'Horizontal', pt: 'Horizontal', stroke: '一' },
+      { id: 2, code: '2', zh: '竖区', en: 'Vertical', pt: 'Vertical', stroke: '丨' },
+      { id: 3, code: '3', zh: '撇区', en: 'Left-falling', pt: 'Esquerda', stroke: '丿' },
+      { id: 4, code: '4', zh: '点区', en: 'Dot / right-falling', pt: 'Ponto', stroke: '丶' },
+      { id: 5, code: '5', zh: '折区', en: 'Folding', pt: 'Dobras', stroke: '乙' },
     ],
     rows: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
     keys: [
@@ -183,7 +183,7 @@
         code: '55',
         zone: 5,
         mnemonic: '慈母无心弓和匕，幼无力',
-        roots: ['母', '弓', '匕', '幺'],
+        roots: ['母', '弓', '匕', '幺', '纟'],
       },
     ],
   };

@@ -23,7 +23,16 @@
   const MOOD_STORAGE_KEY = 'hskwriter:mood-words';
   const MEASURE_STORAGE_KEY = 'hskwriter:measure-words';
   const RADICAL_STORAGE_KEY = 'hskwriter:radicals';
+  const WUBI_STORAGE_KEY = 'hskwriter:wubi';
   const ADVERB_STORAGE_KEY = 'hskwriter:adverb-practice';
+  const PAGE_DATA_GROUPS = {
+    dictionary: ['dictionary'],
+    radicals: ['radicals'],
+    adverbs: ['adverbs'],
+    mood: ['mood'],
+  };
+  let pageLoadToken = 0;
+  let pendingPageLoad = false;
   const LEARNING_STORAGE_KEY = 'hskwriter:learning';
   const ROLE_COLORS_STORAGE_KEY = 'hskwriter:role-colors';
   const ROLE_COLOR_DEFAULTS = {
@@ -117,8 +126,14 @@
     recentRadicalChars: [],
     radicalStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
     radicalQuestionStartedAt: 0,
-    radicalQuery: '',
-    radicalDirectoryVisible: RADICAL_DIRECTORY_LIMIT,
+    wubiMode: 'rootToKey',
+    wubiQuestion: null,
+    wubiWrongLetter: null,
+    wubiWrongRoot: null,
+    wubiAnswered: false,
+    wubiMistakes: 0,
+    wubiStats: { correct: 0, total: 0, streak: 0, bestStreak: 0, updatedAt: 0 },
+    wubiQuestionStartedAt: 0,
     soundFamilyQuery: '',
     soundFamilyVisible: SOUND_FAMILY_LIMIT,
     learningState: null,
@@ -390,6 +405,32 @@
 
   function hideBusy() {
     if (els.busy) els.busy.classList.add('hidden');
+  }
+
+  function isDataReady(groups) {
+    if (!window.DataLoader) return true;
+    return window.DataLoader.isReady(groups);
+  }
+
+  function ensureData(groups) {
+    const list = Array.isArray(groups) ? groups : [groups];
+    if (!window.DataLoader) return Promise.resolve(true);
+    const wasReady = isDataReady(list);
+    return window.DataLoader.ensure(list).then((result) => {
+      if (
+        !wasReady &&
+        list.some(
+          (name) =>
+            name === 'dictionary' ||
+            name === 'dictionaryWords' ||
+            name === 'etymology'
+        )
+      ) {
+        dictionaryWordIndex = null;
+        dictionaryIndex = null;
+      }
+      return result;
+    });
   }
 
   /* ---------- writing pad ---------- */
@@ -1263,6 +1304,15 @@
     });
   }
 
+  function setPageNow(page) {
+    state.page = page;
+    window.scrollTo({ top: 0, left: 0 });
+    if (page === 'progress' && !state.progressMonth) {
+      state.progressMonth = monthKey(new Date());
+    }
+    renderCard();
+  }
+
   function setPage(page) {
     if (
       page !== 'study' &&
@@ -1271,20 +1321,48 @@
       page !== 'adverbs' &&
       page !== 'measure' &&
       page !== 'mood' &&
-      page !== 'radicals'
+      page !== 'radicals' &&
+      page !== 'wubi'
     ) {
       return;
     }
     if (state.page === page) {
+      if (pendingPageLoad) {
+        pageLoadToken += 1;
+        pendingPageLoad = false;
+        hideBusy();
+      }
       if (window.scrollY > 0) window.scrollTo({ top: 0, left: 0 });
       return;
     }
-    state.page = page;
-    window.scrollTo({ top: 0, left: 0 });
-    if (page === 'progress' && !state.progressMonth) {
-      state.progressMonth = monthKey(new Date());
+    const required = PAGE_DATA_GROUPS[page];
+    if (required && !isDataReady(required)) {
+      const token = ++pageLoadToken;
+      pendingPageLoad = true;
+      showBusy(t('Loading…'));
+      ensureData(required)
+        .then(() => {
+          if (token !== pageLoadToken) return;
+          pageLoadToken += 1;
+          pendingPageLoad = false;
+          hideBusy();
+          if (state.page === page) return;
+          setPageNow(page);
+        })
+        .catch(() => {
+          if (token !== pageLoadToken) return;
+          pendingPageLoad = false;
+          hideBusy();
+          showToast(t('Could not load this page.'), { error: true });
+        });
+      return;
     }
-    renderCard();
+    if (pendingPageLoad) {
+      pendingPageLoad = false;
+      hideBusy();
+    }
+    pageLoadToken += 1;
+    setPageNow(page);
   }
 
   function updateDailyProgress() {
@@ -2196,6 +2274,30 @@
       closeFloatingDictionary();
       return;
     }
+    const text = current.text;
+    const requiredData =
+      Array.from(text).length > 1
+        ? ['etymology', 'dictionaryWords']
+        : ['etymology'];
+    if (!isDataReady(requiredData)) {
+      container.replaceChildren();
+      const loading = document.createElement('p');
+      loading.className = 'dictionary-empty';
+      loading.textContent = t('Loading…');
+      container.append(loading);
+      if (els.floatingDictionary) els.floatingDictionary.classList.remove('hidden');
+      ensureData(requiredData)
+        .then(() => {
+          if (
+            els.floatingDictionary &&
+            !els.floatingDictionary.classList.contains('hidden')
+          ) {
+            renderFloatingDictionary();
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     container.replaceChildren();
     if (els.floatingDictionary) {
       els.floatingDictionary.classList.remove('is-expanded');
@@ -2203,7 +2305,6 @@
     if (els.floatingDictionaryAudioSlot) {
       els.floatingDictionaryAudioSlot.replaceChildren();
     }
-    const text = current.text;
     const options = current.options || {};
     if (options.measure && window.MeasureWords) {
       const classifier = window.MeasureWords.getClassifier(text);
@@ -3101,22 +3202,34 @@
       els.dictionaryPage.classList.add('has-dictionary-selection');
     }
     closeFloatingDictionary();
-    renderDictionaryDetail();
-    renderDictionaryWords();
-    renderDictionaryHomophones();
-    updateDictionaryResultSelection();
-    updateDictionaryHistoryButtons();
-    if (
-      settings.scroll &&
-      els.dictionaryDetailPanel &&
-      window.matchMedia &&
-      window.matchMedia('(max-width: 900px)').matches
-    ) {
-      els.dictionaryDetailPanel.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
+    const render = () => {
+      if (state.dictionarySelected !== char) return;
+      renderDictionaryDetail();
+      renderDictionaryWords();
+      renderDictionaryHomophones();
+      updateDictionaryResultSelection();
+      updateDictionaryHistoryButtons();
+      if (
+        settings.scroll &&
+        els.dictionaryDetailPanel &&
+        window.matchMedia &&
+        window.matchMedia('(max-width: 900px)').matches
+      ) {
+        els.dictionaryDetailPanel.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }
+    };
+    if (!isDataReady('dictionary')) {
+      ensureData('dictionary')
+        .then(() => {
+          if (state.page === 'dictionary') render();
+        })
+        .catch(() => {});
+      return;
     }
+    render();
   }
 
   const SENTENCE_ROLE_KEYS = {
@@ -3539,6 +3652,14 @@
 
   function renderDictionaryPage() {
     if (!els.dictionaryPage) return;
+    if (!isDataReady('dictionary')) {
+      ensureData('dictionary')
+        .then(() => {
+          if (state.page === 'dictionary') renderDictionaryPage();
+        })
+        .catch(() => {});
+      return;
+    }
     const index = getDictionaryIndex();
     if (
       els.dictionarySearch &&
@@ -4227,6 +4348,14 @@
 
   function renderAdverbsPage() {
     if (!els.adverbsPage) return;
+    if (!isDataReady('adverbs')) {
+      ensureData('adverbs')
+        .then(() => {
+          if (state.page === 'adverbs') renderAdverbsPage();
+        })
+        .catch(() => {});
+      return;
+    }
     updateAdverbMobileTabs();
     const selection = getAdverbSelection();
     if (!selection) {
@@ -4901,6 +5030,12 @@
 
   function focusRadical(radicalId) {
     if (!radicalId) return;
+    if (!isDataReady('radicals')) {
+      ensureData('radicals')
+        .then(() => focusRadical(radicalId))
+        .catch(() => {});
+      return;
+    }
     const api = window.Radicals;
     if (!api) return;
     const radical = api.listRadicals().find((item) => item.id === radicalId);
@@ -6105,10 +6240,440 @@
 
   function renderRadicalsPage() {
     if (!els.radicalsPage) return;
+    if (!isDataReady('radicals')) {
+      ensureData('radicals')
+        .then(() => {
+          if (state.page === 'radicals') renderRadicalsPage();
+        })
+        .catch(() => {});
+      return;
+    }
     getRadicalQuestion();
     renderRadicalQuiz();
     renderRadicalsDirectory();
     renderSoundFamilies();
+  }
+
+  function normalizeWubiStats(raw) {
+    const source =
+      raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const total = Math.max(0, Math.floor(Number(source.total) || 0));
+    const correct = Math.min(
+      total,
+      Math.max(0, Math.floor(Number(source.correct) || 0))
+    );
+    const streak = Math.max(0, Math.floor(Number(source.streak) || 0));
+    return {
+      correct,
+      total,
+      streak,
+      bestStreak: Math.max(
+        streak,
+        Math.max(0, Math.floor(Number(source.bestStreak) || 0))
+      ),
+      updatedAt: Math.max(0, Math.floor(Number(source.updatedAt) || 0)),
+    };
+  }
+
+  function loadWubiStats() {
+    state.wubiStats = normalizeWubiStats(storeGet(WUBI_STORAGE_KEY, null));
+  }
+
+  function saveWubiStats() {
+    state.wubiStats.updatedAt = Date.now();
+    storeSet(WUBI_STORAGE_KEY, state.wubiStats);
+  }
+
+  function resetWubiExerciseState() {
+    state.wubiWrongLetter = null;
+    state.wubiWrongRoot = null;
+    state.wubiAnswered = false;
+    state.wubiMistakes = 0;
+    state.wubiQuestionStartedAt = Date.now();
+  }
+
+  function createWubiQuestion(exclude) {
+    const api = window.Wubi;
+    if (!api) return null;
+    const opts = exclude || {};
+    return api.buildQuestion(state.wubiMode, {
+      excludeGlyph: opts.glyph || null,
+      excludeKey: opts.keyLetter || null,
+    });
+  }
+
+  function getWubiQuestion() {
+    if (!state.wubiQuestion) {
+      state.wubiQuestion = createWubiQuestion(null);
+      resetWubiExerciseState();
+    }
+    return state.wubiQuestion;
+  }
+
+  function startWubiQuestion(options) {
+    const current = state.wubiQuestion;
+    let exclude = null;
+    if (options && options.exclude) exclude = options.exclude;
+    else if (!options || !options.fresh) {
+      if (current) {
+        exclude = {
+          glyph: current.root,
+          keyLetter: current.key.letter,
+        };
+      }
+    }
+    state.wubiQuestion = createWubiQuestion(exclude);
+    resetWubiExerciseState();
+    renderWubiQuiz();
+  }
+
+  function nextWubiQuestion() {
+    startWubiQuestion();
+  }
+
+  function completeWubiQuestion() {
+    const question = state.wubiQuestion;
+    if (!question) return;
+    const firstTry = state.wubiMistakes === 0;
+    state.wubiAnswered = true;
+    state.wubiStats.total += 1;
+    if (firstTry) {
+      state.wubiStats.correct += 1;
+      state.wubiStats.streak += 1;
+      if (state.wubiStats.streak > (state.wubiStats.bestStreak || 0)) {
+        state.wubiStats.bestStreak = state.wubiStats.streak;
+      }
+    } else {
+      state.wubiStats.streak = 0;
+    }
+    saveWubiStats();
+    renderWubiQuiz();
+  }
+
+  function attemptWubiKey(letter) {
+    const question = state.wubiQuestion;
+    if (
+      !question ||
+      question.mode !== 'rootToKey' ||
+      state.wubiAnswered
+    ) {
+      return;
+    }
+    const guess = String(letter || '').toUpperCase();
+    if (guess === question.key.letter) {
+      state.wubiWrongLetter = null;
+      completeWubiQuestion();
+      return;
+    }
+    state.wubiMistakes += 1;
+    state.wubiWrongLetter = guess;
+    renderWubiQuiz();
+  }
+
+  function attemptWubiRoot(glyph) {
+    const question = state.wubiQuestion;
+    if (
+      !question ||
+      question.mode !== 'keyToRoot' ||
+      state.wubiAnswered
+    ) {
+      return;
+    }
+    if (String(glyph || '') === question.root) {
+      state.wubiWrongRoot = null;
+      completeWubiQuestion();
+      return;
+    }
+    state.wubiMistakes += 1;
+    state.wubiWrongRoot = String(glyph || '');
+    renderWubiQuiz();
+  }
+
+  function wubiZoneName(zone) {
+    if (!zone) return '';
+    return t(zone.en || String(zone.id));
+  }
+
+  function renderWubiQuiz() {
+    if (!els.wubiPrompt) return;
+    const api = window.Wubi;
+    const question = getWubiQuestion();
+    if (!api || !question) return;
+
+    if (els.wubiStats) {
+      els.wubiStats.textContent = t(
+        '{correct}/{total} first try · {streak} streak',
+        {
+          correct: state.wubiStats.correct,
+          total: state.wubiStats.total,
+          streak: state.wubiStats.streak,
+        }
+      );
+    }
+    if (els.wubiModeTabs) {
+      Array.from(
+        els.wubiModeTabs.querySelectorAll('[data-wubi-mode]')
+      ).forEach((btn) => {
+        const active = btn.dataset.wubiMode === state.wubiMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+
+    els.wubiPrompt.replaceChildren();
+    const label = document.createElement('span');
+    label.className = 'wubi-prompt-label';
+    if (question.mode === 'rootToKey') {
+      label.textContent = t('Which key holds this root?');
+      const glyph = document.createElement('span');
+      glyph.className = 'wubi-prompt-glyph';
+      glyph.textContent = question.root;
+      els.wubiPrompt.append(label, glyph);
+    } else {
+      label.textContent = t('Which root belongs to this key?');
+      const keyInfo = document.createElement('div');
+      keyInfo.className = 'wubi-prompt-key';
+      const letterEl = document.createElement('span');
+      letterEl.className = 'wubi-prompt-key-letter';
+      letterEl.textContent = question.key.letter;
+      const meta = document.createElement('span');
+      meta.className = 'wubi-prompt-key-meta';
+      meta.textContent =
+        question.key.code +
+        ' · ' +
+        wubiZoneName(question.key.zoneInfo);
+      keyInfo.append(letterEl, meta);
+      els.wubiPrompt.append(label, keyInfo);
+    }
+
+    if (els.wubiOptions) {
+      const showOptions = question.mode === 'keyToRoot';
+      els.wubiOptions.classList.toggle('hidden', !showOptions);
+      els.wubiOptions.replaceChildren();
+      if (showOptions) {
+        question.options.forEach((glyph) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'wubi-option';
+          button.textContent = glyph;
+          if (state.wubiWrongRoot === glyph) {
+            button.classList.add('is-wrong');
+          }
+          if (state.wubiAnswered && glyph === question.root) {
+            button.classList.add('is-correct');
+          }
+          if (state.wubiAnswered) {
+            button.disabled = true;
+            button.setAttribute('aria-disabled', 'true');
+          } else {
+            button.addEventListener('click', () => attemptWubiRoot(glyph));
+          }
+          els.wubiOptions.append(button);
+        });
+      }
+    }
+
+    if (els.wubiKeyboard) {
+      const showKeyboard = question.mode === 'rootToKey';
+      els.wubiKeyboard.classList.toggle('hidden', !showKeyboard);
+      els.wubiKeyboard.replaceChildren();
+      if (showKeyboard) {
+        for (const rowLetters of api.rows()) {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'wubi-keyboard-row';
+          for (const letter of rowLetters) {
+            if (letter === 'Z') {
+              const universal = document.createElement('button');
+              universal.type = 'button';
+              universal.className = 'wubi-key is-universal';
+              universal.disabled = true;
+              universal.setAttribute('aria-disabled', 'true');
+              universal.setAttribute('aria-label', t('Universal learning key'));
+              const letterEl = document.createElement('span');
+              letterEl.className = 'wubi-key-letter';
+              letterEl.textContent = 'Z';
+              const subEl = document.createElement('span');
+              subEl.className = 'wubi-key-code';
+              subEl.textContent = t('Universal');
+              universal.append(letterEl, subEl);
+              rowEl.append(universal);
+              continue;
+            }
+            const key = api.getKey(letter);
+            if (!key) continue;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'wubi-key wubi-zone-' + key.zone;
+            button.dataset.letter = letter;
+            if (state.wubiAnswered && letter === question.key.letter) {
+              button.classList.add('is-correct');
+            }
+            if (state.wubiWrongLetter === letter) {
+              button.classList.add('is-wrong');
+            }
+            const letterEl = document.createElement('span');
+            letterEl.className = 'wubi-key-letter';
+            letterEl.textContent = letter;
+            const codeEl = document.createElement('span');
+            codeEl.className = 'wubi-key-code';
+            codeEl.textContent = key.code;
+            button.append(letterEl, codeEl);
+            button.setAttribute(
+              'aria-label',
+              key.letter + ' · ' + key.code
+            );
+            if (state.wubiAnswered) {
+              button.disabled = true;
+              button.setAttribute('aria-disabled', 'true');
+            } else {
+              button.addEventListener('click', () => attemptWubiKey(letter));
+            }
+            rowEl.append(button);
+          }
+          els.wubiKeyboard.append(rowEl);
+        }
+      }
+    }
+
+    if (els.wubiResult) {
+      els.wubiResult.replaceChildren();
+      if (state.wubiAnswered) {
+        const card = document.createElement('div');
+        card.className = 'wubi-result-card';
+        const title = document.createElement('p');
+        title.className = 'wubi-result-title';
+        if (question.mode === 'rootToKey') {
+          title.textContent = t(
+            'Correct — {root} is on key {letter} ({code}).',
+            {
+              root: question.root,
+              letter: question.key.letter,
+              code: question.key.code,
+            }
+          );
+        } else {
+          title.textContent = t(
+            'Correct — root {root} belongs to key {letter} ({code}).',
+            {
+              root: question.root,
+              letter: question.key.letter,
+              code: question.key.code,
+            }
+          );
+        }
+        const roots = document.createElement('p');
+        roots.className = 'wubi-result-roots';
+        roots.textContent = t('Roots: {roots}', {
+          roots: question.key.roots.join(' '),
+        });
+        const mnemonic = document.createElement('p');
+        mnemonic.className = 'wubi-result-mnemonic';
+        mnemonic.textContent = question.key.mnemonic;
+        card.append(title, roots, mnemonic);
+        els.wubiResult.append(card);
+      } else if (
+        question.mode === 'rootToKey' &&
+        state.wubiWrongLetter
+      ) {
+        const wrong = document.createElement('p');
+        wrong.className = 'wubi-result-wrong';
+        wrong.textContent = t(
+          'Not quite. {root} is not on key {letter}. Try again.',
+          {
+            root: question.root,
+            letter: state.wubiWrongLetter,
+          }
+        );
+        els.wubiResult.append(wrong);
+      } else if (
+        question.mode === 'keyToRoot' &&
+        state.wubiWrongRoot
+      ) {
+        const wrong = document.createElement('p');
+        wrong.className = 'wubi-result-wrong';
+        wrong.textContent = t(
+          'Not quite. {root} does not belong to key {letter}. Try again.',
+          {
+            root: state.wubiWrongRoot,
+            letter: question.key.letter,
+          }
+        );
+        els.wubiResult.append(wrong);
+      }
+    }
+  }
+
+  function renderWubiReference() {
+    const api = window.Wubi;
+    if (!api) return;
+    if (els.wubiReferenceMeta) {
+      els.wubiReferenceMeta.textContent = t('{keys} keys · {roots} roots', {
+        keys: api.keyCount,
+        roots: api.rootCount,
+      });
+    }
+    if (els.wubiZones) {
+      els.wubiZones.replaceChildren();
+      for (const zone of api.listZones()) {
+        const chip = document.createElement('span');
+        chip.className = 'wubi-zone-chip wubi-zone-' + zone.id;
+        chip.textContent =
+          zone.code + ' · ' + zone.zh + ' (' + wubiZoneName(zone) + ')';
+        els.wubiZones.append(chip);
+      }
+    }
+    if (!els.wubiReference) return;
+    els.wubiReference.replaceChildren();
+    for (const rowLetters of api.rows()) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'wubi-reference-row';
+      for (const letter of rowLetters) {
+        const card = document.createElement('div');
+        card.className = 'wubi-ref-key';
+        if (letter === 'Z') {
+          card.classList.add('is-universal');
+          const head = document.createElement('div');
+          head.className = 'wubi-ref-head';
+          const letterEl = document.createElement('b');
+          letterEl.textContent = 'Z';
+          const codeEl = document.createElement('span');
+          codeEl.textContent = t('Universal');
+          head.append(letterEl, codeEl);
+          const note = document.createElement('p');
+          note.className = 'wubi-ref-mnemonic';
+          note.textContent = t('Learning key');
+          card.append(head, note);
+          rowEl.append(card);
+          continue;
+        }
+        const key = api.getKey(letter);
+        if (!key) continue;
+        card.classList.add('wubi-zone-' + key.zone);
+        const head = document.createElement('div');
+        head.className = 'wubi-ref-head';
+        const letterEl = document.createElement('b');
+        letterEl.textContent = key.letter;
+        const codeEl = document.createElement('span');
+        codeEl.textContent = key.code;
+        head.append(letterEl, codeEl);
+        const roots = document.createElement('p');
+        roots.className = 'wubi-ref-roots';
+        roots.textContent = key.roots.join(' ');
+        const mnemonic = document.createElement('p');
+        mnemonic.className = 'wubi-ref-mnemonic';
+        mnemonic.textContent = key.mnemonic;
+        card.append(head, roots, mnemonic);
+        rowEl.append(card);
+      }
+      els.wubiReference.append(rowEl);
+    }
+  }
+
+  function renderWubiPage() {
+    if (!els.wubiPage) return;
+    getWubiQuestion();
+    renderWubiQuiz();
+    renderWubiReference();
   }
 
   function updateSoundFamilyQuery(value) {
@@ -7207,6 +7772,14 @@
 
   function renderMoodPage() {
     if (!els.moodPage) return;
+    if (!isDataReady('mood')) {
+      ensureData('mood')
+        .then(() => {
+          if (state.page === 'mood') renderMoodPage();
+        })
+        .catch(() => {});
+      return;
+    }
     const api = window.MoodWords;
     if (!api) return;
     ensureMoodSession();
@@ -7845,6 +8418,7 @@
     const card = currentCard();
 
     if (els.radicalsPage) els.radicalsPage.classList.add('hidden');
+    if (els.wubiPage) els.wubiPage.classList.add('hidden');
 
     if (state.page === 'dictionary') {
       els.studyPage.classList.add('hidden');
@@ -7896,6 +8470,21 @@
       els.actionDock.classList.add('hidden');
       document.title = t('写字 · Radicals');
       renderRadicalsPage();
+      return;
+    }
+
+    if (state.page === 'wubi') {
+      els.studyPage.classList.add('hidden');
+      els.progressPage.classList.add('hidden');
+      els.dictionaryPage.classList.add('hidden');
+      els.adverbsPage.classList.add('hidden');
+      els.measurePage.classList.add('hidden');
+      els.radicalsPage.classList.add('hidden');
+      els.moodPage.classList.add('hidden');
+      els.wubiPage.classList.remove('hidden');
+      els.actionDock.classList.add('hidden');
+      document.title = t('写字 · Wubi layout');
+      renderWubiPage();
       return;
     }
 
@@ -8739,6 +9328,18 @@
     els.measureClassifierClearBtn = $('measureClassifierClearBtn');
     els.measureDirectory = $('measureDirectory');
     els.measureDirectoryMoreBtn = $('measureDirectoryMoreBtn');
+    els.wubiPage = $('wubiPage');
+    els.wubiStats = $('wubiStats');
+    els.wubiModeTabs = $('wubiModeTabs');
+    els.wubiPrompt = $('wubiPrompt');
+    els.wubiOptions = $('wubiOptions');
+    els.wubiKeyboard = $('wubiKeyboard');
+    els.wubiResult = $('wubiResult');
+    els.wubiNextBtn = $('wubiNextBtn');
+    els.wubiSkipBtn = $('wubiSkipBtn');
+    els.wubiReferenceMeta = $('wubiReferenceMeta');
+    els.wubiZones = $('wubiZones');
+    els.wubiReference = $('wubiReference');
     els.radicalsPage = $('radicalsPage');
     els.radicalsStats = $('radicalsStats');
     els.radicalPrompt = $('radicalPrompt');
@@ -9125,6 +9726,67 @@
         renderSoundFamilies();
       });
     }
+    if (els.wubiModeTabs) {
+      els.wubiModeTabs.addEventListener('click', (event) => {
+        const button =
+          event.target && event.target.closest
+            ? event.target.closest('[data-wubi-mode]')
+            : null;
+        if (!button) return;
+        const mode = button.dataset.wubiMode;
+        if (!mode || mode === state.wubiMode) return;
+        state.wubiMode = mode;
+        startWubiQuestion({ fresh: true });
+      });
+    }
+    if (els.wubiNextBtn) {
+      els.wubiNextBtn.addEventListener('click', nextWubiQuestion);
+    }
+    if (els.wubiSkipBtn) {
+      els.wubiSkipBtn.addEventListener('click', nextWubiQuestion);
+    }
+    document.addEventListener('keydown', (event) => {
+      if (state.page !== 'wubi') return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      const tag = target && target.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        (target && target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
+      if (state.wubiAnswered) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          nextWubiQuestion();
+        }
+        return;
+      }
+      if (state.wubiMode === 'rootToKey') {
+        if (/^[a-zA-Z]$/.test(event.key)) {
+          const letter = event.key.toUpperCase();
+          if (letter !== 'Z' && window.Wubi && window.Wubi.getKey(letter)) {
+            event.preventDefault();
+            attemptWubiKey(letter);
+          }
+        }
+        return;
+      }
+      if (/^[1-4]$/.test(event.key) && els.wubiOptions) {
+        const buttons = Array.from(
+          els.wubiOptions.querySelectorAll('.wubi-option')
+        );
+        const button = buttons[Number(event.key) - 1];
+        if (button && !button.disabled) {
+          event.preventDefault();
+          button.click();
+        }
+      }
+    });
     if (els.moodModeTabs) {
       els.moodModeTabs.addEventListener('click', (event) => {
         const button =
@@ -9434,6 +10096,7 @@
     loadMoodPrefs();
     loadMeasureStats();
     loadRadicalStats();
+    loadWubiStats();
     loadLearningState();
     initPad();
     bindEvents();

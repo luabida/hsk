@@ -24,6 +24,8 @@
       'The <strong>Measure words</strong> page quizzes the right classifier (量词) for hundreds of nouns inside a sentence. Accepted alternatives are also marked correct, and the most formal choice is shown beside the answer.',
     'help.radicals':
       'The <strong>Radicals</strong> page guides you through decoding a character step by step: first choose the component that suggests its meaning, then choose the component that hints its sound. The completed formula shows the real functional structure from etymology, distinguishes the dictionary radical from the meaning component, highlights variant forms, and links the finding to its sound family. Where available, historical forms in oracle bone, bronze, seal, and clerical scripts show how the glyph changed over time. The directory shows radical mastery and lets you focus practice on one radical.',
+    'help.wubi':
+      'The <strong>Wubi</strong> page trains the 86 Wubi keyboard layout. In <strong>Root → key</strong> mode, identify which key holds a displayed root by clicking the keyboard or pressing its letter. In <strong>Key → roots</strong> mode, choose a root that belongs to the displayed key. The reference keyboard shows every key’s roots, zone-position code, and mnemonic rhyme.',
     'help.mood':
       'The <strong>Mood words</strong> page trains sentence-final particles (语气词) through minimal-pair contrasts. Practice reverse cloze, minimal-pair discrimination, and an escalation ladder while spaced review tracks accuracy by pragmatic dimension.',
     'help.origin':
@@ -737,6 +739,46 @@
     Prefix: 'Prefixo',
     Suffix: 'Sufixo',
     Unknown: 'Desconhecido',
+    Wubi: 'Wubi',
+    '写字 · Wubi layout': '写字 · Layout Wubi',
+    'Wubi layout': 'Layout Wubi',
+    'Wubi layout practice': 'Prática de layout Wubi',
+    'Practice the Wubi layout': 'Pratique o layout Wubi',
+    'Wubi practice mode': 'Modo de prática Wubi',
+    'Root → key': 'Raiz → tecla',
+    'Key → roots': 'Tecla → raízes',
+    'Wubi root options': 'Opções de raízes Wubi',
+    'Wubi practice keyboard': 'Teclado de prática Wubi',
+    'Next root': 'Próxima raiz',
+    'Wubi keyboard reference': 'Referência do teclado Wubi',
+    'Wubi 86 keyboard layout': 'Layout do teclado Wubi 86',
+    'Each key holds a group of roots. The two digits give the zone and position code; Z is the universal learning key.':
+      'Cada tecla reúne um grupo de raízes. Os dois dígitos indicam o código de zona e posição; Z é a tecla universal de aprendizagem.',
+    'Wubi zones': 'Zonas Wubi',
+    'Could not load this page.': 'Não foi possível carregar esta página.',
+    'Wubi keyboard layout': 'Layout do teclado Wubi',
+    'Which key holds this root?': 'Qual tecla tem esta raiz?',
+    'Which root belongs to this key?': 'Qual raiz pertence a esta tecla?',
+    'Correct — {root} is on key {letter} ({code}).':
+      'Correto — {root} fica na tecla {letter} ({code}).',
+    'Correct — root {root} belongs to key {letter} ({code}).':
+      'Correto — a raiz {root} pertence à tecla {letter} ({code}).',
+    'Roots: {roots}': 'Raízes: {roots}',
+    'Not quite. {root} is not on key {letter}. Try again.':
+      'Não foi dessa vez. {root} não fica na tecla {letter}. Tente novamente.',
+    'Not quite. {root} does not belong to key {letter}. Try again.':
+      'Não foi dessa vez. {root} não pertence à tecla {letter}. Tente novamente.',
+    Universal: 'Universal',
+    'Universal learning key': 'Tecla universal de aprendizagem',
+    'Learning key': 'Tecla de aprendizagem',
+    '{keys} keys · {roots} roots': '{keys} teclas · {roots} raízes',
+    Horizontal: 'Horizontal',
+    Vertical: 'Vertical',
+    'Left-falling': 'Traço à esquerda',
+    'Dot / right-falling': 'Ponto / traço à direita',
+    Folding: 'Dobras',
+    'help.wubi':
+      'A página <strong>Wubi</strong> treina o layout do teclado Wubi 86. No modo <strong>Raiz → tecla</strong>, identifique em qual tecla fica a raiz exibida clicando no teclado ou pressionando a letra. No modo <strong>Tecla → raízes</strong>, escolha uma raiz que pertence à tecla exibida. O teclado de referência mostra as raízes de cada tecla, o código de zona e posição e a rima mnemônica.',
     '写字 · Mood words': '写字 · Palavras de entonação',
     '写字 · Dictionary': '写字 · Dicionário',
     '写字 · Adverbs': '写字 · Advérbios',

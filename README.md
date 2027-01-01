@@ -90,6 +90,20 @@ ComponentInput.search('mu mu mu');// top result 森
 
 It maps both standalone component forms (`水`) and transformed radical forms (`氵`) from their readings, matches direct or primitive decompositions as an unordered multiset, ranks matches by direct/ordered match quality then character frequency, and leaves ordinary single-syllable pinyin queries to the normal dictionary search.
 
+## Wubi keyboard layout
+
+The **Wubi** page trains the standard 86 Wubi (五笔字根) keyboard layout. It has two practice modes: **Root → key** shows a root and asks you to click its key on an on-screen keyboard or press its letter, while **Key → roots** shows a letter key and asks you to pick one of its roots. Practice stats persist locally under `hskwriter:wubi`.
+
+A reference keyboard below the quiz shows all 25 root keys grouped into the five stroke zones (横, 竖, 撇, 点, 折), with each key's two-digit zone-position code, roots, and mnemonic rhyme. Z is shown as the universal learning key. Layout data lives in `data/wubi-layout.js` (`window.WUBI_LAYOUT_DATA`), and the pure lookup and question logic lives in `js/wubi.js` (`window.Wubi`):
+
+```js
+Wubi.getKeyForRoot('木').letter;  // 'S'
+Wubi.getKey('S').code;            // '14'
+Wubi.buildQuestion('rootToKey');  // { mode, root, key, options }
+Wubi.buildQuestion('keyToRoot');  // { mode, key, root, options }
+Wubi.checkAnswer(question, answer);
+```
+
 ## Character decomposition
 
 `data/hanzi-decomposition.js` adds primitive breakdown trees, graphical stroke decompositions, and radical/phonetic badges for every graph character. It is loaded as `window.HanziDecomposition`:
@@ -195,8 +209,9 @@ Progress can be synced across devices without accounts or logins. The sync butto
 - Phones and tablets use a compact sticky header, bottom tab bar, safe-area spacing, 44px touch targets, mobile bottom-sheet dialogs, and 16px form inputs.
 - The interface is available in English and Brazilian Portuguese (`pt-BR`). Use the **PT / EN** button in the top bar to switch languages; the choice is saved in localStorage under `hskwriter:language`. UI strings live in `js/i18n.js`.
 - No practice decks are bundled. The **Dictionary** works without a deck; **Practice** and **Progress** require importing an Anki `.apkg` deck you have the right to use.
-- Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters and multi-character words by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details, part-of-speech tags, and clickable components. The **Adverbs** page swaps compatible adverbs inside fixed sentence builders.
+- Practice is on the **Practice** page. Progress and daily settings are on the **Progress** page. The **Dictionary** page searches bundled characters and multi-character words by Hanzi, toneless/tone-marked pinyin, or English meaning and shows origin details, part-of-speech tags, and clickable components. The **Adverbs** page swaps compatible adverbs inside fixed sentence builders. The **Wubi** page quizzes the 86 Wubi keyboard layout by root-to-key and key-to-roots identification, with a full reference keyboard.
 - Import any Anki `.apkg` deck with **Import .apkg** or by dropping the file onto the page.
+- Heavy dictionary, radical, adverb, and mood datasets load on demand through `js/data-loader.js`, keeping the first page load fast and light.
 - Imported decks, progress, daily history, and media stay in the browser (IndexedDB and localStorage).
 - Every Chinese ideogram in the study prompt, sentence, typing preview, and Origin card is linked to the graph. Linked elements use the `.hanzi-link` class with `data-hanzi`, `data-hanzi-known`, and `data-hanzi-rank` attributes and route clicks through `showCharDetails`.
 - The Origin card lists the selected character's breakdown tree, primitive components with meanings, and graphical strokes; components without dictionary data show `N/A` and remain clickable.

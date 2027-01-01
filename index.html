@@ -39,6 +39,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
           <span class="nav-label" data-i18n="Radicals">Radicals</span>
         </button>
+        <button id="navWubiBtn" class="nav-link" data-page="wubi" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 10h2M11 10h2M15 10h2M8 14h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="nav-label" data-i18n="Wubi">Wubi</span>
+        </button>
         <button id="navMoodBtn" class="nav-link" data-page="mood" type="button">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v11H9l-5 4V6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 10.5h6M9 13.5h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="5.5" r="1.6" fill="currentColor"/></svg>
           <span class="nav-label" data-i18n="Mood">Mood</span>
@@ -522,6 +526,37 @@
     </section>
   </main>
 
+  <main id="wubiPage" class="wubi-page hidden" aria-label="Wubi layout" data-i18n-aria-label="Wubi layout">
+    <section class="panel wubi-quiz-panel" aria-label="Wubi layout practice" data-i18n-aria-label="Wubi layout practice">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Practice the Wubi layout">Practice the Wubi layout</h2>
+        <span id="wubiStats" class="dictionary-results-meta"></span>
+      </div>
+      <div id="wubiModeTabs" class="mode-tabs wubi-mode-tabs" role="tablist" aria-label="Wubi practice mode" data-i18n-aria-label="Wubi practice mode">
+        <button class="mode-tab active" data-wubi-mode="rootToKey" role="tab" aria-selected="true" type="button" data-i18n="Root → key">Root → key</button>
+        <button class="mode-tab" data-wubi-mode="keyToRoot" role="tab" aria-selected="false" type="button" data-i18n="Key → roots">Key → roots</button>
+      </div>
+      <div id="wubiPrompt" class="wubi-prompt" aria-live="polite"></div>
+      <div id="wubiOptions" class="wubi-options hidden" role="group" aria-label="Wubi root options" data-i18n-aria-label="Wubi root options"></div>
+      <div id="wubiKeyboard" class="wubi-keyboard" role="group" aria-label="Wubi practice keyboard" data-i18n-aria-label="Wubi practice keyboard"></div>
+      <div id="wubiResult" class="wubi-result" aria-live="polite"></div>
+      <div class="wubi-actions">
+        <button id="wubiNextBtn" class="btn btn-primary btn-next" type="button" data-i18n="Next root">Next root</button>
+        <button id="wubiSkipBtn" class="btn" type="button" data-i18n="Skip">Skip</button>
+      </div>
+    </section>
+
+    <section class="panel wubi-reference-panel" aria-label="Wubi keyboard reference" data-i18n-aria-label="Wubi keyboard reference">
+      <div class="dictionary-section-head">
+        <h2 data-i18n="Wubi 86 keyboard layout">Wubi 86 keyboard layout</h2>
+        <span id="wubiReferenceMeta" class="dictionary-results-meta"></span>
+      </div>
+      <p class="radicals-hint" data-i18n="Each key holds a group of roots. The two digits give the zone and position code; Z is the universal learning key.">Each key holds a group of roots. The two digits give the zone and position code; Z is the universal learning key.</p>
+      <div id="wubiZones" class="wubi-zones" aria-label="Wubi zones" data-i18n-aria-label="Wubi zones"></div>
+      <div id="wubiReference" class="wubi-reference" role="group" aria-label="Wubi keyboard layout" data-i18n-aria-label="Wubi keyboard layout"></div>
+    </section>
+  </main>
+
   <main id="moodPage" class="mood-page hidden" aria-label="Mood words" data-i18n-aria-label="Mood words">
     <div class="mood-layout">
       <section class="panel mood-quiz-panel" aria-label="Mood word practice" data-i18n-aria-label="Mood word practice">
@@ -794,6 +829,16 @@
         radical mastery and lets you focus practice on one radical.
       </p>
 
+      <h3 data-i18n="Wubi">Wubi</h3>
+      <p class="help-note" data-i18n-html="help.wubi">
+        The <strong>Wubi</strong> page trains the 86 Wubi keyboard layout.
+        In <strong>Root → key</strong> mode, identify which key holds a
+        displayed root by clicking the keyboard or pressing its letter. In
+        <strong>Key → roots</strong> mode, choose a root that belongs to the
+        displayed key. The reference keyboard shows every key's roots,
+        zone-position code, and mnemonic rhyme.
+      </p>
+
       <h3 data-i18n="Mood words">Mood words</h3>
       <p class="help-note" data-i18n-html="help.mood">
         The <strong>Mood words</strong> page trains sentence-final particles
@@ -912,32 +957,29 @@
   <script src="js/db.js"></script>
   <script src="js/apkg.js"></script>
   <script src="vendor/pinyin-pro.js"></script>
-  <script src="data/etymology.js"></script>
   <script src="data/etymology-logic.js"></script>
   <script src="data/etymology-mnemonics.js"></script>
   <script src="data/radical-hints.js"></script>
-  <script src="data/historical-images.js"></script>
   <script src="data/character-meanings.js"></script>
   <script src="data/hanzi-graph.js"></script>
   <script src="js/hanzi-graph.js"></script>
-  <script src="data/hanzi-decomposition.js"></script>
   <script src="js/hanzi-decomposition.js"></script>
   <script src="js/component-input.js"></script>
   <script src="data/word-lexicon.js"></script>
-  <script src="data/dictionary-words.js"></script>
   <script src="js/sentence-analyzer.js"></script>
   <script src="js/sentence-translation.js"></script>
   <script src="js/learning-profile.js"></script>
-  <script src="data/adverb-registry.js"></script>
   <script src="data/adverbs.js"></script>
   <script src="js/adverb-builder.js"></script>
   <script src="data/measure-words.js"></script>
   <script src="js/measure-words.js"></script>
   <script src="js/radicals.js"></script>
-  <script src="data/mood-frames.js"></script>
+  <script src="data/wubi-layout.js"></script>
+  <script src="js/wubi.js"></script>
   <script src="js/mood-words.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/sync.js"></script>
+  <script src="js/data-loader.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
